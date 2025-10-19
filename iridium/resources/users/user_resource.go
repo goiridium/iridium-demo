@@ -10,9 +10,9 @@ import (
 
 	"github.com/a-h/templ"
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/resources/users/widgets"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/_app/widget"
 	config2 "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -30,18 +30,18 @@ func NewUserResource() UserResource {
 	gormDriver := drivers.NewGormDriver[databaseModels.User](database.DB)
 	r := Resource("Users").
 		Driver(gormDriver).
-		Icon(icons.Users).
+		Icon(icons.User).
 		Table(*UserResourceTable()).
 		Form(*userResourceForm()).
 		NavGroup("People")
 	r.Pages(
 		r.NewListPage().
 			SubNavigable().
-			Icon(icons.Hand).
+			Icon(icons.Users).
 			Title("Users").
 			Description("Registed users").
 			HeaderWidgets(
-				widget.NewStatWidget(),
+				widgets.NewUserChart(),
 			).
 			HeaderActions(),
 		r.NewViewPage().
