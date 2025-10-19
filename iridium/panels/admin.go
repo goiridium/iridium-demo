@@ -3,6 +3,8 @@ package panels
 import (
 	"net/http"
 
+	"github.com/iridiumgo/iridium-demo/iridium/resources/appointments"
+	"github.com/iridiumgo/iridium-demo/iridium/resources/products"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/users"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
@@ -15,6 +17,8 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		Path("admin").
 		Resources(
 			users.NewUserResource(),
+			appointments.GetAppointmentResource(),
+			products.GetProductResource(),
 		).
 		Pages(
 			pages.NewDashboardPage(),

@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/widget"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	config2 "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -28,21 +27,19 @@ import (
 )
 
 func NewUserResource() UserResource {
-	batch.RegisterUserType[databaseModels.User]()
-
 	gormDriver := drivers.NewGormDriver[databaseModels.User](database.DB)
 	r := Resource("Users").
 		Driver(gormDriver).
 		Icon(icons.Users).
 		Table(*UserResourceTable()).
 		Form(*userResourceForm()).
-		NavGroup("Resources")
+		NavGroup("People")
 	r.Pages(
 		r.NewListPage().
 			SubNavigable().
 			Icon(icons.Hand).
 			Title("Users").
-			Description("Listing page description").
+			Description("Registed users").
 			HeaderWidgets(
 				widget.NewStatWidget(),
 			).
