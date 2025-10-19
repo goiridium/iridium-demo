@@ -1,8 +1,9 @@
-package main
+package database
 
 import (
 	"time"
 
+	"github.com/iridiumgo/iridium/core/driver/database"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -49,6 +50,7 @@ func InitDB(dbPath string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	database.SetDB(db)
 
 	// Auto-migrate the schemas
 	err = db.AutoMigrate(&User{}, &Product{}, &Appointment{})
