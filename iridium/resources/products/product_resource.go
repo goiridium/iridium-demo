@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/resources/products/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/_app/widget"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
@@ -29,10 +29,10 @@ func GetProductResource() ProductResource {
 		r.NewListPage().
 			SubNavigable().
 			Icon(icons.Boxes).
-			Title("Users").
-			Description("Listing page description").
+			Title("Products").
+			Description("Products on offer").
 			HeaderWidgets(
-				widget.NewStatWidget(),
+				widgets.NewProductStats(),
 			).
 			HeaderActions(),
 		r.NewViewPage().
