@@ -57,6 +57,7 @@ func InitDB(dbPath string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	SeedData(db)
 
 	return db, nil
 }

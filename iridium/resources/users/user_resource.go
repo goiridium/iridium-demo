@@ -62,6 +62,8 @@ func UserResourceTable() *UserTable {
 	return Table("users").
 		Driver(drivers.NewGormDriver[databaseModels.User](database.DB)).
 		Columns(
+			ImageColumn("ProfilePictureURL").
+				Rounded(),
 			TextColumn("Name").
 				Sortable().
 				Searchable().
@@ -100,16 +102,7 @@ func UserResourceTable() *UserTable {
 			BadgeColumn("Email").
 				PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
 				Variant(config.BadgeDestructive),
-			ImageColumn("ProfilePictureURL").
-				Rounded().
-				PathFn(
-					func(ctx *context.TableCellContext[databaseModels.User]) string {
-						if strings.Contains(ctx.Model.Name, "Jane") {
-							return "https://avatars.githubusercontent.com/u/57464533?v=4&size=40"
-						}
-						return "https://picsum.photos/200/300"
-					},
-				),
+
 			CustomColumn("Custom").
 				ComponentFn(
 					func(ctx *context.TableCellContext[databaseModels.User]) templ.Component {
