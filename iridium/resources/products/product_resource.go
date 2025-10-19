@@ -2,12 +2,17 @@
 package products
 
 import (
+	"fmt"
+
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/widget"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"gorm.io/gorm"
 )
@@ -40,6 +45,7 @@ func GetProductResource() ProductResource {
 
 func GetProductTable() ProductTable {
 	return *Table("products").
+		Driver(drivers.NewGormDriver[databaseModels.Product](database.DB)).
 		Columns(
 			ImageColumn("ImageURL"),
 			TextColumn("Name"),
@@ -54,7 +60,38 @@ func GetProductTable() ProductTable {
 				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 					query.Where("price > ?", ctx.Value)
 				}),
-		)
+		).Actions(
+		action.NewRowActionResolvable[databaseModels.Product]("notify").
+			Icon(icons.Mail).
+			Label("Notify").
+			Callback(func(ctx *context.TableRowActionContext[databaseModels.Product]) {
+				notification.NewNotification(
+					fmt.Sprintf("The price of this product is: %f", ctx.Model.Price),
+				).
+					Position(notification.TopRight).
+					Type(notification.Info).
+					Description("This is in CAD dollars").
+					Send(ctx.Writer)
+			}),
+	).BulkActions(
+		action.NewBulkActionResolvable[databaseModels.Product]("sum").
+			Label("Sum Selections").
+			Icon(icons.Plus).
+			Style(config.ButtonStyleDestructive).
+			Callback(func(ctx *context.TableBulkActionContext[databaseModels.Product]) {
+				var total float64 = 0
+				for _, model := range ctx.Models {
+					total += model.Price
+				}
+				notification.NewNotification(
+					fmt.Sprintf("The sum of these products is: %f", total),
+				).
+					Type(notification.Success).
+					Position(notification.BottomLeft).
+					Description("This is in CAD dollars").
+					Send(ctx.Writer)
+			}),
+	)
 }
 
 func GetProductForm() ProductForm {
