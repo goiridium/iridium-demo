@@ -1,4 +1,4 @@
-package iridium_demo
+package main
 
 import (
 	"net/http"
