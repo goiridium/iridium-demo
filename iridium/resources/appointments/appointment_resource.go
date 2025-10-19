@@ -3,7 +3,6 @@ package appointments
 
 import (
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/appointments/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -25,9 +24,6 @@ func GetAppointmentResource() AppointmentResource {
 		NavGroup("Resources")
 	r.Pages(
 		r.NewListPage().
-			HeaderWidgets(
-				widgets.NewAppointmentStats(),
-			).
 			Icon(icons.CalendarClock).
 			Title("Appointments").
 			Description("Your appointments"),
