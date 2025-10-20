@@ -50,7 +50,6 @@ func GetProductTable() ProductTable {
 		ClickUrlFn(func(ctx *context.TableRowContext[databaseModels.Product]) string {
 			return "/admin/products/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
-		InfiniteScroll().
 		Columns(
 			ImageColumn("ImageURL"),
 			TextColumn("Name"),
@@ -69,6 +68,19 @@ func GetProductTable() ProductTable {
 		action.NewRowActionResolvable[databaseModels.Product]("notify").
 			Icon(icons.Mail).
 			Label("Notify").
+			Callback(func(ctx *context.TableRowActionContext[databaseModels.Product]) {
+				notification.NewNotification(
+					fmt.Sprintf("The price of this product is: %f", ctx.Model.Price),
+				).
+					Position(notification.TopRight).
+					Type(notification.Info).
+					Description("This is in CAD dollars").
+					Send(ctx.Writer)
+			}),
+
+		action.NewRowActionResolvable[databaseModels.Product]("joe").
+			Icon(icons.Mail).
+			Label("Other Action").
 			Callback(func(ctx *context.TableRowActionContext[databaseModels.Product]) {
 				notification.NewNotification(
 					fmt.Sprintf("The price of this product is: %f", ctx.Model.Price),

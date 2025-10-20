@@ -103,7 +103,6 @@ func GetAppointmentForm() AppointmentForm {
 			),
 			FormTabs("options").
 				Tabs(
-
 					FormTab("status").
 						Title("Status").
 						PrefixIcon(icons.SquaresExclude).
