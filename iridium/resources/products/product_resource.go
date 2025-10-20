@@ -50,6 +50,7 @@ func GetProductTable() ProductTable {
 		ClickUrlFn(func(ctx *context.TableRowContext[databaseModels.Product]) string {
 			return "/admin/products/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
+		InfiniteScroll().
 		Columns(
 			ImageColumn("ImageURL"),
 			TextColumn("Name"),
