@@ -2,6 +2,8 @@
 package appointments
 
 import (
+	"fmt"
+
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -27,12 +29,21 @@ func GetAppointmentResource() AppointmentResource {
 			Icon(icons.CalendarClock).
 			Title("Appointments").
 			Description("Your appointments"),
+		r.NewViewPage(),
+		r.NewCreatePage().
+			Icon(icons.Pencil).
+			Title("Create Appointment").
+			SubNavigable(),
+		r.NewEditPage(),
 	)
 	return r
 }
 
 func GetAppointmentTable() AppointmentTable {
 	return *Table("appointments").
+		ClickUrlFn(func(ctx *context.TableRowContext[databaseModels.Appointment]) string {
+			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
+		}).
 		Columns(
 			TextColumn("Title").Searchable(),
 			TextColumn("StartTime").
@@ -73,5 +84,49 @@ func GetAppointmentTable() AppointmentTable {
 }
 
 func GetAppointmentForm() AppointmentForm {
-	return *Form()
+	return *Form().
+		Schema(
+			FormInput("Title").
+				Live().
+				Rules(
+					RuleRequired(),
+					RuleMaxLength(10),
+				).
+				AfterStateUpdated(func(state []string, ctx *context.FieldContext[databaseModels.Appointment]) ([]string, error) {
+					ctx.Set("Description", "Title updated to: "+state[0])
+					return state, nil
+				}),
+			FormTextArea("Description"),
+			FormGrid("dates").SetFixedColumns(2).Schema(
+				FormDateTime("StartTime").Label("Start Time"),
+				FormDateTime("EndTime").Label("End Time"),
+			),
+			FormTabs("options").
+				Tabs(
+
+					FormTab("status").
+						Title("Status").
+						PrefixIcon(icons.SquaresExclude).
+						Schema(
+							FormRadio("Status").
+								Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+									{"scheduled", "Scheduled"},
+									{"completed", "Completed"},
+									{"cancelled", "Cancelled"},
+								})).
+								Descriptions(
+									map[string]string{
+										"scheduled": "Scheduled for the future",
+										"completed": "Completed your task!",
+										"cancelled": "Task was cancelled.",
+									},
+								),
+						),
+					FormTab("files").
+						PrefixText("24").
+						Schema(
+							FormFileUpload("related_files"),
+						),
+				),
+		)
 }

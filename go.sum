@@ -4,6 +4,12 @@ github.com/iridiumgo/iridium v0.0.0-20251019193249-395b5bb24849 h1:Gmw9xW/cvyAYx
 github.com/iridiumgo/iridium v0.0.0-20251019193249-395b5bb24849/go.mod h1:dV8kS4qXfJhQ3uH41WD6tarsgYFktW6Z7OIhMfvcJdc=
 github.com/iridiumgo/iridium v0.0.0-20251019194306-b2da1b1680e1 h1:P12suGgp9Auw2of3H15th4Xksb14VoUERek+haK6cfY=
 github.com/iridiumgo/iridium v0.0.0-20251019194306-b2da1b1680e1/go.mod h1:dV8kS4qXfJhQ3uH41WD6tarsgYFktW6Z7OIhMfvcJdc=
+github.com/iridiumgo/iridium v0.0.0-20251020141505-3b6c2bee8322 h1:Dchj8luzQcPpyW69E9Q0iDJB4SlmBHpe56lyZ2bIVcc=
+github.com/iridiumgo/iridium v0.0.0-20251020141505-3b6c2bee8322/go.mod h1:dV8kS4qXfJhQ3uH41WD6tarsgYFktW6Z7OIhMfvcJdc=
+github.com/iridiumgo/iridium v0.0.0-20251020142247-31092d9bff79 h1:GT8uIgVnyTqB3b2kGL740VgceWMHYeBsWo6UVcJ2rgs=
+github.com/iridiumgo/iridium v0.0.0-20251020142247-31092d9bff79/go.mod h1:dV8kS4qXfJhQ3uH41WD6tarsgYFktW6Z7OIhMfvcJdc=
+github.com/iridiumgo/iridium v0.0.0-20251020143827-02ccdee46d8e h1:vryavSQa8vYzvLsa3f79bnXuOaTQ5vDH//xmikM5fIQ=
+github.com/iridiumgo/iridium v0.0.0-20251020143827-02ccdee46d8e/go.mod h1:dV8kS4qXfJhQ3uH41WD6tarsgYFktW6Z7OIhMfvcJdc=
 github.com/iridiumgo/iridium-icons v1.0.3 h1:xsuGsxICMKrWamFKn0iD29ES6BN5CrstXIZnmDmXt1w=
 github.com/iridiumgo/iridium-icons v1.0.3/go.mod h1:FTXD2M+3gIbsYDsh/ddWQvjEClO7B2rgB+EHwH03mFY=
 github.com/jinzhu/inflection v1.0.0 h1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD/E=

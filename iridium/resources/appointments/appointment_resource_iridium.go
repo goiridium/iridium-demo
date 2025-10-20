@@ -145,6 +145,10 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.
 func RuleRequired() rules.ValidationCallback[database.Appointment] {
 	return rules.Required[database.Appointment]()
 }
+func RuleMaxLength(max int) rules.ValidationCallback[database.Appointment] {
+	return rules.MaxLength[database.Appointment](max)
+}
+
 func RuleRequiredIf(field, equals string) rules.ValidationCallback[database.Appointment] {
 	return rules.RequiredIf[database.Appointment](field, equals)
 }
