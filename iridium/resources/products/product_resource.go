@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/resources/products/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/blocks/config"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
@@ -46,6 +47,9 @@ func GetProductResource() ProductResource {
 func GetProductTable() ProductTable {
 	return *Table("products").
 		Driver(drivers.NewGormDriver[databaseModels.Product](database.DB)).
+		ClickUrlFn(func(ctx *context.TableRowContext[databaseModels.Product]) string {
+			return "/admin/products/" + fmt.Sprint(ctx.Model.ID) + "/view"
+		}).
 		Columns(
 			ImageColumn("ImageURL"),
 			TextColumn("Name"),
@@ -95,5 +99,12 @@ func GetProductTable() ProductTable {
 }
 
 func GetProductForm() ProductForm {
-	return *Form()
+	return *Form().Schema(
+		FormSelect("joe").
+			SearchResultsUsing(func(ctx *context.FieldContext[databaseModels.Product], search string) (collections.IOrderedMap[string, string], error) {
+				return collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+					{"joe", "joe"},
+				}), nil
+			}),
+	)
 }
