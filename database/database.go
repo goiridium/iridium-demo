@@ -44,6 +44,8 @@ type Appointment struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
+var DB *gorm.DB
+
 // InitDB initializes the database connection and runs migrations
 func InitDB(dbPath string) (*gorm.DB, error) {
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
@@ -51,6 +53,7 @@ func InitDB(dbPath string) (*gorm.DB, error) {
 		return nil, err
 	}
 	database.SetDB(db)
+	DB = db
 
 	// Auto-migrate the schemas
 	err = db.AutoMigrate(&User{}, &Product{}, &Appointment{})

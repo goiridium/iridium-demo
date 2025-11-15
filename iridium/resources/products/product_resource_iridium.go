@@ -11,20 +11,19 @@ import (
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/action"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
-// User resource type aliases
-// Types
-type ProductResource = resource.IResource[database.Product]
-type ProductTable = table.TableResolvable[database.Product]
-type ProductForm = form.FormDefinition[database.Product]
+// Product resource type aliases
 
-// Context
+type ProductForm = form.FormDefinition[database.Product]
 type FieldContext = *context.FieldContext[database.Product]
-type RecordActionContext = *context.RecordActionContext[database.Product]
-type ActionContext = *context.ActionContext
-type TableCellContext = *context.TableCellContext[database.Product]
+
+func Form(value string) *form.FormDefinition[database.Product] {
+	return form.NewForm[database.Product](value)
+}
 
 // Form Fields
 
@@ -70,8 +69,8 @@ func FormGrid(name string) *layout.GridResolvable[database.Product] {
 	return layout.NewGridResolvable[database.Product](name)
 }
 
-func FormSection(name string) *layout.SectionResolvable[database.Product] {
-	return layout.NewSectionResolvable[database.Product](name)
+func FormCard(name string) *layout.CardResolvable[database.Product] {
+	return layout.NewCardResolvable[database.Product](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[database.Product] {
@@ -82,31 +81,14 @@ func FormTab(name string) *tabs.TabResolvable[database.Product] {
 	return tabs.NewTabResolvable[database.Product](name)
 }
 
-// Actions
-//
-//func RecordAction(name string) *action.ActionResolvable[*context.RecordActionContext[database.Product]] {
-//	return action.NewRecordAction[database.Product](name)
-//}
-//
-//func Action(name string) *action.ActionResolvable[*context.ActionContext] {
-//	return action.NewAction(name)
-//}
+type ProductTable = table.TableDefinition[database.Product]
+type TableCellContext = *context.TableCellContext[database.Product]
 
-// Constructs
-
-func Resource(name string) *resource.BaseResource[database.Product] {
-	return resource.NewResource[database.Product](name)
+func Table(route string) *table.TableDefinition[database.Product] {
+	return table.NewTable[database.Product]()
 }
 
-func Table(route string) *table.TableResolvable[database.Product] {
-	return table.NewTable[database.Product](route)
-}
-
-func Form() *form.FormDefinition[database.Product] {
-	return form.NewForm[database.Product]()
-}
-
-// Table Columns
+// Columns
 
 func TextColumn(name string) *tableComponents.TextColumnResolvable[database.Product] {
 	return tableComponents.NewTextColumnResolvable[database.Product](name)
@@ -128,15 +110,42 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.
 	return tableComponents.NewCustomColumnResolvable[database.Product](name)
 }
 
+// Table Actions
+func BulkAction(name string) *action.BulkActionResolvable[database.Product] {
+	return action.NewBulkActionResolvable[database.Product](name)
+}
+
+func RowAction(name string) *action.RowActionResolvable[database.Product] {
+	return action.NewRowActionResolvable[database.Product](name)
+}
+
+func GroupedActions() *action.RowGroupedActionsResolvable[database.Product] {
+	return action.NewRowGroupedActionsResolvable[database.Product]()
+}
+
 // Filters
 
-// func Filter(name string) *filter.Filter {
-// 	return filters.NewFilter(name)
-// }
-//
-// func TabFilter(name string) *filter.Filter {
-// 	return filters.NewTabFilter(name)
-// }
+func TextFilter(name string) *filter.TextFilterConcrete[database.Product] {
+	return filter.NewTextFilterConcrete[database.Product](name)
+}
+
+func DateFilter(name string) *filter.DateFilterConcrete[database.Product] {
+	return filter.NewDateFilterConcrete[database.Product](name)
+}
+
+func TabFilter(name string) *filter.TabFilterConcrete[database.Product] {
+	return filter.NewTabFilterConcrete[database.Product]("status")
+}
+
+func SwitchFilter(name string) *filter.SwitchFilterConcrete[database.Product] {
+	return filter.NewSwitchFilterConcrete[database.Product](name)
+}
+
+type ProductResource = resource.IResource[database.Product]
+
+func Resource(name string) *resource.BaseResource[database.Product] {
+	return resource.NewResource[database.Product](name)
+}
 
 // ///////////
 // / Rules ///
