@@ -26,6 +26,6 @@ func NewListPage() page.IPanelPage {
 				}),
 		).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
-			return gate.Can(ctx, "list")
+			return gate.Can(ctx, "ViewAll", &database.Product{})
 		}).ContentSize(enum.PageSize6Xl)
 }
