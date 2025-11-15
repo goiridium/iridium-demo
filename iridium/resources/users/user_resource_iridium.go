@@ -11,20 +11,19 @@ import (
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/action"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 // User resource type aliases
-// Types
-type UserResource = resource.IResource[database.User]
-type UserTable = table.TableResolvable[database.User]
-type UserForm = form.FormDefinition[database.User]
 
-// Context
+type UserForm = form.FormDefinition[database.User]
 type FieldContext = *context.FieldContext[database.User]
-type RecordActionContext = *context.RecordActionContext[database.User]
-type ActionContext = *context.ActionContext
-type TableCellContext = *context.TableCellContext[database.User]
+
+func Form(value string) *form.FormDefinition[database.User] {
+	return form.NewForm[database.User](value)
+}
 
 // Form Fields
 
@@ -70,8 +69,8 @@ func FormGrid(name string) *layout.GridResolvable[database.User] {
 	return layout.NewGridResolvable[database.User](name)
 }
 
-func FormSection(name string) *layout.SectionResolvable[database.User] {
-	return layout.NewSectionResolvable[database.User](name)
+func FormCard(name string) *layout.CardResolvable[database.User] {
+	return layout.NewCardResolvable[database.User](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[database.User] {
@@ -82,31 +81,14 @@ func FormTab(name string) *tabs.TabResolvable[database.User] {
 	return tabs.NewTabResolvable[database.User](name)
 }
 
-// Actions
-//
-//func RecordAction(name string) *action.ActionResolvable[*context.RecordActionContext[database.User]] {
-//	return action.NewRecordAction[database.User](name)
-//}
-//
-//func Action(name string) *action.ActionResolvable[*context.ActionContext] {
-//	return action.NewAction(name)
-//}
+type UserTable = table.TableDefinition[database.User]
+type TableCellContext = *context.TableCellContext[database.User]
 
-// Constructs
-
-func Resource(name string) *resource.BaseResource[database.User] {
-	return resource.NewResource[database.User](name)
+func Table(route string) *table.TableDefinition[database.User] {
+	return table.NewTable[database.User]()
 }
 
-func Table(route string) *table.TableResolvable[database.User] {
-	return table.NewTable[database.User](route)
-}
-
-func Form() *form.FormDefinition[database.User] {
-	return form.NewForm[database.User]()
-}
-
-// Table Columns
+// Columns
 
 func TextColumn(name string) *tableComponents.TextColumnResolvable[database.User] {
 	return tableComponents.NewTextColumnResolvable[database.User](name)
@@ -128,15 +110,42 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.
 	return tableComponents.NewCustomColumnResolvable[database.User](name)
 }
 
+// Table Actions
+func BulkAction(name string) *action.BulkActionResolvable[database.User] {
+	return action.NewBulkActionResolvable[database.User](name)
+}
+
+func RowAction(name string) *action.RowActionResolvable[database.User] {
+	return action.NewRowActionResolvable[database.User](name)
+}
+
+func GroupedActions() *action.RowGroupedActionsResolvable[database.User] {
+	return action.NewRowGroupedActionsResolvable[database.User]()
+}
+
 // Filters
 
-// func Filter(name string) *filter.Filter {
-// 	return filters.NewFilter(name)
-// }
-//
-// func TabFilter(name string) *filter.Filter {
-// 	return filters.NewTabFilter(name)
-// }
+func TextFilter(name string) *filter.TextFilterConcrete[database.User] {
+	return filter.NewTextFilterConcrete[database.User](name)
+}
+
+func DateFilter(name string) *filter.DateFilterConcrete[database.User] {
+	return filter.NewDateFilterConcrete[database.User](name)
+}
+
+func TabFilter(name string) *filter.TabFilterConcrete[database.User] {
+	return filter.NewTabFilterConcrete[database.User]("status")
+}
+
+func SwitchFilter(name string) *filter.SwitchFilterConcrete[database.User] {
+	return filter.NewSwitchFilterConcrete[database.User](name)
+}
+
+type UserResource = resource.IResource[database.User]
+
+func Resource(name string) *resource.BaseResource[database.User] {
+	return resource.NewResource[database.User](name)
+}
 
 // ///////////
 // / Rules ///

@@ -1,4 +1,5 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/generate/resource -type=User -source=./database.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=User -source=./database/database.go
+
 package users
 
 import (
@@ -9,7 +10,6 @@ import (
 
 	"github.com/a-h/templ"
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/users/widgets"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	config2 "github.com/iridiumgo/iridium/core/blocks/config"
@@ -29,31 +29,11 @@ func NewUserResource() UserResource {
 	r := Resource("Users").
 		Driver(gormDriver).
 		Icon(icons.User).
-		Table(*UserResourceTable()).
-		Form(*userResourceForm()).
 		NavGroup("People")
 	r.Pages(
-		r.NewListPage().
-			SubNavigable().
-			Icon(icons.Users).
-			Title("Users").
-			Description("Registered users").
-			HeaderWidgets(
-				widgets.NewUserChart(),
-			).
-			HeaderActions(),
-		r.NewViewPage().
-			Title("User").
-			Description("User details").
-			HeaderWidgets().
-			HeaderActions(),
-		r.NewCreatePage().
-			Icon(icons.Pencil).
-			Title("Create User").
-			SubNavigable(),
-		r.NewEditPage(),
+		viewPage(),
+		listPage(),
 	)
-
 	return r
 }
 
@@ -183,7 +163,7 @@ func UserResourceTable() *UserTable {
 					query.Where("created_at >= ?", ctx.Value)
 				}),
 		).
-		Actions(
+		RowActions(
 			action.NewRowActionResolvable[databaseModels.User]("aaa").
 				Callback(
 					func(ctx *context.TableRowActionContext[databaseModels.User]) {
@@ -216,11 +196,11 @@ func UserResourceTable() *UserTable {
 }
 
 func userResourceForm() *UserForm {
-	return Form().
+	return Form("users").
 		Driver(drivers.NewGormDriver[databaseModels.User](database.DB)).
 		FixedColumn(1).
 		Schema(
-			FormSection("Personal Information").
+			FormGrid("Personal Information").
 				Schema(
 					FormInput("Name").
 						Label("Full Name").
@@ -240,6 +220,6 @@ func userResourceForm() *UserForm {
 
 					FormFileUpload("ProfilePictureURL"),
 				).
-				SchemaColumns(1),
+				SchemaColumnsFixed(1),
 		)
 }
