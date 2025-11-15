@@ -42,6 +42,7 @@ func UserResourceTable() *UserTable {
 		Driver(drivers.NewGormDriver[databaseModels.User](database.DB)).
 		Columns(
 			ImageColumn("ProfilePictureURL").
+				Label("Profile Picture").
 				Rounded(),
 			TextColumn("Name").
 				Sortable().
@@ -83,6 +84,7 @@ func UserResourceTable() *UserTable {
 				Variant(config.BadgeDestructive),
 
 			CustomColumn("Custom").
+				Label("Custom Cell").
 				ComponentFn(
 					func(ctx *context.TableCellContext[databaseModels.User]) templ.Component {
 						return templ.ComponentFunc(
@@ -91,9 +93,9 @@ func UserResourceTable() *UserTable {
 									w, fmt.Sprintf(
 										`
 									<td class="px-4 py-2 text-sm" @click.stop >
-										<span @click="alert('hello')" class="btn btn-destructive">%s</span>
+										<span @click="alert('You just interacted with a custom cell action!')" class="btn btn-secondary">Click me</span>
 									</td>
-								`, ctx.Model.Name,
+								`,
 									),
 								)
 								return err
