@@ -11,20 +11,19 @@ import (
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/action"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
-// User resource type aliases
-// Types
-type AppointmentResource = resource.IResource[database.Appointment]
-type AppointmentTable = table.TableResolvable[database.Appointment]
-type AppointmentForm = form.FormDefinition[database.Appointment]
+// Appointment resource type aliases
 
-// Context
+type AppointmentForm = form.FormDefinition[database.Appointment]
 type FieldContext = *context.FieldContext[database.Appointment]
-type RecordActionContext = *context.RecordActionContext[database.Appointment]
-type ActionContext = *context.ActionContext
-type TableCellContext = *context.TableCellContext[database.Appointment]
+
+func Form(value string) *form.FormDefinition[database.Appointment] {
+	return form.NewForm[database.Appointment](value)
+}
 
 // Form Fields
 
@@ -70,8 +69,8 @@ func FormGrid(name string) *layout.GridResolvable[database.Appointment] {
 	return layout.NewGridResolvable[database.Appointment](name)
 }
 
-func FormSection(name string) *layout.SectionResolvable[database.Appointment] {
-	return layout.NewSectionResolvable[database.Appointment](name)
+func FormCard(name string) *layout.CardResolvable[database.Appointment] {
+	return layout.NewCardResolvable[database.Appointment](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[database.Appointment] {
@@ -82,31 +81,14 @@ func FormTab(name string) *tabs.TabResolvable[database.Appointment] {
 	return tabs.NewTabResolvable[database.Appointment](name)
 }
 
-// Actions
-//
-//func RecordAction(name string) *action.ActionResolvable[*context.RecordActionContext[database.Appointment]] {
-//	return action.NewRecordAction[database.Appointment](name)
-//}
-//
-//func Action(name string) *action.ActionResolvable[*context.ActionContext] {
-//	return action.NewAction(name)
-//}
+type AppointmentTable = table.TableDefinition[database.Appointment]
+type TableCellContext = *context.TableCellContext[database.Appointment]
 
-// Constructs
-
-func Resource(name string) *resource.BaseResource[database.Appointment] {
-	return resource.NewResource[database.Appointment](name)
+func Table(route string) *table.TableDefinition[database.Appointment] {
+	return table.NewTable[database.Appointment]()
 }
 
-func Table(route string) *table.TableResolvable[database.Appointment] {
-	return table.NewTable[database.Appointment](route)
-}
-
-func Form() *form.FormDefinition[database.Appointment] {
-	return form.NewForm[database.Appointment]()
-}
-
-// Table Columns
+// Columns
 
 func TextColumn(name string) *tableComponents.TextColumnResolvable[database.Appointment] {
 	return tableComponents.NewTextColumnResolvable[database.Appointment](name)
@@ -128,15 +110,42 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.
 	return tableComponents.NewCustomColumnResolvable[database.Appointment](name)
 }
 
+// Table Actions
+func BulkAction(name string) *action.BulkActionResolvable[database.Appointment] {
+	return action.NewBulkActionResolvable[database.Appointment](name)
+}
+
+func RowAction(name string) *action.RowActionResolvable[database.Appointment] {
+	return action.NewRowActionResolvable[database.Appointment](name)
+}
+
+func GroupedActions() *action.RowGroupedActionsResolvable[database.Appointment] {
+	return action.NewRowGroupedActionsResolvable[database.Appointment]()
+}
+
 // Filters
 
-// func Filter(name string) *filter.Filter {
-// 	return filters.NewFilter(name)
-// }
-//
-// func TabFilter(name string) *filter.Filter {
-// 	return filters.NewTabFilter(name)
-// }
+func TextFilter(name string) *filter.TextFilterConcrete[database.Appointment] {
+	return filter.NewTextFilterConcrete[database.Appointment](name)
+}
+
+func DateFilter(name string) *filter.DateFilterConcrete[database.Appointment] {
+	return filter.NewDateFilterConcrete[database.Appointment](name)
+}
+
+func TabFilter(name string) *filter.TabFilterConcrete[database.Appointment] {
+	return filter.NewTabFilterConcrete[database.Appointment]("status")
+}
+
+func SwitchFilter(name string) *filter.SwitchFilterConcrete[database.Appointment] {
+	return filter.NewSwitchFilterConcrete[database.Appointment](name)
+}
+
+type AppointmentResource = resource.IResource[database.Appointment]
+
+func Resource(name string) *resource.BaseResource[database.Appointment] {
+	return resource.NewResource[database.Appointment](name)
+}
 
 // ///////////
 // / Rules ///
@@ -145,10 +154,6 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.
 func RuleRequired() rules.ValidationCallback[database.Appointment] {
 	return rules.Required[database.Appointment]()
 }
-func RuleMaxLength(max int) rules.ValidationCallback[database.Appointment] {
-	return rules.MaxLength[database.Appointment](max)
-}
-
 func RuleRequiredIf(field, equals string) rules.ValidationCallback[database.Appointment] {
 	return rules.RequiredIf[database.Appointment](field, equals)
 }
