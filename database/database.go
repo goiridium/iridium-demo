@@ -108,7 +108,7 @@ func SeedData(db *gorm.DB) error {
 	if userCount > 0 {
 		return nil // Data already seeded
 	}
-	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
+	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("biresbgrisuy#$*d@aS"), bcrypt.DefaultCost)
 	password := string(passwordHash)
 	// Create sample users
 	users := []User{
