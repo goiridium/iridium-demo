@@ -13,8 +13,8 @@ import (
 
 func listPage() page.IPanelPage {
 	return panel.NewPanelTablePage[database.User]("view", "", UserResourceTable()).
-		Title("Appointments").
-		Description("List of appointments").
+		Title("Users").
+		Description("Your active users").
 		HeaderWidgets(widgets.NewUserStats()).
 		HeaderActions(
 			actions.NewActionResolvable[*context.PanelPageContext]("create").

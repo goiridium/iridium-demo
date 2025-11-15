@@ -39,6 +39,6 @@ func NewCreatePage() page.IPanelPage {
 			//return gate.Can(ctx, "view", ctx.Model)
 			return true
 		}).
-		ContentSize(enum.PageSize12Xl)
+		ContentSize(enum.PageSize6Xl)
 
 }

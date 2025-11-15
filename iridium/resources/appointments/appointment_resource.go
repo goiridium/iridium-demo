@@ -82,23 +82,52 @@ func GetAppointmentTable() *AppointmentTable {
 func GetAppointmentForm() *AppointmentForm {
 	return Form("appointment").
 		Driver(drivers.NewGormDriver[databaseModels.Appointment](database.DB)).
+		FixedColumn(2).
 		Schema(
-			FormInput("Title").
-				Live().
-				Rules(
-					RuleRequired(),
-					RuleMaxCount(10),
-				).
-				AfterStateUpdated(func(state []string, ctx *context.FieldContext[databaseModels.Appointment]) ([]string, error) {
-					ctx.Set("Description", "Title updated to: "+state[0])
-					return state, nil
-				}),
-			FormTextArea("Description"),
-			FormGrid("dates").SchemaColumnsFixed(2).Schema(
-				FormDateTime("StartTime").Label("Start Time"),
-				FormDateTime("EndTime").Label("End Time"),
-			),
+			FormCard("info").
+				Label("Info").
+				Description("Set the information for your appointment.").
+				SchemaColumnsFixed(2).
+				Collapsable().
+				Schema(
+					FormInput("Title").
+						ColumnSpanFixed(1).
+						Live().
+						Rules(
+							RuleRequired(),
+							RuleMaxCount(10),
+						).
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[databaseModels.Appointment]) ([]string, error) {
+							ctx.Set("Description", "Title updated to: "+state[0])
+							return state, nil
+						}),
+					FormTextArea("Description").
+						Resizeable().
+						Placeholder("Enter a description").
+						ColumnSpanFixed(2),
+				),
+
+			FormCard("dates").
+				Label("Dates").
+				Description("Set the dates for your appointment.").
+				SchemaColumnsFixed(2).
+				Collapsable().
+				StartCollapsed().
+				CollapseMinPx(30).
+				Schema(
+					FormDateTime("StartTime").
+						ColumnSpanFixed(1).
+						Label("Start Time"),
+					FormDateTime("EndTime").
+						ColumnSpanFixed(1).
+						Label("End Time"),
+					FormDateTime("BlackoutTime").
+						ColumnSpanFull().
+						Label("Blackout Time").
+						Range(),
+				),
 			FormTabs("options").
+				Aside().
 				Tabs(
 					FormTab("status").
 						Title("Status").

@@ -12,8 +12,8 @@ import (
 
 func NewListPage() page.IPanelPage {
 	return panel.NewPanelTablePage[database.Product]("view", "", GetProductTable()).
-		Title("Appointments").
-		Description("List of appointments").
+		Title("Products Overview").
+		Description("A list of your products.").
 		HeaderActions(
 			actions.NewActionResolvable[*context.PanelPageContext]("create").
 				Label("Create Product").
