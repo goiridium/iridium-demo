@@ -6,7 +6,6 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/resources/appointments"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/products"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/users"
-	"github.com/iridiumgo/iridium-demo/iridium/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/core/context"
@@ -25,9 +24,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			products.GetProductResource(),
 		).
 		Pages(
-			examples.NewDashboard().
-				NavigationIcon(icons.House).
-				HeaderWidgets(widgets.NewStatWidget()),
+			NewDashboard(),
 		).
 		NavStyle(panel.NavLeft).
 		LoginPage(
