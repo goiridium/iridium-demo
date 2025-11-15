@@ -33,6 +33,8 @@ func NewUserResource() UserResource {
 	r.Pages(
 		viewPage(),
 		listPage(),
+		NewEditPage(),
+		NewCreatePage(),
 	)
 	return r
 }
@@ -204,6 +206,9 @@ func userResourceForm() *UserForm {
 		Schema(
 			FormCard("Personal Information").
 				DescriptionFn(func(ctx *context.FieldContext[databaseModels.User]) string {
+					if ctx.Model == nil {
+						return "A user's personal information"
+					}
 					return fmt.Sprintf("This is the personal information for %s", ctx.Model.Name)
 				}).
 				ColumnsFixed(2).

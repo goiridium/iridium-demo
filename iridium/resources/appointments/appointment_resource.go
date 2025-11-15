@@ -26,6 +26,8 @@ func GetAppointmentResource() AppointmentResource {
 	r.Pages(
 		viewPage(),
 		listPage(),
+		NewEditPage(),
+		NewCreatePage(),
 	)
 	return r
 }

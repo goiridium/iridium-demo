@@ -26,6 +26,8 @@ func GetProductResource() ProductResource {
 	r.Pages(
 		NewViewPage(),
 		NewListPage(),
+		NewEditPage(),
+		NewCreatePage(),
 	)
 	return r
 }
@@ -42,6 +44,7 @@ func GetProductTable() *ProductTable {
 			TextColumn("Stock"),
 			TextColumn("Price"),
 		).
+		InfiniteScroll().
 		Filters(
 			filter.NewTextFilterConcrete[database.Product]("price_greater_than").
 				Label("Price Greater Than").

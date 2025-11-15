@@ -2,15 +2,16 @@ package products
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 )
@@ -33,12 +34,13 @@ func NewViewPage() page.IPanelPage {
 			return data, nil
 		}).
 		HeaderActions(
-			actions.NewRecordActionResolvable[database.Product]("hello").
+			actions.NewRecordActionResolvable[database.Product]("edit").
+				Icon(icons.Pencil).
 				LabelFn(func(ctx *context.PanelPageRecordContext[database.Product]) string {
-					return "Action for " + ctx.Model.Name
+					return "Edit " + ctx.Model.Name
 				}).
 				Callback(func(ctx *context.PanelPageRecordContext[database.Product]) {
-					logger.Warn("In here!")
+					ctx.HXRedirect(fmt.Sprintf("/products/%d/edit", ctx.Model.ID))
 				}),
 		).
 		CanAccess(func(ctx *context.PanelPageRecordContext[database.Product]) bool {
