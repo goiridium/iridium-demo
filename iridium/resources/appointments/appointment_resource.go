@@ -31,7 +31,10 @@ func GetAppointmentResource() AppointmentResource {
 }
 
 func GetAppointmentTable() *AppointmentTable {
+	gormDriver := drivers.NewGormDriver[databaseModels.Appointment](database.DB)
+
 	return Table("appointments").
+		Driver(gormDriver).
 		ClickUrlFn(func(ctx *context.TableRowContext[databaseModels.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).

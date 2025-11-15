@@ -3,7 +3,6 @@ package products
 import (
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -26,6 +25,8 @@ func NewListPage() page.IPanelPage {
 				}),
 		).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
-			return gate.Can(ctx, "ViewAll", &database.Product{})
+			//return gate.Can(ctx, "ViewAll", &database.Product{})
+			return true
+
 		}).ContentSize(enum.PageSize6Xl)
 }
