@@ -200,26 +200,51 @@ func userResourceForm() *UserForm {
 		Driver(drivers.NewGormDriver[databaseModels.User](database.DB)).
 		FixedColumn(1).
 		Schema(
-			FormGrid("Personal Information").
+			FormCard("Personal Information").
+				DescriptionFn(func(ctx *context.FieldContext[databaseModels.User]) string {
+					return fmt.Sprintf("This is the personal information for %s", ctx.Model.Name)
+				}).
+				ColumnsFixed(2).
+				Aside().
+				SchemaColumnsFixed(2).
 				Schema(
 					FormInput("Name").
+						ColumnSpanFixed(1).
 						Label("Full Name").
 						Required().
+						PrefixIcon(icons.User).
 						Rules(
 							RuleRequired(),
 							RuleMinCount(2),
 							RuleMaxCount(100),
 						),
 					FormInput("Email").
+						ColumnSpanFixed(1).
 						Label("Email Address").
 						Required().
+						PrefixIcon(icons.Mail).
+						ModeEmail().
+						Email().
 						Rules(
 							RuleRequired(),
 							RuleEmail(),
 						),
-
+					FormSelect("Roles").
+						Label("Roles").
+						Multiple().
+						Searchable().
+						Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+							{"admin", "Admin"}, {"user", "User"}},
+						)).
+						ColumnSpanFixed(1),
+				),
+			FormCard("Profile Picture").
+				Description("Upload a profile picture").
+				Collapsable().
+				StartCollapsed().
+				CollapseMinPx(0).
+				Schema(
 					FormFileUpload("ProfilePictureURL"),
-				).
-				SchemaColumnsFixed(1),
+				),
 		)
 }

@@ -18,10 +18,10 @@ func listPage() page.IPanelPage {
 		HeaderWidgets(chart.NewResolvableChartWidget[*context.WidgetContext]("joe")).
 		HeaderActions(
 			actions.NewActionResolvable[*context.PanelPageContext]("create").
-				Label("Create Appointments").
+				Label("Create a User").
 				Icon(icons.Hammer).
 				Callback(func(ctx *context.PanelPageContext) {
-					ctx.HXRedirect("/appointments/create")
+					ctx.HXRedirect("/users/create")
 				}),
 		).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
