@@ -98,12 +98,14 @@ func GetProductTable() *ProductTable {
 }
 
 func GetProductForm() *form.FormDefinition[database.Product] {
-	return Form("product").Schema(
-		FormSelect("joe").
-			SearchResultsUsing(func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error) {
-				return collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
-					{"joe", "joe"},
-				}), nil
-			}),
-	)
+	return Form("product").
+		Driver(drivers.NewGormDriver[database.Product](database.DB)).
+		Schema(
+			FormSelect("joe").
+				SearchResultsUsing(func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error) {
+					return collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+						{"joe", "joe"},
+					}), nil
+				}),
+		)
 }
