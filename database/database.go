@@ -1,9 +1,12 @@
 package database
 
 import (
+	"errors"
 	"time"
 
+	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/driver/database"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -13,9 +16,40 @@ type User struct {
 	ID                uint      `gorm:"primaryKey" json:"id"`
 	Email             string    `gorm:"uniqueIndex;not null" json:"email"`
 	Name              string    `gorm:"not null" json:"name"`
+	PasswordHash      string    `gorm:"not null" json:"password_hash"`
 	ProfilePictureURL string    `json:"profile_picture_url"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
+}
+
+func (u *User) GetById(id uint) (auth.IUser, error) {
+	var user User
+	err := database.DB.Where("id = ?", id).First(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (u *User) GetByEmail(email string) (auth.IUser, error) {
+	var user User
+	err := database.DB.Where("email = ?", email).First(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (u *User) GetId() uint {
+	return u.ID
+}
+
+func (u *User) GetEmail() string {
+	return u.Email
+}
+
+func (u *User) GetPasswordHash() string {
+	return u.PasswordHash
 }
 
 // Product represents a product in the inventory
@@ -74,23 +108,25 @@ func SeedData(db *gorm.DB) error {
 	if userCount > 0 {
 		return nil // Data already seeded
 	}
-
+	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
+	password := string(passwordHash)
 	// Create sample users
 	users := []User{
 		{
-			Email:             "john.doe@example.com",
-			Name:              "John Doe",
-			ProfilePictureURL: "https://i.pravatar.cc/150?img=1",
+			Email:        "john.doe@example.com",
+			Name:         "John Doe",
+			PasswordHash: password,
 		},
 		{
 			Email:             "jane.smith@example.com",
 			Name:              "Jane Smith",
 			ProfilePictureURL: "https://i.pravatar.cc/150?img=2",
+			PasswordHash:      password,
 		},
 		{
-			Email:             "bob.wilson@example.com",
-			Name:              "Bob Wilson",
-			ProfilePictureURL: "https://i.pravatar.cc/150?img=3",
+			Email:        "bob.wilson@example.com",
+			Name:         "Bob Wilson",
+			PasswordHash: password,
 		},
 	}
 

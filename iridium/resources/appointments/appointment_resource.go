@@ -1,4 +1,5 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/generate/resource -type=Appointment -source=./database/database.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Appointment -source=./database/database.go
+
 package appointments
 
 import (
@@ -21,26 +22,16 @@ func GetAppointmentResource() AppointmentResource {
 	r := Resource("Appointments").
 		Driver(gormDriver).
 		Icon(icons.Calendar).
-		Table(GetAppointmentTable()).
-		Form(GetAppointmentForm()).
 		NavGroup("Resources")
 	r.Pages(
-		r.NewListPage().
-			Icon(icons.CalendarClock).
-			Title("Appointments").
-			Description("Your appointments"),
-		r.NewViewPage(),
-		r.NewCreatePage().
-			Icon(icons.Pencil).
-			Title("Create Appointment").
-			SubNavigable(),
-		r.NewEditPage(),
+		viewPage(),
+		listPage(),
 	)
 	return r
 }
 
-func GetAppointmentTable() AppointmentTable {
-	return *Table("appointments").
+func GetAppointmentTable() *AppointmentTable {
+	return Table("appointments").
 		ClickUrlFn(func(ctx *context.TableRowContext[databaseModels.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
@@ -83,21 +74,21 @@ func GetAppointmentTable() AppointmentTable {
 	)
 }
 
-func GetAppointmentForm() AppointmentForm {
-	return *Form().
+func GetAppointmentForm() *AppointmentForm {
+	return Form("appointment").
 		Schema(
 			FormInput("Title").
 				Live().
 				Rules(
 					RuleRequired(),
-					RuleMaxLength(10),
+					RuleMaxCount(10),
 				).
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[databaseModels.Appointment]) ([]string, error) {
 					ctx.Set("Description", "Title updated to: "+state[0])
 					return state, nil
 				}),
 			FormTextArea("Description"),
-			FormGrid("dates").SetFixedColumns(2).Schema(
+			FormGrid("dates").SchemaColumnsFixed(2).Schema(
 				FormDateTime("StartTime").Label("Start Time"),
 				FormDateTime("EndTime").Label("End Time"),
 			),
