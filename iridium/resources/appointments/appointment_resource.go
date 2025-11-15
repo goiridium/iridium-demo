@@ -79,6 +79,7 @@ func GetAppointmentTable() *AppointmentTable {
 
 func GetAppointmentForm() *AppointmentForm {
 	return Form("appointment").
+		Driver(drivers.NewGormDriver[databaseModels.Appointment](database.DB)).
 		Schema(
 			FormInput("Title").
 				Live().

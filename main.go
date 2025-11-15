@@ -26,7 +26,7 @@ func main() {
 	iridiumRegistry := panel_registry.Registry.RegisterPanels(
 		panels.NewAdminPanel(mux),
 	).RegisterExternalPages(
-		// app.NewLoginPage(),
+	// app.NewLoginPage(),
 	)
 	core.InitAndServe(mux, iridiumRegistry)
 }
