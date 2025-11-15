@@ -5,7 +5,6 @@ import (
 	"net/url"
 
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
@@ -43,7 +42,8 @@ func NewViewPage() page.IPanelPage {
 				}),
 		).
 		CanAccess(func(ctx *context.PanelPageRecordContext[database.Product]) bool {
-			return gate.Can(ctx, "view", ctx.Model)
+			//return gate.Can(ctx, "view", ctx.Model)
+			return true
 		}).
 		ContentSize(enum.PageSize12Xl)
 
