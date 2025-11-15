@@ -8,14 +8,12 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/widget/chart"
 )
 
 func NewListPage() page.IPanelPage {
 	return panel.NewPanelTablePage[database.Product]("view", "", GetProductTable()).
 		Title("Appointments").
 		Description("List of appointments").
-		HeaderWidgets(chart.NewResolvableChartWidget[*context.WidgetContext]("joe")).
 		HeaderActions(
 			actions.NewActionResolvable[*context.PanelPageContext]("create").
 				Label("Create Product").
@@ -28,5 +26,5 @@ func NewListPage() page.IPanelPage {
 			//return gate.Can(ctx, "ViewAll", &database.Product{})
 			return true
 
-		}).ContentSize(enum.PageSize6Xl)
+		}).ContentSize(enum.PageSize12Xl)
 }

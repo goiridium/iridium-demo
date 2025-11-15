@@ -9,7 +9,7 @@ import (
 )
 
 func NewUserStats() *stats.StatsWidgetResolvable {
-	var userCount, appointmentCount int64
+	var userCount, deletedUsers int64
 
 	database.DB.Model(&database.User{}).Count(&userCount)
 
@@ -24,10 +24,10 @@ func NewUserStats() *stats.StatsWidgetResolvable {
 				).
 				SetIcon(icons.UsersRound),
 			*stats.NewStatResolvable("").
-				SetTitle("Scheduled Appointments").
+				SetTitle("Deleted Users").
 				SetDescription(
 					fmt.Sprintf(
-						"%d", appointmentCount,
+						"%d", deletedUsers,
 					),
 				).
 				SetIcon(icons.CalendarClock),

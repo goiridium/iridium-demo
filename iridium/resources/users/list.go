@@ -2,20 +2,20 @@ package users
 
 import (
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/resources/users/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/widget/chart"
 )
 
 func listPage() page.IPanelPage {
 	return panel.NewPanelTablePage[database.User]("view", "", UserResourceTable()).
 		Title("Appointments").
 		Description("List of appointments").
-		HeaderWidgets(chart.NewResolvableChartWidget[*context.WidgetContext]("joe")).
+		HeaderWidgets(widgets.NewUserStats()).
 		HeaderActions(
 			actions.NewActionResolvable[*context.PanelPageContext]("create").
 				Label("Create a User").
