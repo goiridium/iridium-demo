@@ -4,6 +4,7 @@ package appointments
 
 import (
 	"fmt"
+	"strings"
 
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -101,10 +102,56 @@ func GetAppointmentForm() *AppointmentForm {
 							ctx.Set("Description", "Title updated to: "+state[0])
 							return state, nil
 						}),
+					FormSelect("Status").
+						ColumnSpanFixed(1).
+						Label("Status").
+						Searchable().
+						Live().
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[databaseModels.Appointment]) ([]string, error) {
+							ctx.Set("../options/status/status", state[0])
+							return state, nil
+						}).
+						Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+							{"scheduled", "Scheduled"},
+							{"completed", "Completed"},
+							{"cancelled", "Cancelled"},
+						})),
+
+					FormSelect("UserID").
+						Label("Owner").
+						Searchable().
+						OptionLabelFromValue(func(ctx *context.FieldContext[databaseModels.Appointment], value string) (string, error) {
+							var user databaseModels.User
+							database.DB.Find(&user, value)
+							return user.Name, nil
+						}).
+						SearchResultsUsing(func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error) {
+							var users []databaseModels.User
+							dbQuery := database.DB.Limit(50)
+
+							// Only filter by search if it's not empty
+							if strings.TrimSpace(ctx.Search) != "" {
+								dbQuery = dbQuery.Where("name LIKE ?", "%"+ctx.Search+"%")
+							}
+
+							err := dbQuery.Find(&users).Error
+							if err != nil {
+								return nil, err
+							}
+
+							// Create the ordered map
+							results := collections.NewOrderedMap[string, string]()
+							for _, u := range users {
+								results.Set(fmt.Sprint(u.ID), u.Name)
+							}
+
+							return results, nil
+						}),
+
 					FormTextArea("Description").
 						Resizeable().
 						Placeholder("Enter a description").
-						ColumnSpanFixed(2),
+						ColumnSpanFull(),
 				),
 
 			FormCard("dates").
@@ -133,7 +180,8 @@ func GetAppointmentForm() *AppointmentForm {
 						Title("Status").
 						PrefixIcon(icons.SquaresExclude).
 						Schema(
-							FormRadio("Status").
+							FormRadio("status").
+								Label("Status").
 								Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 									{"scheduled", "Scheduled"},
 									{"completed", "Completed"},
