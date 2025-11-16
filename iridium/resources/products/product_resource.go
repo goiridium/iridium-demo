@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/filter"
@@ -97,6 +98,20 @@ func GetProductTable() *ProductTable {
 					Description("This is in CAD dollars").
 					Send(ctx.Writer)
 			}),
+	).GroupedActions(
+		action.NewRowGroupedActionsResolvable[database.Product]().
+			MenuTitle("Hello").
+			MenuActions(
+				menu.NewResolvableMenuAction[*context.TableRowActionContext[database.Product]]("hello").
+					Label("Edit").
+					Icon(icons.Pencil).
+					ShortCutFn(func(ctx *context.TableRowActionContext[database.Product]) string {
+						return fmt.Sprintf("CMD+K+%d", ctx.RowIndex)
+					}).
+					Callback(func(ctx *context.TableRowActionContext[database.Product]) {
+						ctx.HXRedirect("/admin/products/" + fmt.Sprint(ctx.Model.ID) + "/edit")
+					}),
+			),
 	)
 }
 

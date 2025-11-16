@@ -168,13 +168,6 @@ func UserResourceTable() *UserTable {
 				}),
 		).
 		RowActions(
-			action.NewRowActionResolvable[databaseModels.User]("aaa").
-				Callback(
-					func(ctx *context.TableRowActionContext[databaseModels.User]) {
-						logger.Warn("In here!")
-						logger.Debug("%v", ctx.Model.Name)
-					},
-				).Label("Action Whatever").Icon(icons.Album),
 			action.NewRowActionResolvable[databaseModels.User]("larry").
 				Callback(
 					func(ctx *context.TableRowActionContext[databaseModels.User]) {
@@ -196,6 +189,13 @@ func UserResourceTable() *UserTable {
 				ConfirmationTitleFn(func(ctx *context.TableRowActionContext[databaseModels.User]) string {
 					return fmt.Sprintf("Are you sure you want to %s?", ctx.Model.Name)
 				}),
+			action.NewRowActionResolvable[databaseModels.User]("aaa").
+				Callback(
+					func(ctx *context.TableRowActionContext[databaseModels.User]) {
+						logger.Warn("In here!")
+						logger.Debug("%v", ctx.Model.Name)
+					},
+				).Label("Action Whatever").Icon(icons.Album),
 		)
 }
 
