@@ -113,9 +113,10 @@ func SeedData(db *gorm.DB) error {
 	// Create sample users
 	users := []User{
 		{
-			Email:        "john.doe@example.com",
-			Name:         "John Doe",
-			PasswordHash: password,
+			Email:             "john.doe@example.com",
+			Name:              "John Doe",
+			ProfilePictureURL: "https://i.pravatar.cc/150?img=3",
+			PasswordHash:      password,
 		},
 		{
 			Email:             "jane.smith@example.com",
@@ -124,9 +125,10 @@ func SeedData(db *gorm.DB) error {
 			PasswordHash:      password,
 		},
 		{
-			Email:        "bob.wilson@example.com",
-			Name:         "Bob Wilson",
-			PasswordHash: password,
+			Email:             "bob.wilson@example.com",
+			Name:              "Bob Wilson",
+			ProfilePictureURL: "https://i.pravatar.cc/150?img=1",
+			PasswordHash:      password,
 		},
 	}
 

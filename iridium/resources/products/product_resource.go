@@ -7,7 +7,6 @@ import (
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/form"
@@ -119,11 +118,40 @@ func GetProductForm() *form.FormDefinition[database.Product] {
 	return Form("product").
 		Driver(drivers.NewGormDriver[database.Product](database.DB)).
 		Schema(
-			FormSelect("joe").
-				SearchResultsUsing(func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error) {
-					return collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
-						{"joe", "joe"},
-					}), nil
-				}),
+			FormGrid("info").
+				SchemaColumnsFixed(2).
+				Schema(
+					FormInput("name").
+						ColumnSpanFixed(1).
+						Label("Name").
+						PrefixIcon(icons.User),
+					FormTextArea("description").
+						Label("Description").
+						ColumnSpanFull().
+						Resizeable(),
+					FormInput("price").
+						ColumnSpanFixed(1).
+						Number().
+						ModeDecimal().
+						Label("Price").
+						PrefixIcon(icons.DollarSign),
+					FormInput("stock").
+						ColumnSpanFixed(1).
+						Number().
+						ModeNumeric().
+						Label("Stock").
+						PrefixIcon(icons.ShoppingBag),
+					FormFileUpload("imageUrl").
+						Label("Image").
+						ColumnSpanFull(),
+					FormDateTime("createdAt").
+						Label("Created At").
+						ColumnSpanFixed(1).
+						ReadOnly(),
+					FormDateTime("updatedAt").
+						Label("Updated At").
+						ColumnSpanFixed(1).
+						ReadOnly(),
+				),
 		)
 }

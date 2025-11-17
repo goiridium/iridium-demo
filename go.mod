@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/a-h/templ v0.3.960
-	github.com/iridiumgo/iridium v0.0.0-20251115202837-853849eef09a
+	github.com/iridiumgo/iridium v0.0.0-20251117030635-afc824ed50f1
 	github.com/iridiumgo/iridium-icons v1.0.3
 	golang.org/x/crypto v0.44.0
 	gorm.io/driver/sqlite v1.6.0

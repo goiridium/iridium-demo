@@ -28,6 +28,7 @@ func NewDashboard() page.IPanelPage {
 		HeaderActions(testAction).
 		HeaderWidgets(
 			widgets.NewStatWidget(),
+			NewChart(),
 		)
 
 }
