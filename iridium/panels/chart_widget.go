@@ -5,8 +5,8 @@ import (
 	"github.com/iridiumgo/iridium/core/widget/chart"
 )
 
-func NewChart() *chart.ChartWidgetResolvable[*context.WidgetContext] {
-	return chart.NewResolvableChartWidget[*context.WidgetContext]("joe").
+func NewChart() *chart.ChartWidgetResolvable[*context.Widget] {
+	return chart.NewResolvableChartWidget[*context.Widget]("joe").
 		SetName("User Logins").
 		SetType("line")
 }

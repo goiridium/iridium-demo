@@ -3,13 +3,22 @@ package appointments
 
 import (
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
-	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
@@ -18,11 +27,21 @@ import (
 
 // Appointment resource type aliases
 
-type AppointmentForm = form.FormDefinition[database.Appointment]
-type FieldContext = *context.FieldContext[database.Appointment]
+/*########*/
+/*# Form #*/
+/*########*/
 
-func Form(value string) *form.FormDefinition[database.Appointment] {
-	return form.NewForm[database.Appointment](value)
+type AppointmentForm = form.FormDefinitionResolvable[database.Appointment]
+type FieldContext = *ctxPage.Field[database.Appointment]
+
+func Form(driver ...driver.IDriver[database.Appointment]) *form.FormDefinitionResolvable[database.Appointment] {
+	if len(driver) == 0 {
+		return form.NewForm[database.Appointment](nil)
+	} else if len(driver) == 1 {
+		return form.NewForm[database.Appointment](driver[0])
+	} else {
+		panic("Form function accepts at most one driver argument")
+	}
 }
 
 // Form Fields
@@ -47,8 +66,8 @@ func FormSwitch(name string) *components.SwitchResolvable[database.Appointment] 
 	return components.NewSwitchResolvable[database.Appointment](name)
 }
 
-func FormDateTime(name string) *components.DateTimeResolvable[database.Appointment] {
-	return components.NewDateTimeResolvable[database.Appointment](name)
+func FormTime(name string) *components.TimeResolvable[database.Appointment] {
+	return components.NewTimeResolvable[database.Appointment](name)
 }
 
 func FormRange(name string) *components.RangeResolvable[database.Appointment] {
@@ -73,6 +92,10 @@ func FormCard(name string) *layout.CardResolvable[database.Appointment] {
 	return layout.NewCardResolvable[database.Appointment](name)
 }
 
+func FormRepeater(name string) *repeater.RepeaterResolvable[database.Appointment] {
+	return repeater.NewRepeaterResolvable[database.Appointment](name)
+}
+
 func FormTabs(name string) *tabs.TabContainerResolvable[database.Appointment] {
 	return tabs.NewTabContainerResolvable[database.Appointment](name)
 }
@@ -81,347 +104,163 @@ func FormTab(name string) *tabs.TabResolvable[database.Appointment] {
 	return tabs.NewTabResolvable[database.Appointment](name)
 }
 
+/*#########*/
+/*# Table #*/
+/*#########*/
 type AppointmentTable = table.TableDefinition[database.Appointment]
-type TableCellContext = *context.TableCellContext[database.Appointment]
+type TableCellContext = *ctxDriver.TableCell[database.Appointment]
 
-func Table(route string) *table.TableDefinition[database.Appointment] {
-	return table.NewTable[database.Appointment]()
+// Table returns a new table definition instance. You can use this to customize your new table.
+func Table(driver driver.IDriver[database.Appointment]) *table.TableDefinition[database.Appointment] {
+	return table.NewTable[database.Appointment](driver)
 }
 
 // Columns
 
-func TextColumn(name string) *tableComponents.TextColumnResolvable[database.Appointment] {
-	return tableComponents.NewTextColumnResolvable[database.Appointment](name)
+// TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
+func TextColumn(name string) *tableComponents.TextColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]] {
+	return tableComponents.NewTextColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]](name)
 }
 
-func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[database.Appointment] {
-	return tableComponents.NewBadgeColumnResolvable[database.Appointment](name)
+// BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
+func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]] {
+	return tableComponents.NewBadgeColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]](name)
 }
 
-func ImageColumn(name string) *tableComponents.ImageColumnResolvable[database.Appointment] {
-	return tableComponents.NewImageColumnResolvable[database.Appointment](name)
+// ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
+// Be sure to make sure your application is serving that image content to have it be displayed properly.
+func ImageColumn(name string) *tableComponents.ImageColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]] {
+	return tableComponents.NewImageColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]](name)
 }
 
-func IconColumn(name string) *tableComponents.IconColumnResolvable[database.Appointment] {
-	return tableComponents.NewIconColumnResolvable[database.Appointment](name)
+// BadgeColumn will render a new icon column in your table.
+// BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
+// We do not pull data from your associated struct here.
+func IconColumn(name string) *tableComponents.IconColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]] {
+	return tableComponents.NewIconColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]](name)
 }
 
-func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.Appointment] {
-	return tableComponents.NewCustomColumnResolvable[database.Appointment](name)
+// CustomColumn accepts a templ component to render in a new column apart of your table.
+func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]] {
+	return tableComponents.NewCustomColumnResolvable[database.Appointment, gormdriver.GormSearchQuery[database.Appointment], gormdriver.GormSortQuery[database.Appointment]](name)
 }
 
 // Table Actions
-func BulkAction(name string) *action.BulkActionResolvable[database.Appointment] {
-	return action.NewBulkActionResolvable[database.Appointment](name)
+
+// BulkAction is an action that operates over a set of rows. These actions only appear to your user
+// if they have selected at least one row in your table.
+func BulkAction(name string) *actions.ActionResolvable[*ctxTable.TableBulkAction[database.Appointment], *ctxTable.Table[database.Appointment], database.Appointment] {
+	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
+	return action.NewBulkActionResolvable[database.Appointment](name, nil)
 }
 
-func RowAction(name string) *action.RowActionResolvable[database.Appointment] {
-	return action.NewRowActionResolvable[database.Appointment](name)
+// RowAction is an action placed within a table row.
+func RowAction(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[database.Appointment], *ctxTable.TableRowAction[database.Appointment], database.Appointment] {
+	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
+	return action.NewRowActionResolvable[database.Appointment](name, nil)
 }
 
+// GroupedActions allows you to specify a menu of actions apart of a table row.
 func GroupedActions() *action.RowGroupedActionsResolvable[database.Appointment] {
 	return action.NewRowGroupedActionsResolvable[database.Appointment]()
 }
 
-// Filters
-
-func TextFilter(name string) *filter.TextFilterConcrete[database.Appointment] {
-	return filter.NewTextFilterConcrete[database.Appointment](name)
+// HeaderAction is an action placed within the table header.
+// It will receive the current table's state in it's action callback.
+func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[database.Appointment], *ctxTable.Table[database.Appointment], database.Appointment] {
+	return action.NewHeaderActionResolvable[database.Appointment](name)
 }
 
-func DateFilter(name string) *filter.DateFilterConcrete[database.Appointment] {
-	return filter.NewDateFilterConcrete[database.Appointment](name)
+/*###########*/
+/*# Filters #*/
+/*###########*/
+func TextFilter(name string) *filter.TextFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]] {
+	return filter.NewTextFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]](name)
 }
 
-func TabFilter(name string) *filter.TabFilterConcrete[database.Appointment] {
-	return filter.NewTabFilterConcrete[database.Appointment]("status")
+func TimeFilter(name string) *filter.TimeFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]] {
+	return filter.NewTimeFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]](name)
 }
 
-func SwitchFilter(name string) *filter.SwitchFilterConcrete[database.Appointment] {
-	return filter.NewSwitchFilterConcrete[database.Appointment](name)
+//func TabFilter(name string) *filter.TabFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]] {
+//	return filter.NewTabFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]]("status")
+//}
+
+func SwitchFilter(name string) *filter.SwitchFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]] {
+	return filter.NewSwitchFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]](name)
 }
 
+func SelectFilter(name string) *filter.SelectFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]] {
+	return filter.NewSelectFilterConcrete[database.Appointment, gormdriver.GormFilterQuery[database.Appointment]](name)
+}
+
+/*############*/
+/*# Resource #*/
+/*############*/
 type AppointmentResource = resource.IResource[database.Appointment]
 
 func Resource(name string) *resource.BaseResource[database.Appointment] {
 	return resource.NewResource[database.Appointment](name)
 }
 
-// ///////////
-// / Rules ///
-// ///////////
-// General
-func RuleRequired() rules.ValidationCallback[database.Appointment] {
-	return rules.Required[database.Appointment]()
-}
-func RuleRequiredIf(field, equals string) rules.ValidationCallback[database.Appointment] {
-	return rules.RequiredIf[database.Appointment](field, equals)
-}
-func RuleRequiredUnless(field, equals string) rules.ValidationCallback[database.Appointment] {
-	return rules.RequiredUnless[database.Appointment](field, equals)
-}
-func RuleRequiredWith(fields []string) rules.ValidationCallback[database.Appointment] {
-	return rules.RequiredWith[database.Appointment](fields)
-}
-func RuleRequiredWithAll(fields []string) rules.ValidationCallback[database.Appointment] {
-	return rules.RequiredWithAll[database.Appointment](fields)
-}
-func RuleRequiredWithout(fields []string) rules.ValidationCallback[database.Appointment] {
-	return rules.RequiredWithout[database.Appointment](fields)
-}
-func RuleRequiredWithoutAll(fields []string) rules.ValidationCallback[database.Appointment] {
-	return rules.RequiredWithoutAll[database.Appointment](fields)
-}
-func RuleSometimes(inner rules.ValidationCallback[database.Appointment]) rules.ValidationCallback[database.Appointment] {
-	return rules.Sometimes[database.Appointment](inner)
-}
-func RuleAnyOf(r ...rules.ValidationCallback[database.Appointment]) rules.ValidationCallback[database.Appointment] {
-	return rules.AnyOf[database.Appointment](r...)
-}
-func RuleBail(r ...rules.ValidationCallback[database.Appointment]) rules.ValidationCallback[database.Appointment] {
-	return rules.Bail[database.Appointment](r...)
-}
-func RuleFilled() rules.ValidationCallback[database.Appointment] {
-	return rules.Filled[database.Appointment]()
-}
-func RuleMissing() rules.ValidationCallback[database.Appointment] {
-	return rules.Missing[database.Appointment]()
-}
-func RuleMissingIf(field, equals string) rules.ValidationCallback[database.Appointment] {
-	return rules.MissingIf[database.Appointment](field, equals)
-}
-func RuleMissingUnless(field, equals string) rules.ValidationCallback[database.Appointment] {
-	return rules.MissingUnless[database.Appointment](field, equals)
-}
-func RuleMissingWith(fields []string) rules.ValidationCallback[database.Appointment] {
-	return rules.MissingWith[database.Appointment](fields)
-}
-func RuleMissingWithAll(fields []string) rules.ValidationCallback[database.Appointment] {
-	return rules.MissingWithAll[database.Appointment](fields)
-}
-func RuleProhibited() rules.ValidationCallback[database.Appointment] {
-	return rules.Prohibited[database.Appointment]()
-}
-func RuleProhibitedIf(field, equals string) rules.ValidationCallback[database.Appointment] {
-	return rules.ProhibitedIf[database.Appointment](field, equals)
-}
-func RuleProhibitedUnless(field, equals string) rules.ValidationCallback[database.Appointment] {
-	return rules.ProhibitedUnless[database.Appointment](field, equals)
-}
-func RuleProhibits(other string) rules.ValidationCallback[database.Appointment] {
-	return rules.Prohibits[database.Appointment](other)
+/*#########*/
+/*# Rules #*/
+/*#########*/
+
+/*#########*/
+/*# Pages #*/
+/*#########*/
+func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.PanelPage, database.Appointment] {
+	return page.NewHeaderActionResolvable[database.Appointment](name)
 }
 
-// Arrays
-func RuleArrayBetween(min, max int) rules.ValidationCallback[database.Appointment] {
-	return rules.ArrayBetween[database.Appointment](min, max)
-}
-func RuleArrayContains(needle string) rules.ValidationCallback[database.Appointment] {
-	return rules.ArrayContains[database.Appointment](needle)
-}
-func RuleArrayDoesntContain(needle string) rules.ValidationCallback[database.Appointment] {
-	return rules.ArrayDoesntContain[database.Appointment](needle)
-}
-func RuleDistinct() rules.ValidationCallback[database.Appointment] {
-	return rules.Distinct[database.Appointment]()
-}
-func RuleInArray(other string) rules.ValidationCallback[database.Appointment] {
-	return rules.InArray[database.Appointment](other)
-}
-func RuleMinCount(min int) rules.ValidationCallback[database.Appointment] {
-	return rules.MinCount[database.Appointment](min)
-}
-func RuleMaxCount(max int) rules.ValidationCallback[database.Appointment] {
-	return rules.MaxCount[database.Appointment](max)
-}
-func RuleCountBetween(min, max int) rules.ValidationCallback[database.Appointment] {
-	return rules.CountBetween[database.Appointment](min, max)
-}
-func RuleArrayMax(max int) rules.ValidationCallback[database.Appointment] {
-	return rules.ArrayMax[database.Appointment](max)
-}
-func RuleArrayMin(min int) rules.ValidationCallback[database.Appointment] {
-	return rules.ArrayMin[database.Appointment](min)
-}
-func RuleArraySize(exact int) rules.ValidationCallback[database.Appointment] {
-	return rules.ArraySize[database.Appointment](exact)
-}
-func RuleArrayDistinct() rules.ValidationCallback[database.Appointment] {
-	return rules.ArrayDistinct[database.Appointment]()
+func RecordAction(name string, d driver.IDriver[database.Appointment]) *actions.ActionResolvable[*context.PanelPageRecordContext[database.Appointment], *context.PanelPageRecordContext[database.Appointment], database.Appointment] {
+	// Driver is set to nil. This will be set by the pages required driver.
+	return page.NewHeaderRecordActionResolvable[database.Appointment](name, d)
 }
 
-// Booleans
-func RuleAccepted() rules.ValidationCallback[database.Appointment] {
-	return rules.Accepted[database.Appointment]()
-}
-func RuleAcceptedIf(field, equals string) rules.ValidationCallback[database.Appointment] {
-	return rules.AcceptedIf[database.Appointment](field, equals)
-}
-func RuleBoolean() rules.ValidationCallback[database.Appointment] {
-	return rules.Boolean[database.Appointment]()
-}
-func RuleDeclined() rules.ValidationCallback[database.Appointment] {
-	return rules.Declined[database.Appointment]()
-}
-func RuleDeclinedIf(field, equals string) rules.ValidationCallback[database.Appointment] {
-	return rules.DeclinedIf[database.Appointment](field, equals)
+func ListPage(t *table.TableDefinition[database.Appointment]) *panel.PanelTablePage[database.Appointment] {
+	return TablePage("List", t).
+		Title("Appointment").
+		Description("List of Appointments").
+		ContentSize(enum.PageSize6Xl)
 }
 
-// Dates
-func RuleDateFormat(layout string) rules.ValidationCallback[database.Appointment] {
-	return rules.DateFormat[database.Appointment](layout)
-}
-func RuleAfter(layout, min string) rules.ValidationCallback[database.Appointment] {
-	return rules.After[database.Appointment](layout, min)
-}
-func RuleAfterOrEqual(layout, min string) rules.ValidationCallback[database.Appointment] {
-	return rules.AfterOrEqual[database.Appointment](layout, min)
-}
-func RuleBefore(layout, max string) rules.ValidationCallback[database.Appointment] {
-	return rules.Before[database.Appointment](layout, max)
-}
-func RuleBeforeOrEqual(layout, max string) rules.ValidationCallback[database.Appointment] {
-	return rules.BeforeOrEqual[database.Appointment](layout, max)
-}
-func RuleDateEquals(layout, exact string) rules.ValidationCallback[database.Appointment] {
-	return rules.DateEquals[database.Appointment](layout, exact)
-}
-func RuleDifferentDateField(other, layout string) rules.ValidationCallback[database.Appointment] {
-	return rules.DifferentDateField[database.Appointment](other, layout)
-}
-func RuleTimezone() rules.ValidationCallback[database.Appointment] {
-	return rules.Timezone[database.Appointment]()
+func ViewPage(f *form.FormDefinitionResolvable[database.Appointment]) *panel.PanelFormRecordPage[database.Appointment] {
+	return FormRecordPage("View", f.Disabled()).
+		Title("Appointment").
+		Description("View Appointment details.")
 }
 
-// Numbers
-func RuleNumeric() rules.ValidationCallback[database.Appointment] {
-	return rules.Numeric[database.Appointment]()
-}
-func RuleDecimal(maxDecimalPlaces int) rules.ValidationCallback[database.Appointment] {
-	return rules.Decimal[database.Appointment](maxDecimalPlaces)
-}
-func RuleInteger() rules.ValidationCallback[database.Appointment] {
-	return rules.IntegerRule[database.Appointment]()
-}
-func RuleBetweenNumber(min, max float64) rules.ValidationCallback[database.Appointment] {
-	return rules.BetweenNumber[database.Appointment](min, max)
-}
-func RuleDifferentNumberField(other string) rules.ValidationCallback[database.Appointment] {
-	return rules.DifferentNumberField[database.Appointment](other)
-}
-func RuleDigits(n int) rules.ValidationCallback[database.Appointment] {
-	return rules.Digits[database.Appointment](n)
-}
-func RuleDigitsBetween(min, max int) rules.ValidationCallback[database.Appointment] {
-	return rules.DigitsBetween[database.Appointment](min, max)
-}
-func RuleGreaterThan(threshold float64) rules.ValidationCallback[database.Appointment] {
-	return rules.GreaterThan[database.Appointment](threshold)
-}
-func RuleGreaterThanOrEqual(threshold float64) rules.ValidationCallback[database.Appointment] {
-	return rules.GreaterThanOrEqual[database.Appointment](threshold)
-}
-func RuleLessThan(threshold float64) rules.ValidationCallback[database.Appointment] {
-	return rules.LessThan[database.Appointment](threshold)
-}
-func RuleLessThanOrEqual(threshold float64) rules.ValidationCallback[database.Appointment] {
-	return rules.LessThanOrEqual[database.Appointment](threshold)
-}
-func RuleMaxNumber(max float64) rules.ValidationCallback[database.Appointment] {
-	return rules.MaxNumber[database.Appointment](max)
-}
-func RuleMaxDigits(n int) rules.ValidationCallback[database.Appointment] {
-	return rules.MaxDigits[database.Appointment](n)
-}
-func RuleMinNumber(min float64) rules.ValidationCallback[database.Appointment] {
-	return rules.MinNumber[database.Appointment](min)
-}
-func RuleMinDigits(n int) rules.ValidationCallback[database.Appointment] {
-	return rules.MinDigits[database.Appointment](n)
-}
-func RuleMultipleOf(k float64) rules.ValidationCallback[database.Appointment] {
-	return rules.MultipleOf[database.Appointment](k)
-}
-func RuleSizeNumber(exact float64) rules.ValidationCallback[database.Appointment] {
-	return rules.SizeNumber[database.Appointment](exact)
+func CreatePage(f *form.FormDefinitionResolvable[database.Appointment]) *panel.PanelFormPage[database.Appointment] {
+	return FormPage("Create", f.
+		Action(func(model *database.Appointment, ctx *ctxPage.FormSubmit[database.Appointment]) error {
+			_, err := ctx.Driver.Create(model)
+			return err
+		})).
+		Title("Create Appointment").
+		Description("Define a new Appointment.")
+
 }
 
-// Strings
-func RuleAlpha() rules.ValidationCallback[database.Appointment] {
-	return rules.Alpha[database.Appointment]()
+func EditPage(f *form.FormDefinitionResolvable[database.Appointment]) *panel.PanelFormRecordPage[database.Appointment] {
+	return FormRecordPage("Edit", f.
+		Action(func(model *database.Appointment, ctx *ctxPage.FormSubmit[database.Appointment]) error {
+			_, err := ctx.Driver.Update(model)
+			return err
+		})).
+		Title("Edit Appointment").
+		Description("Editing a Appointment.")
 }
-func RuleAlphaNumeric() rules.ValidationCallback[database.Appointment] {
-	return rules.AlphaNumeric[database.Appointment]()
+
+func TablePage(name string, t *table.TableDefinition[database.Appointment]) *panel.PanelTablePage[database.Appointment] {
+	return panel.NewPanelTablePage[database.Appointment](name, name, t)
 }
-func RuleEmail() rules.ValidationCallback[database.Appointment] {
-	return rules.Email[database.Appointment]()
+
+func FormPage(name string, f *form.FormDefinitionResolvable[database.Appointment]) *panel.PanelFormPage[database.Appointment] {
+	return panel.NewPanelFormPage[database.Appointment](name, name, f)
 }
-func RuleIn(allowed []string) rules.ValidationCallback[database.Appointment] {
-	return rules.In[database.Appointment](allowed)
-}
-func RuleNotIn(forbidden []string) rules.ValidationCallback[database.Appointment] {
-	return rules.NotIn[database.Appointment](forbidden)
-}
-func RuleMatches(pattern, msg string) rules.ValidationCallback[database.Appointment] {
-	return rules.Matches[database.Appointment](pattern, msg)
-}
-func RuleURL() rules.ValidationCallback[database.Appointment] {
-	return rules.URL[database.Appointment]()
-}
-func RuleUUID() rules.ValidationCallback[database.Appointment] {
-	return rules.UUID[database.Appointment]()
-}
-func RuleActiveURL() rules.ValidationCallback[database.Appointment] {
-	return rules.ActiveURL[database.Appointment]()
-}
-func RuleAlphaDash() rules.ValidationCallback[database.Appointment] {
-	return rules.AlphaDash[database.Appointment]()
-}
-func RuleAscii() rules.ValidationCallback[database.Appointment] {
-	return rules.Ascii[database.Appointment]()
-}
-func RuleConfirmed(other string) rules.ValidationCallback[database.Appointment] {
-	return rules.Confirmed[database.Appointment](other)
-}
-func RuleDifferentField(other string) rules.ValidationCallback[database.Appointment] {
-	return rules.DifferentField[database.Appointment](other)
-}
-func RuleDoesntStartWith(prefixes ...string) rules.ValidationCallback[database.Appointment] {
-	return rules.DoesntStartWith[database.Appointment](prefixes...)
-}
-func RuleDoesntEndWith(suffixes ...string) rules.ValidationCallback[database.Appointment] {
-	return rules.DoesntEndWith[database.Appointment](suffixes...)
-}
-func RuleEndsWith(suffixes ...string) rules.ValidationCallback[database.Appointment] {
-	return rules.EndsWith[database.Appointment](suffixes...)
-}
-func RuleHexColor() rules.ValidationCallback[database.Appointment] {
-	return rules.HexColor[database.Appointment]()
-}
-func RuleIPAddress() rules.ValidationCallback[database.Appointment] {
-	return rules.IPAddress[database.Appointment]()
-}
-func RuleJson() rules.ValidationCallback[database.Appointment] {
-	return rules.Json[database.Appointment]()
-}
-func RuleLowercase() rules.ValidationCallback[database.Appointment] {
-	return rules.Lowercase[database.Appointment]()
-}
-func RuleMACAddress() rules.ValidationCallback[database.Appointment] {
-	return rules.MACAddress[database.Appointment]()
-}
-func RuleNotRegex(pattern, msg string) rules.ValidationCallback[database.Appointment] {
-	return rules.NotRegexRule[database.Appointment](pattern, msg)
-}
-func RuleSameField(other string) rules.ValidationCallback[database.Appointment] {
-	return rules.SameField[database.Appointment](other)
-}
-func RuleStartsWith(prefixes ...string) rules.ValidationCallback[database.Appointment] {
-	return rules.StartsWithRule[database.Appointment](prefixes...)
-}
-func RuleUppercase() rules.ValidationCallback[database.Appointment] {
-	return rules.Uppercase[database.Appointment]()
-}
-func RuleULID() rules.ValidationCallback[database.Appointment] {
-	return rules.ULID[database.Appointment]()
+
+func FormRecordPage(name string, f *form.FormDefinitionResolvable[database.Appointment]) *panel.PanelFormRecordPage[database.Appointment] {
+	return panel.NewPanelFormRecordPage[database.Appointment](name, "/{id}/"+name, f)
 }

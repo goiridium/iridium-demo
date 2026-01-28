@@ -2,18 +2,18 @@ package panels
 
 import (
 	"github.com/iridiumgo/iridium-demo/iridium/widgets"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
-func NewDashboard() page.IPanelPage {
-	testAction := actions.NewActionResolvable[*context.PanelPageContext]("hello").
+func NewDashboard() IPanel.IPanelPage {
+	testAction := actions.NewActionResolvable[*context.PanelPage]("hello").
 		Label("View First Appointment").
-		Callback(func(ctx *context.PanelPageContext) {
+		Callback(func(ctx *context.PanelPage) {
 			ctx.HXRedirect("/appointments/1/view")
 		}).
 		Style(config.ButtonStyleDestructive).
