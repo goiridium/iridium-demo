@@ -22,31 +22,31 @@ func NewStatWidget() *stats.StatsWidgetResolvable {
 		Scan(&totalValue)
 
 	widget := stats.NewStatsWidgetResolvable("/stats").
-		SetStats(
-			*stats.NewStatResolvable("").
-				SetTitle("Users").
-				SetDescription(
+		Stats(
+			stats.NewStatResolvable("").
+				Title("Users").
+				Description(
 					fmt.Sprintf(
 						"%d", userCount,
 					),
 				).
-				SetIcon(icons.UsersRound),
-			*stats.NewStatResolvable("").
-				SetTitle("Scheduled Appointments").
-				SetDescription(
+				Icon(icons.UsersRound),
+			stats.NewStatResolvable("").
+				Title("Scheduled Appointments").
+				Description(
 					fmt.Sprintf(
 						"%d", appointmentCount,
 					),
 				).
-				SetIcon(icons.CalendarClock),
-			*stats.NewStatResolvable("").
-				SetTitle("Total Inventory Value").
-				SetDescription(
+				Icon(icons.CalendarClock),
+			stats.NewStatResolvable("").
+				Title("Total Inventory Value").
+				Description(
 					fmt.Sprintf(
 						"$%.2f CAD", totalValue,
 					),
 				).
-				SetIcon(icons.DollarSign),
+				Icon(icons.DollarSign),
 		)
 	return widget
 }

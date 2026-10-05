@@ -8,7 +8,7 @@ import (
 
 type AppointmentPolicy struct{}
 
-func (p *AppointmentPolicy) View(ctx *context.Context, appointment *database.Appointment) bool {
+func (p *AppointmentPolicy) View(ctx context.CustomContext, appointment *database.Appointment) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -16,7 +16,7 @@ func (p *AppointmentPolicy) View(ctx *context.Context, appointment *database.App
 	return true
 }
 
-func (p *AppointmentPolicy) ViewAll(ctx *context.Context) bool {
+func (p *AppointmentPolicy) ViewAll(ctx context.CustomContext) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -24,7 +24,7 @@ func (p *AppointmentPolicy) ViewAll(ctx *context.Context) bool {
 	return true
 }
 
-func (p *AppointmentPolicy) Edit(ctx *context.Context, appointment *database.Appointment) bool {
+func (p *AppointmentPolicy) Edit(ctx context.CustomContext, appointment *database.Appointment) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -32,7 +32,7 @@ func (p *AppointmentPolicy) Edit(ctx *context.Context, appointment *database.App
 	return true
 }
 
-func (p *AppointmentPolicy) Delete(ctx *context.Context, appointment *database.Appointment) bool {
+func (p *AppointmentPolicy) Delete(ctx context.CustomContext, appointment *database.Appointment) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false

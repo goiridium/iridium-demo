@@ -8,7 +8,7 @@ import (
 
 type ProductPolicy struct{}
 
-func (p *ProductPolicy) View(ctx *context.Context, appointment *database.Product) bool {
+func (p *ProductPolicy) View(ctx context.CustomContext, appointment *database.Product) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -16,7 +16,7 @@ func (p *ProductPolicy) View(ctx *context.Context, appointment *database.Product
 	return true
 }
 
-func (p *ProductPolicy) ViewAll(ctx *context.Context) bool {
+func (p *ProductPolicy) ViewAll(ctx context.CustomContext) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -24,7 +24,7 @@ func (p *ProductPolicy) ViewAll(ctx *context.Context) bool {
 	return true
 }
 
-func (p *ProductPolicy) Edit(ctx *context.Context, appointment *database.Product) bool {
+func (p *ProductPolicy) Edit(ctx context.CustomContext, appointment *database.Product) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -32,7 +32,7 @@ func (p *ProductPolicy) Edit(ctx *context.Context, appointment *database.Product
 	return true
 }
 
-func (p *ProductPolicy) Delete(ctx *context.Context, appointment *database.Product) bool {
+func (p *ProductPolicy) Delete(ctx context.CustomContext, appointment *database.Product) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false

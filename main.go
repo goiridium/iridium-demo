@@ -1,26 +1,62 @@
 package main
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/panels"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
+	_ "github.com/iridiumgo/iridium-demo/iridium/policies"
+	"github.com/iridiumgo/iridium-demo/uploads"
+	"github.com/iridiumgo/iridium/core/auth/user"
+	ircontext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
+	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/iridiumgo/iridium/network/sse"
 )
 
-func main() {
-	database.InitDB("./database.db")
-	mux := http.NewServeMux()
-	auth.SetUserResolver[*database.User]()
+func newHandler() (http.Handler, error) {
+	if _, err := database.InitDB("./database.db"); err != nil {
+		return nil, err
+	}
+	return buildHandler(), nil
+}
 
-	c := config.NewIridiumConfig()
-	c.AppPort = "8080"
-	config.Config = c
-	iridium.NewIridiumApp(c).
+func buildHandler() http.Handler {
+	mux := http.NewServeMux()
+	user.RegisterType[*database.User]()
+	gormdriver.SetGlobalDB(database.DB)
+
+	iridium.NewIridiumApp(newConfig()).
 		RegisterPanels(
 			panels.NewAdminPanel(mux),
 		).
-		Serve(mux)
+		Initialize(mux)
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /admin/media/{directory}/{id}", func(w http.ResponseWriter, r *http.Request) {
+		ctx := ircontext.NewContext(r, w)
+		if _, ok := ctx.User(); !ok {
+			http.Error(w, "Sign in to view uploaded files", http.StatusUnauthorized)
+			return
+		}
+		if err := uploads.Driver().Load(w, r, r.PathValue("id"), r.PathValue("directory")); err != nil {
+			http.NotFound(w, r)
+		}
+	})
+	return middleware.RecoveryMiddleware(middleware.SecurityHeaders(middleware.CSRFMiddleware(mux)))
+}
+
+func main() {
+	h, err := newHandler()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer sse.GlobalBroker.Close()
+	if pool, err := database.DB.DB(); err == nil {
+		defer pool.Close()
+	}
+	serve(h)
 }

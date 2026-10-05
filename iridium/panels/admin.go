@@ -6,24 +6,23 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/resources/appointments"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/products"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/users"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
-	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		Resources(
+		PanelItems(
 			users.NewUserResource(),
 			appointments.GetAppointmentResource(),
 			products.GetProductResource(),
-		).
-		Pages(
 			NewDashboard(),
 		).
+		StandalonePages(NewLoginPage()).
 		NavStyle(panel.NavLeft).
 		UserMenu(
 			panel.NewUserMenu().
@@ -32,30 +31,26 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 					panel.NewMenuAction("hello").
 						Label("Hello").
 						Icon(icons.Album).
-						ShortCut("cmd+L").
-						Callback(func(ctx *context.PanelMenu) {
-
+						Shortcut("cmd+L").
+						Callback(func(ctx *ctxPanel.PanelMenu) error {
+							return nil
 						}),
 					panel.NewMenuAction("logout").
 						Label("Logout").
 						Icon(icons.LogOut).
-						TopSeparator().
-						ShortCut("CTRL+K").
-						Callback(func(ctx *context.PanelMenu) {
+						Shortcut("CTRL+K").
+						Callback(func(ctx *ctxPanel.PanelMenu) error {
 							ctx.LogoutUser()
+							return nil
 						}),
 				),
 		).
 		NavStyle(panel.NavLeft).
-		RootMiddleware(
-			middleware.SetPanel,
+		AuthMiddleware(
+			middleware.RequireUserAccount,
 		).
 		PanelMiddleware(
 			middleware.Spa,
 			middleware.ErrorPages,
-		).
-		SetThemePath("./static/theme.css").
-		AuthMiddleware(
-			middleware.RequireAuthMiddleware,
 		)
 }

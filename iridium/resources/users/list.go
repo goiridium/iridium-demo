@@ -1,32 +1,29 @@
 package users
 
 import (
-	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/users/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
+	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func listPage() page.IPanelPage {
-	return panel.NewPanelTablePage[database.User]("view", "", UserResourceTable()).
+func listPage() panelPage.IPanelPage {
+	t := UserResourceTable()
+	return PanelTablePage("", t).
 		Title("Users").
 		Description("Your active users").
 		HeaderWidgets(widgets.NewUserStats()).
 		HeaderActions(
-			actions.NewActionResolvable[*context.PanelPageContext]("create").
+			Action("create").
 				Label("Create a User").
 				Icon(icons.Hammer).
-				Callback(func(ctx *context.PanelPageContext) {
+				Callback(func(ctx *ctxPanel.PanelPage) error {
 					ctx.HXRedirect("/users/create")
+					return nil
 				}),
 		).
-		CanAccess(func(ctx *context.PanelPageContext) bool {
-			//return gate.Can(ctx, "viewall", &database.User{})
+		CanAccess(func(ctx *ctxPanel.PanelPage) bool {
 			return true
-
 		}).ContentSize(enum.PageSize6Xl)
 }

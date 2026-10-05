@@ -8,7 +8,7 @@ import (
 
 type UserPolicy struct{}
 
-func (p *UserPolicy) View(ctx *context.Context, appointment *database.User) bool {
+func (p *UserPolicy) View(ctx context.CustomContext, appointment *database.User) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -16,7 +16,7 @@ func (p *UserPolicy) View(ctx *context.Context, appointment *database.User) bool
 	return true
 }
 
-func (p *UserPolicy) ViewAll(ctx *context.Context) bool {
+func (p *UserPolicy) ViewAll(ctx context.CustomContext) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -24,7 +24,7 @@ func (p *UserPolicy) ViewAll(ctx *context.Context) bool {
 	return true
 }
 
-func (p *UserPolicy) Edit(ctx *context.Context, appointment *database.User) bool {
+func (p *UserPolicy) Edit(ctx context.CustomContext, appointment *database.User) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false
@@ -32,7 +32,7 @@ func (p *UserPolicy) Edit(ctx *context.Context, appointment *database.User) bool
 	return true
 }
 
-func (p *UserPolicy) Delete(ctx *context.Context, appointment *database.User) bool {
+func (p *UserPolicy) Delete(ctx context.CustomContext, appointment *database.User) bool {
 	_, ok := ctx.User()
 	if !ok {
 		return false

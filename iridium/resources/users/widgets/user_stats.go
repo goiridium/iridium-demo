@@ -14,23 +14,23 @@ func NewUserStats() *stats.StatsWidgetResolvable {
 	database.DB.Model(&database.User{}).Count(&userCount)
 
 	widget := stats.NewStatsWidgetResolvable("/stats").
-		SetStats(
-			*stats.NewStatResolvable("").
-				SetTitle("Users").
-				SetDescription(
+		Stats(
+			stats.NewStatResolvable("").
+				Title("Users").
+				Description(
 					fmt.Sprintf(
 						"%d", userCount,
 					),
 				).
-				SetIcon(icons.UsersRound),
-			*stats.NewStatResolvable("").
-				SetTitle("Deleted Users").
-				SetDescription(
+				Icon(icons.UsersRound),
+			stats.NewStatResolvable("").
+				Title("Deleted Users").
+				Description(
 					fmt.Sprintf(
 						"%d", deletedUsers,
 					),
 				).
-				SetIcon(icons.CalendarClock),
+				Icon(icons.CalendarClock),
 		)
 	return widget
 }

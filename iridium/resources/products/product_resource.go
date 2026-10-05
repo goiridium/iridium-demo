@@ -5,27 +5,26 @@ import (
 	"fmt"
 
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/uploads"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/layout/menu"
+	buttonConfig "github.com/iridiumgo/iridium/core/blocks/config"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/core/table/filter"
 	"gorm.io/gorm"
 )
 
 func GetProductResource() ProductResource {
-	gormDriver := drivers.NewGormDriver[database.Product](database.DB)
+	driver := gormdriver.Get[database.Product]()
 	r := Resource("Products").
-		Driver(gormDriver).
-		Icon(icons.Box).
-		NavGroup("Resources")
+		Driver(driver).
+		NavigationIcon(icons.Box).
+		NavigationGroup("Resources")
 	r.Pages(
-		NewViewPage(),
 		NewListPage(),
+		NewViewPage(),
 		NewEditPage(),
 		NewCreatePage(),
 	)
@@ -33,125 +32,125 @@ func GetProductResource() ProductResource {
 }
 
 func GetProductTable() *ProductTable {
-	return Table("products").
-		Driver(drivers.NewGormDriver[database.Product](database.DB)).
-		ClickUrlFn(func(ctx *context.TableRowContext[database.Product]) string {
+	tableDriver := gormdriver.Get[database.Product]().
+		WithFilter("price_greater_than", func(query *gorm.DB, f driver.Filter) *gorm.DB {
+			return query.Where("price > ?", f.Get())
+		})
+	return Table(tableDriver).PerPage([]uint{10, 25, 50}).
+		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
 			return "/admin/products/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
 		Columns(
-			ImageColumn("ImageURL"),
-			TextColumn("Name"),
-			TextColumn("Stock"),
-			TextColumn("Price"),
+			ImageColumn("ImageURL").StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
+				return uploads.URL("products", value)
+			}),
+			TextColumn("Name").Searchable().Sortable(),
+			TextColumn("Stock").Sortable(),
+			TextColumn("Price").Sortable(),
 		).
-		InfiniteScroll().
 		Filters(
-			filter.NewTextFilterConcrete[database.Product]("price_greater_than").
+			TextFilter("price_greater_than").
 				Label("Price Greater Than").
 				Pinned().
-				Inline().
-				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
-					query.Where("price > ?", ctx.Value)
-				}),
+				Inline(),
 		).RowActions(
-		action.NewRowActionResolvable[database.Product]("notify").
+		RowAction("notify").
 			Icon(icons.Mail).
 			Label("Notify").
-			Callback(func(ctx *context.TableRowActionContext[database.Product]) {
-				notification.NewNotification(
+			Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+				notification.New(
 					fmt.Sprintf("The price of this product is: %f", ctx.Model.Price),
 				).
 					Position(notification.TopRight).
 					Type(notification.Info).
 					Description("This is in CAD dollars").
-					Send(ctx.Writer)
+					Send(ctx)
+				return nil
 			}),
 
-		action.NewRowActionResolvable[database.Product]("joe").
+		RowAction("joe").
 			Icon(icons.Mail).
 			Label("Other Action").
-			Callback(func(ctx *context.TableRowActionContext[database.Product]) {
-				notification.NewNotification(
+			Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+				notification.New(
 					fmt.Sprintf("The price of this product is: %f", ctx.Model.Price),
 				).
 					Position(notification.TopRight).
 					Type(notification.Info).
 					Description("This is in CAD dollars").
-					Send(ctx.Writer)
+					Send(ctx)
+				return nil
 			}),
 	).BulkActions(
-		action.NewBulkActionResolvable[database.Product]("sum").
+		BulkAction("sum").
 			Label("Sum Selections").
 			Icon(icons.Plus).
-			Style(config.ButtonStyleDestructive).
-			Callback(func(ctx *context.TableBulkActionContext[database.Product]) {
+			Style(buttonConfig.ButtonStyleDestructive).
+			Callback(func(ctx *ctxTable.TableBulkAction[database.Product]) error {
 				var total float64 = 0
 				for _, model := range ctx.Models {
 					total += model.Price
 				}
-				notification.NewNotification(
+				notification.New(
 					fmt.Sprintf("The sum of these products is: %f", total),
 				).
 					Type(notification.Success).
 					Position(notification.BottomLeft).
 					Description("This is in CAD dollars").
-					Send(ctx.Writer)
+					Send(ctx)
+				return nil
 			}),
 	).GroupedActions(
-		action.NewRowGroupedActionsResolvable[database.Product]().
+		GroupedActions().
 			MenuTitle("Hello").
 			MenuActions(
-				menu.NewResolvableMenuAction[*context.TableRowActionContext[database.Product]]("hello").
+				MenuAction("hello").
 					Label("Edit").
 					Icon(icons.Pencil).
-					ShortCutFn(func(ctx *context.TableRowActionContext[database.Product]) string {
+					ShortcutFn(func(ctx *ctxTable.TableRowAction[database.Product]) string {
 						return fmt.Sprintf("CMD+K+%d", ctx.RowIndex)
 					}).
-					Callback(func(ctx *context.TableRowActionContext[database.Product]) {
-						ctx.HXRedirect("/admin/products/" + fmt.Sprint(ctx.Model.ID) + "/edit")
+					Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+						ctx.HXRedirect("/products/" + fmt.Sprint(ctx.Model.ID) + "/edit")
+						return nil
 					}),
 			),
 	)
 }
 
-func GetProductForm() *form.FormDefinition[database.Product] {
-	return Form("product").
-		Driver(drivers.NewGormDriver[database.Product](database.DB)).
+func GetProductForm() *ProductForm {
+	driver := gormdriver.Get[database.Product]()
+	return Form(driver).
 		Schema(
 			FormGrid("info").
 				SchemaColumnsFixed(2).
 				Schema(
-					FormInput("name").
+					FormInput("Name").
 						ColumnSpanFixed(1).
 						Label("Name").
+						Required().MaxLength(128).
 						PrefixIcon(icons.User),
-					FormTextArea("description").
+					FormTextArea("Description").
 						Label("Description").
 						ColumnSpanFull().
-						Resizeable(),
-					FormInput("price").
+						Resizable(),
+					FormInput("Price").
 						ColumnSpanFixed(1).
 						Number().
+						Required().MinValue(0).
 						ModeDecimal().
 						Label("Price").
 						PrefixIcon(icons.DollarSign),
-					FormInput("stock").
+					FormInput("Stock").
 						ColumnSpanFixed(1).
 						Number().
+						Required().MinValue(0).
 						ModeNumeric().
 						Label("Stock").
 						PrefixIcon(icons.ShoppingBag),
-					FormFileUpload("imageUrl").
+					FormFileUpload("ImageURL", uploads.Driver()).Path("products").MaxSizeBytes(uploads.MaxFileBytes).AllowedMIMETypes([]string{"image/png", "image/jpeg", "image/webp"}).
 						Label("Image").
 						ColumnSpanFull(),
-					FormDateTime("createdAt").
-						Label("Created At").
-						ColumnSpanFixed(1).
-						ReadOnly(),
-					FormDateTime("updatedAt").
-						Label("Updated At").
-						ColumnSpanFixed(1).
-						ReadOnly(),
 				),
 		)
 }

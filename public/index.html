@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Iridium Demo</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111827; color: #e5e7eb; }
+    main { max-width: 32rem; padding: 2rem; text-align: center; }
+    h1 { font-size: 1.5rem; font-weight: 600; }
+    p { line-height: 1.6; }
+    button { padding: .6rem 1rem; border: 1px solid #64748b; border-radius: .4rem; background: transparent; color: inherit; cursor: pointer; }
+  </style>
+  <script src="/runtime/client.js" defer></script>
+  <script src="/runtime/loader.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Iridium Demo</h1>
+    <p data-starting role="status">Starting Iridium…</p>
+    <noscript>This demo requires JavaScript and WebAssembly.</noscript>
+    <button type="button" onclick="location.reload()">Reload demo</button>
+  </main>
+</body>
+</html>

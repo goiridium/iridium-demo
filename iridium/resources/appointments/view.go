@@ -1,75 +1,68 @@
 package appointments
 
 import (
-	"errors"
 	"fmt"
-	"net/url"
 
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/users/widgets"
-	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
+	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func viewPage() page.IPanelPage {
-	d := drivers.NewGormDriver[database.Appointment](database.DB)
-	return panel.NewPanelFormRecordPage[database.Appointment]("view", "/{id}/view", GetAppointmentForm(), d).
-		TitleFn(func(ctx *context.PanelPageRecordContext[database.Appointment]) string {
+func viewPage() panelPage.IPanelPage {
+	driver := gormdriver.Get[database.Appointment]()
+	f := GetAppointmentForm()
+	return PanelFormRecordPage("view", f.Disabled()).
+		Operation(enum.FormOperationView.String()).
+		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) string {
 			return fmt.Sprintf("View Appointment #%d", ctx.Model.ID)
-		}).
-		DataCallback(func(ctx *context.FormSubmitContext[database.Appointment]) (url.Values, error) {
-			if ctx.Model == nil {
-				return url.Values{}, errors.New("model is nil")
-			}
-			data, err := form.ParseTypeToValues[database.Appointment](*ctx.Model)
-			if err != nil {
-				return url.Values{}, err
-			}
-			return data, nil
 		}).
 		HeaderWidgets(
 			widgets.NewUserChart(),
 		).
 		HeaderActions(
-			actions.NewRecordActionResolvable[database.Appointment]("hello").
+			RecordAction("hello", driver).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete").
-				Callback(func(ctx *context.PanelPageRecordContext[database.Appointment]) {
-					notification.NewNotification("Deleted appointment!").
+				RequiresConfirmation().ConfirmationTitle("Delete Appointment").
+				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) error {
+					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {
+						return err
+					}
+					notification.New("Deleted appointment!").
 						Type(notification.Danger).
-						Description("This is a test notification. In a real app, this would have deleted this appointment.").
-						Send(ctx.Writer)
+						Send(ctx)
+					ctx.HXRedirect("/appointments")
+					return nil
 				}),
-			actions.NewRecordActionResolvable[database.Appointment]("edit").
+			RecordAction("edit", driver).
 				Label("Edit").
 				Icon(icons.Pencil).
 				Style(config.ButtonStyleOutline).
-				Callback(func(ctx *context.PanelPageRecordContext[database.Appointment]) {
+				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) error {
 					ctx.HXRedirect(fmt.Sprintf("/appointments/%d/edit", ctx.Model.ID))
+					return nil
 				}),
-			actions.NewRecordActionResolvable[database.Appointment]("report").
+			RecordAction("report", driver).
 				Label("Generate Report").
 				Icon(icons.Printer).
 				Style(config.ButtonStyleOutline).
-				Callback(func(ctx *context.PanelPageRecordContext[database.Appointment]) {
-					notification.NewNotification("Report has been queued.").
+				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) error {
+					notification.New("Report has been queued.").
 						Type(notification.Info).
 						Description("This is a test notification. In a real app, this would have generated a report for this appointment.").
-						Send(ctx.Writer)
+						Send(ctx)
+					return nil
 				}),
 		).
-		CanAccess(func(ctx *context.PanelPageRecordContext[database.Appointment]) bool {
-			//return gate.Can(ctx, "view", ctx.Model)
+		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) bool {
 			return true
 		}).
 		ContentSize(enum.PageSize6Xl)
-
 }

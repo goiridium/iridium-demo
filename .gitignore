@@ -3,3 +3,6 @@ database.db
 .DS_Store
 iridium-demo
 iridium-demo.sha256
+dist/
+.cache/
+node_modules/

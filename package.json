@@ -1,0 +1,11 @@
+{
+  "name": "iridium-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test:wasm": "node scripts/smoke.mjs",
+    "test:runtime": "node scripts/runtime-smoke.mjs"
+  }
+}

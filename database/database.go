@@ -2,11 +2,11 @@ package database
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"golang.org/x/crypto/bcrypt"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
@@ -16,39 +16,61 @@ type User struct {
 	Email             string    `gorm:"uniqueIndex;not null" json:"email"`
 	Name              string    `gorm:"not null" json:"name"`
 	PasswordHash      string    `gorm:"not null" json:"password_hash"`
+	Password          string    `gorm:"-" json:"-"`
+	Roles             []string  `gorm:"serializer:json" json:"roles"`
 	ProfilePictureURL string    `json:"profile_picture_url"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
 }
 
-func (u *User) GetById(id uint) (auth.IUser, error) {
-	var user User
-	err := database.DB.Where("id = ?", id).First(&user).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, err
+// BeforeSave hashes a new password without replacing an existing hash on edit.
+func (u *User) BeforeSave(tx *gorm.DB) error {
+	// GORM updates may use a zero-valued model and a separate destination.
+	if destination, ok := tx.Statement.Dest.(*User); ok {
+		u = destination
 	}
-	return &user, nil
+	if u.Password != "" {
+		hash, err := bcrypt.GenerateFromPassword([]byte(u.Password), PasswordCost)
+		if err != nil {
+			return err
+		}
+		u.PasswordHash = string(hash)
+		u.Password = ""
+	}
+	if u.PasswordHash == "" {
+		return errors.New("a password is required for a new user")
+	}
+	return nil
 }
 
-func (u *User) GetByEmail(email string) (auth.IUser, error) {
-	var user User
-	err := database.DB.Where("email = ?", email).First(&user).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+func (u *User) GetByID(id uint) (user.IUser, error) {
+	var usr User
+	err := DB.Where("id = ?", id).First(&usr).Error
+	if err != nil {
 		return nil, err
 	}
-	return &user, nil
+	return &usr, nil
 }
 
-func (u *User) GetId() uint {
+func (u *User) GetID() uint {
 	return u.ID
 }
 
-func (u *User) GetEmail() string {
+func (u *User) GetIdentifier() string {
 	return u.Email
 }
 
 func (u *User) GetPasswordHash() string {
 	return u.PasswordHash
+}
+
+func (u *User) GetByIdentifier(identifier string) (user.IUser, error) {
+	var usr User
+	err := DB.Where("email = ?", identifier).First(&usr).Error
+	if err != nil {
+		return nil, err
+	}
+	return &usr, nil
 }
 
 // Product represents a product in the inventory
@@ -65,52 +87,74 @@ type Product struct {
 
 // Appointment represents a scheduled appointment
 type Appointment struct {
-	ID          uint      `gorm:"primaryKey" json:"id"`
-	UserID      uint      `gorm:"not null;index" json:"user_id"`
-	User        User      `gorm:"foreignKey:UserID" json:"user"`
-	Title       string    `gorm:"not null" json:"title"`
-	Description string    `json:"description"`
-	StartTime   time.Time `gorm:"not null;index" json:"start_time"`
-	EndTime     time.Time `gorm:"not null" json:"end_time"`
-	Status      string    `gorm:"default:'scheduled'" json:"status"` // scheduled, completed, cancelled
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID           uint        `gorm:"primaryKey" json:"id"`
+	UserID       uint        `gorm:"not null;index" json:"user_id"`
+	User         User        `gorm:"foreignKey:UserID" json:"user"`
+	Title        string      `gorm:"not null" json:"title"`
+	Description  string      `json:"description"`
+	StartTime    time.Time   `gorm:"not null;index" json:"start_time"`
+	EndTime      time.Time   `gorm:"not null" json:"end_time"`
+	Status       string      `gorm:"default:'scheduled'" json:"status"` // scheduled, completed, cancelled
+	BlackoutTime []time.Time `gorm:"serializer:json" json:"blackout_time"`
+	RelatedFiles []string    `gorm:"serializer:json" json:"related_files"`
+	CreatedAt    time.Time   `json:"created_at"`
+	UpdatedAt    time.Time   `json:"updated_at"`
 }
 
 var DB *gorm.DB
 
-// InitDB initializes the database connection and runs migrations
+const DemoEmail = "demo@goiridium.dev"
+const DemoPassword = "iridium-demo"
+
+// InitDB initialises the database connection and runs migrations.
 func InitDB(dbPath string) (*gorm.DB, error) {
-	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
+	db, err := openDatabase(dbPath)
 	if err != nil {
 		return nil, err
 	}
-	database.SetDB(db)
-	DB = db
-
-	// Auto-migrate the schemas
+	defer func() {
+		if err != nil {
+			if pool, poolErr := db.DB(); poolErr == nil {
+				pool.Close()
+			}
+		}
+	}()
+	// Migrate and seed before exposing the connection to resources.
 	err = db.AutoMigrate(&User{}, &Product{}, &Appointment{})
 	if err != nil {
 		return nil, err
 	}
-	SeedData(db)
+	err = SeedData(db)
+	if err != nil {
+		return nil, err
+	}
+	DB = db
 
 	return db, nil
 }
 
-// SeedData adds some sample data to the database for demo purposes
-// SeedData adds some sample data to the database for demo purposes
+// SeedData initialises the demo once and rolls back a partially failed seed.
 func SeedData(db *gorm.DB) error {
+	return db.Transaction(seedData)
+}
+
+func seedData(db *gorm.DB) error {
 	// Check if data already exists
 	var userCount int64
-	db.Model(&User{}).Count(&userCount)
+	if err := db.Model(&User{}).Count(&userCount).Error; err != nil {
+		return err
+	}
 	if userCount > 0 {
 		return nil // Data already seeded
 	}
-	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("biresbgrisuy#$*d@aS"), bcrypt.DefaultCost)
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(DemoPassword), PasswordCost)
+	if err != nil {
+		return err
+	}
 	password := string(passwordHash)
 	// Create sample users
 	users := []User{
+		{Email: DemoEmail, Name: "Demo Admin", PasswordHash: password, Roles: []string{"admin"}},
 		{
 			Email:             "john.doe@example.com",
 			Name:              "John Doe",
@@ -129,6 +173,10 @@ func SeedData(db *gorm.DB) error {
 			ProfilePictureURL: "https://i.pravatar.cc/150?img=1",
 			PasswordHash:      password,
 		},
+	}
+	// Enough records make the user table's pagination useful straight away.
+	for i := 1; i <= 27; i++ {
+		users = append(users, User{Email: fmt.Sprintf("demo.user.%02d@example.com", i), Name: fmt.Sprintf("Demo User %02d", i), PasswordHash: password, Roles: []string{"user"}})
 	}
 
 	if err := db.Create(&users).Error; err != nil {

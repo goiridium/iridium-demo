@@ -1,0 +1,16 @@
+/runtime/iridium.*.wasm.gz
+  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: no-cache
+/runtime/manifest.json
+  Cache-Control: no-cache
+/runtime/wasm_exec.js
+  Cache-Control: no-cache
+/runtime/client.js
+  Cache-Control: no-cache
+/runtime/loader.js
+  Cache-Control: no-cache
+/runtime/demo.css
+  Cache-Control: no-cache
+/static/assets/*
+  Cache-Control: no-cache

@@ -3,425 +3,449 @@ package products
 
 import (
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
+	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
-	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/core/types"
+	"github.com/iridiumgo/iridium/core/widget/stats"
+	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
+	"time"
 )
 
 // Product resource type aliases
 
-type ProductForm = form.FormDefinition[database.Product]
-type FieldContext = *context.FieldContext[database.Product]
+// Form //
 
-func Form(value string) *form.FormDefinition[database.Product] {
-	return form.NewForm[database.Product](value)
+type ProductForm = form.FormDefinitionResolvable[database.Product]
+type FieldContext = *ctxForm.Field[database.Product]
+
+func Form(d ...driver.IDriver[database.Product]) *form.FormDefinitionResolvable[database.Product] {
+	if len(d) == 0 {
+		return form.NewForm[database.Product](nil)
+	} else if len(d) == 1 {
+		return form.NewForm[database.Product](d[0])
+	} else {
+		panic("Form function accepts at most one driver argument")
+	}
 }
 
-// Form Fields
+// Form Fields //
 
-func FormInput(name string) *components.InputResolvable[database.Product] {
-	return components.NewInputResolvable[database.Product](name)
+// FormInput is a single line text-input.
+func FormInput(name string) *components.InputResolvable[database.Product, string] {
+	return components.NewInputResolvable[database.Product, string](name)
 }
 
-func FormRadio(name string) *components.RadioResolvable[database.Product] {
-	return components.NewRadioResolvable[database.Product](name)
+// FormRadio renders a group of radio buttons backed by .Options(...).
+func FormRadio(name string) *components.RadioResolvable[database.Product, string] {
+	return components.NewRadioResolvable[database.Product, string](name)
 }
 
-func FormSelect(name string) *components.SelectResolvable[database.Product] {
-	return components.NewSelectResolvable[database.Product](name)
+// FormSelect is a dropdown with optional search and remote loading.
+func FormSelect(name string) *components.SelectResolvable[database.Product, string] {
+	return components.NewSelectResolvable[database.Product, string](name)
 }
 
-func FormTextArea(name string) *components.TextAreaResolvable[database.Product] {
-	return components.NewTextAreaResolvable[database.Product](name)
+// FormTextArea is a multi-line text input.
+func FormTextArea(name string) *components.TextAreaResolvable[database.Product, string] {
+	return components.NewTextAreaResolvable[database.Product, string](name)
 }
 
-func FormSwitch(name string) *components.SwitchResolvable[database.Product] {
-	return components.NewSwitchResolvable[database.Product](name)
+// FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
+func FormSwitch(name string) *components.SwitchResolvable[database.Product, bool] {
+	return components.NewSwitchResolvable[database.Product, bool](name)
 }
 
-func FormDateTime(name string) *components.DateTimeResolvable[database.Product] {
-	return components.NewDateTimeResolvable[database.Product](name)
+// FormColorPicker displays a native colour selector on the form.
+func FormColorPicker(name string) *components.ColorResolvable[database.Product, string] {
+	return components.NewColorResolvable[database.Product, string](name)
 }
 
-func FormRange(name string) *components.RangeResolvable[database.Product] {
-	return components.NewRangeResolvable[database.Product](name)
+// FormTime is a date/time picker.
+func FormTime(name string) *components.TimeResolvable[database.Product, time.Time] {
+	return components.NewTimeResolvable[database.Product, time.Time](name)
 }
 
-func FormFileUpload(name string) *components.FileUploadResolvable[database.Product] {
-	return components.NewFileUploadResolvable[database.Product](name)
+// FormRange is a numeric slider.
+func FormRange(name string) *components.RangeResolvable[database.Product, float64] {
+	return components.NewRangeResolvable[database.Product, float64](name)
 }
 
+// FormFileUpload is a FilePond-backed uploader. Pass one or more
+// FilePondDriver instances to control where uploads land (filesystem,
+// S3, custom).
+func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[database.Product, string] {
+	return components.NewFileUploadResolvable[database.Product](name, drivers...)
+}
+
+// FormCustom allows for a custom templ component to be rendered apart of a form.
 func FormCustom(name string) *components.CustomResolvable[database.Product] {
 	return components.NewCustomResolvable[database.Product](name)
 }
 
-// Form Layouts
+// Form Layouts //
 
+// FormGrid is an invisible <div> element that group form elements together.
 func FormGrid(name string) *layout.GridResolvable[database.Product] {
 	return layout.NewGridResolvable[database.Product](name)
 }
 
+// FormCard wraps its children in a card with an
+// optional header.
 func FormCard(name string) *layout.CardResolvable[database.Product] {
 	return layout.NewCardResolvable[database.Product](name)
 }
 
+// FormFieldSet wraps its children in an HTML fieldset/legend pair.
+func FormFieldSet(name string) *layout.FieldSetResolvable[database.Product] {
+	return layout.NewFieldSetResolvable[database.Product](name)
+}
+
+// FormRepeater renders repeating card sub-forms backed by a slice or fixed
+// array on the model. Define the per-card schema once via .Schema(); fixed
+// arrays should also use .FixedCount() to lock the UI to the model's length.
+// Supports add / delete / reorder server-side; see the repeater
+// package for full configuration.
+func FormRepeater(name string) *repeater.RepeaterResolvable[database.Product] {
+	return repeater.NewRepeaterResolvable[database.Product](name)
+}
+
+// FormTabs is a tab strip. Pass a list of FormTab to its .Schema() method
+// to allow users to swap between different subviews of your form.
 func FormTabs(name string) *tabs.TabContainerResolvable[database.Product] {
 	return tabs.NewTabContainerResolvable[database.Product](name)
 }
 
+// FormTab is one tab inside a FormTabs container.
 func FormTab(name string) *tabs.TabResolvable[database.Product] {
 	return tabs.NewTabResolvable[database.Product](name)
 }
 
-type ProductTable = table.TableDefinition[database.Product]
-type TableCellContext = *context.TableCellContext[database.Product]
+// FormWizard is a multi-step "stepper" form layout. Coming after V1.
+// func FormWizard(name string) *wizard.WizardResolvable[database.Product] {
+// 	return wizard.NewWizardResolvable[database.Product](name)
+// }
 
-func Table(route string) *table.TableDefinition[database.Product] {
-	return table.NewTable[database.Product]()
+// WizardStep is one step inside a FormWizard.
+// func WizardStep(name string) *wizard.WizardStepResolvable[database.Product] {
+// 	return wizard.NewWizardStepResolvable[database.Product](name)
+// }
+
+// Set accepts the current Fn's context, a path, and a typed value.
+// Use Set to set the value of another form field by providing its path.
+// Example: Set[int](ctx, "other_integer_field", 24)
+func Set[T types.Value](ctx *ctxForm.Field[database.Product], path string, values T) error {
+	return ctx.SetArr(path, types.ToStringArr[T](values))
+}
+
+// Get reads a typed value from the form's data tree at the given path.
+// Returns the zero value of T plus an error if the path is missing or
+// the value can't be parsed into T.
+// An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
+// To avoid this, see GetRaw
+func Get[T types.Value](ctx *ctxForm.Field[database.Product], path string) (T, error) {
+	return ctxForm.GetTyped[T](ctx, path)
+}
+
+// GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.
+// Use with caution.
+func GetRaw[T types.Value](ctx *ctxForm.Field[database.Product], path string) (T, error) {
+	var zero T
+	x, err := ctx.GetRawArr(path)
+	if err != nil {
+		return zero, err
+	}
+	parsed, err := types.Parse[T](x)
+	if err != nil {
+		return zero, err
+	}
+	return parsed, nil
+}
+
+// Table //
+type ProductTable = table.TableDefinition[database.Product]
+type TableCellContext = *ctxDriver.TableCell[database.Product]
+type TableGroupedActions = action.RowGroupedActionsResolvable[database.Product]
+type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[database.Product], database.Product]
+
+// Table returns a new table definition instance. Pass a driver here, or call
+// .DriverFn(...) before rendering if the driver is request-scoped.
+func Table(d ...driver.IDriver[database.Product]) *table.TableDefinition[database.Product] {
+	if len(d) == 0 {
+		return table.NewTable[database.Product](nil)
+	} else if len(d) == 1 {
+		return table.NewTable[database.Product](d[0])
+	} else {
+		panic("Table function accepts at most one driver argument")
+	}
 }
 
 // Columns
 
+// TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
 func TextColumn(name string) *tableComponents.TextColumnResolvable[database.Product] {
 	return tableComponents.NewTextColumnResolvable[database.Product](name)
 }
 
+// BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
 func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[database.Product] {
 	return tableComponents.NewBadgeColumnResolvable[database.Product](name)
 }
 
+// ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
+// Be sure to make sure your application is serving that image content to have it be displayed properly.
 func ImageColumn(name string) *tableComponents.ImageColumnResolvable[database.Product] {
 	return tableComponents.NewImageColumnResolvable[database.Product](name)
 }
 
+// BadgeColumn will render a new icon column in your table.
+// BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
+// We do not pull data from your associated struct here.
 func IconColumn(name string) *tableComponents.IconColumnResolvable[database.Product] {
 	return tableComponents.NewIconColumnResolvable[database.Product](name)
 }
 
+// CustomColumn accepts a templ component to render in a new column apart of your table.
 func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.Product] {
 	return tableComponents.NewCustomColumnResolvable[database.Product](name)
 }
 
+// SelectColumn renders an inline editable select that validates with the same rules as a form select.
+func SelectColumn(name string) *tableComponents.SelectColumnResolvable[database.Product] {
+	return tableComponents.NewSelectColumnResolvable[database.Product](name)
+}
+
 // Table Actions
-func BulkAction(name string) *action.BulkActionResolvable[database.Product] {
-	return action.NewBulkActionResolvable[database.Product](name)
+
+// BulkAction is an action that operates over a set of rows. These actions only appear to your user
+// if they have selected at least one row in your table.
+func BulkAction(name string) *actions.ActionResolvable[*ctxTable.TableBulkAction[database.Product], *ctxTable.Table[database.Product], database.Product] {
+	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
+	return action.NewBulkActionResolvable[database.Product](name, nil)
 }
 
-func RowAction(name string) *action.RowActionResolvable[database.Product] {
-	return action.NewRowActionResolvable[database.Product](name)
+// RowAction is an action placed within a table row.
+func RowAction(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[database.Product], *ctxTable.TableRowAction[database.Product], database.Product] {
+	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
+	return action.NewRowActionResolvable[database.Product](name, nil)
 }
 
+// GroupedActions allows you to specify a menu of actions apart of a table row.
 func GroupedActions() *action.RowGroupedActionsResolvable[database.Product] {
 	return action.NewRowGroupedActionsResolvable[database.Product]()
 }
 
-// Filters
-
-func TextFilter(name string) *filter.TextFilterConcrete[database.Product] {
-	return filter.NewTextFilterConcrete[database.Product](name)
+// MenuAction is a single entry in a table row's grouped-actions menu. Its
+// callback receives the row context (Model, RowIndex, ...). Pass these to
+// GroupedActions().MenuActions(...).
+func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[database.Product], database.Product] {
+	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[database.Product], database.Product](name)
 }
 
-func DateFilter(name string) *filter.DateFilterConcrete[database.Product] {
-	return filter.NewDateFilterConcrete[database.Product](name)
+// HeaderAction is an action placed within the table header.
+// It will receive the current table's state in it's action callback.
+func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[database.Product], *ctxTable.Table[database.Product], database.Product] {
+	return action.NewHeaderActionResolvable[database.Product](name)
 }
 
-func TabFilter(name string) *filter.TabFilterConcrete[database.Product] {
-	return filter.NewTabFilterConcrete[database.Product]("status")
+// Filters //
+// Filters describe the UI state used to narrow table rows. The active driver
+// translates their names and values into its own query operations.
+
+// TextFilter is a free-form text input that updates the table query as it changes.
+func TextFilter(name string) *filter.TextFilterResolvable[database.Product] {
+	return filter.NewTextFilterResolvable[database.Product](name)
 }
 
-func SwitchFilter(name string) *filter.SwitchFilterConcrete[database.Product] {
-	return filter.NewSwitchFilterConcrete[database.Product](name)
+// TimeFilter is a date / date-time picker.
+func TimeFilter(name string) *filter.TimeFilterResolvable[database.Product] {
+	return filter.NewTimeFilterResolvable[database.Product](name)
 }
 
+// TabFilter is a row of mutually-exclusive tab buttons.
+// Usually place .AboveTable().
+func TabFilter(name string) *filter.TabFilterResolvable[database.Product] {
+	return filter.NewTabFilterResolvable[database.Product](name)
+}
+
+// SwitchFilter is a single boolean toggle filter.
+func SwitchFilter(name string) *filter.SwitchFilterResolvable[database.Product] {
+	return filter.NewSwitchFilterResolvable[database.Product](name)
+}
+
+// SelectFilter is a dropdown; single or multi-select via .Multiple().
+func SelectFilter(name string) *filter.SelectFilterResolvable[database.Product] {
+	return filter.NewSelectFilterResolvable[database.Product](name)
+}
+
+// Resource //
 type ProductResource = resource.IResource[database.Product]
 
+// Resource constructs the top-level admin section for database.Product.
+// Chain .Driver(...), .Pages(...), and .Navigation*(...) to wire up the
+// data source, the pages users navigate (List/Create/Edit/View), and the
+// sidebar entry.  See core/resource/resource.go for the full setter list.
 func Resource(name string) *resource.BaseResource[database.Product] {
 	return resource.NewResource[database.Product](name)
 }
 
-// ///////////
-// / Rules ///
-// ///////////
-// General
-func RuleRequired() rules.ValidationCallback[database.Product] {
-	return rules.Required[database.Product]()
-}
-func RuleRequiredIf(field, equals string) rules.ValidationCallback[database.Product] {
-	return rules.RequiredIf[database.Product](field, equals)
-}
-func RuleRequiredUnless(field, equals string) rules.ValidationCallback[database.Product] {
-	return rules.RequiredUnless[database.Product](field, equals)
-}
-func RuleRequiredWith(fields []string) rules.ValidationCallback[database.Product] {
-	return rules.RequiredWith[database.Product](fields)
-}
-func RuleRequiredWithAll(fields []string) rules.ValidationCallback[database.Product] {
-	return rules.RequiredWithAll[database.Product](fields)
-}
-func RuleRequiredWithout(fields []string) rules.ValidationCallback[database.Product] {
-	return rules.RequiredWithout[database.Product](fields)
-}
-func RuleRequiredWithoutAll(fields []string) rules.ValidationCallback[database.Product] {
-	return rules.RequiredWithoutAll[database.Product](fields)
-}
-func RuleSometimes(inner rules.ValidationCallback[database.Product]) rules.ValidationCallback[database.Product] {
-	return rules.Sometimes[database.Product](inner)
-}
-func RuleAnyOf(r ...rules.ValidationCallback[database.Product]) rules.ValidationCallback[database.Product] {
-	return rules.AnyOf[database.Product](r...)
-}
-func RuleBail(r ...rules.ValidationCallback[database.Product]) rules.ValidationCallback[database.Product] {
-	return rules.Bail[database.Product](r...)
-}
-func RuleFilled() rules.ValidationCallback[database.Product] {
-	return rules.Filled[database.Product]()
-}
-func RuleMissing() rules.ValidationCallback[database.Product] {
-	return rules.Missing[database.Product]()
-}
-func RuleMissingIf(field, equals string) rules.ValidationCallback[database.Product] {
-	return rules.MissingIf[database.Product](field, equals)
-}
-func RuleMissingUnless(field, equals string) rules.ValidationCallback[database.Product] {
-	return rules.MissingUnless[database.Product](field, equals)
-}
-func RuleMissingWith(fields []string) rules.ValidationCallback[database.Product] {
-	return rules.MissingWith[database.Product](fields)
-}
-func RuleMissingWithAll(fields []string) rules.ValidationCallback[database.Product] {
-	return rules.MissingWithAll[database.Product](fields)
-}
-func RuleProhibited() rules.ValidationCallback[database.Product] {
-	return rules.Prohibited[database.Product]()
-}
-func RuleProhibitedIf(field, equals string) rules.ValidationCallback[database.Product] {
-	return rules.ProhibitedIf[database.Product](field, equals)
-}
-func RuleProhibitedUnless(field, equals string) rules.ValidationCallback[database.Product] {
-	return rules.ProhibitedUnless[database.Product](field, equals)
-}
-func RuleProhibits(other string) rules.ValidationCallback[database.Product] {
-	return rules.Prohibits[database.Product](other)
+// Pages //
+
+// Action constructs a header-level action button on a panel page.
+func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, database.Product] {
+	return page.NewHeaderActionResolvable[database.Product](name)
 }
 
-// Arrays
-func RuleArrayBetween(min, max int) rules.ValidationCallback[database.Product] {
-	return rules.ArrayBetween[database.Product](min, max)
-}
-func RuleArrayContains(needle string) rules.ValidationCallback[database.Product] {
-	return rules.ArrayContains[database.Product](needle)
-}
-func RuleArrayDoesntContain(needle string) rules.ValidationCallback[database.Product] {
-	return rules.ArrayDoesntContain[database.Product](needle)
-}
-func RuleDistinct() rules.ValidationCallback[database.Product] {
-	return rules.Distinct[database.Product]()
-}
-func RuleInArray(other string) rules.ValidationCallback[database.Product] {
-	return rules.InArray[database.Product](other)
-}
-func RuleMinCount(min int) rules.ValidationCallback[database.Product] {
-	return rules.MinCount[database.Product](min)
-}
-func RuleMaxCount(max int) rules.ValidationCallback[database.Product] {
-	return rules.MaxCount[database.Product](max)
-}
-func RuleCountBetween(min, max int) rules.ValidationCallback[database.Product] {
-	return rules.CountBetween[database.Product](min, max)
-}
-func RuleArrayMax(max int) rules.ValidationCallback[database.Product] {
-	return rules.ArrayMax[database.Product](max)
-}
-func RuleArrayMin(min int) rules.ValidationCallback[database.Product] {
-	return rules.ArrayMin[database.Product](min)
-}
-func RuleArraySize(exact int) rules.ValidationCallback[database.Product] {
-	return rules.ArraySize[database.Product](exact)
-}
-func RuleArrayDistinct() rules.ValidationCallback[database.Product] {
-	return rules.ArrayDistinct[database.Product]()
+// RecordAction constructs an action button bound to a single record page. The
+// callback receives a context with the record loaded. Pass a static driver or
+// use DriverFn when the driver depends on the active route scope.
+func RecordAction(name string, drivers ...driver.IDriver[database.Product]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[database.Product], *ctxPanel.PanelPageRecord[database.Product], database.Product] {
+	return page.NewHeaderRecordActionResolvable[database.Product](name, drivers...)
 }
 
-// Booleans
-func RuleAccepted() rules.ValidationCallback[database.Product] {
-	return rules.Accepted[database.Product]()
-}
-func RuleAcceptedIf(field, equals string) rules.ValidationCallback[database.Product] {
-	return rules.AcceptedIf[database.Product](field, equals)
-}
-func RuleBoolean() rules.ValidationCallback[database.Product] {
-	return rules.Boolean[database.Product]()
-}
-func RuleDeclined() rules.ValidationCallback[database.Product] {
-	return rules.Declined[database.Product]()
-}
-func RuleDeclinedIf(field, equals string) rules.ValidationCallback[database.Product] {
-	return rules.DeclinedIf[database.Product](field, equals)
+// ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.
+func ListPage(t *table.TableDefinition[database.Product]) *panel.PanelTablePage[database.Product] {
+	return PanelTablePage("List", t).
+		Title("Product").
+		Description("List of Products").
+		ContentSize(enum.PageSize6Xl)
 }
 
-// Dates
-func RuleDateFormat(layout string) rules.ValidationCallback[database.Product] {
-	return rules.DateFormat[database.Product](layout)
-}
-func RuleAfter(layout, min string) rules.ValidationCallback[database.Product] {
-	return rules.After[database.Product](layout, min)
-}
-func RuleAfterOrEqual(layout, min string) rules.ValidationCallback[database.Product] {
-	return rules.AfterOrEqual[database.Product](layout, min)
-}
-func RuleBefore(layout, max string) rules.ValidationCallback[database.Product] {
-	return rules.Before[database.Product](layout, max)
-}
-func RuleBeforeOrEqual(layout, max string) rules.ValidationCallback[database.Product] {
-	return rules.BeforeOrEqual[database.Product](layout, max)
-}
-func RuleDateEquals(layout, exact string) rules.ValidationCallback[database.Product] {
-	return rules.DateEquals[database.Product](layout, exact)
-}
-func RuleDifferentDateField(other, layout string) rules.ValidationCallback[database.Product] {
-	return rules.DifferentDateField[database.Product](other, layout)
-}
-func RuleTimezone() rules.ValidationCallback[database.Product] {
-	return rules.Timezone[database.Product]()
+// ViewPage is a preconfigured read-only detail page for a single record. It
+// disables its own copy of f, so f can also build the edit and create pages.
+func ViewPage(f *form.FormDefinitionResolvable[database.Product]) *panel.PanelFormRecordPage[database.Product] {
+	return PanelFormRecordPage("View", f.Copy().Disabled()).
+		Title("Product").
+		Operation(enum.FormOperationView.String()).
+		PageTabHidden().
+		Description("View Product details.")
 }
 
-// Numbers
-func RuleNumeric() rules.ValidationCallback[database.Product] {
-	return rules.Numeric[database.Product]()
-}
-func RuleDecimal(maxDecimalPlaces int) rules.ValidationCallback[database.Product] {
-	return rules.Decimal[database.Product](maxDecimalPlaces)
-}
-func RuleInteger() rules.ValidationCallback[database.Product] {
-	return rules.IntegerRule[database.Product]()
-}
-func RuleBetweenNumber(min, max float64) rules.ValidationCallback[database.Product] {
-	return rules.BetweenNumber[database.Product](min, max)
-}
-func RuleDifferentNumberField(other string) rules.ValidationCallback[database.Product] {
-	return rules.DifferentNumberField[database.Product](other)
-}
-func RuleDigits(n int) rules.ValidationCallback[database.Product] {
-	return rules.Digits[database.Product](n)
-}
-func RuleDigitsBetween(min, max int) rules.ValidationCallback[database.Product] {
-	return rules.DigitsBetween[database.Product](min, max)
-}
-func RuleGreaterThan(threshold float64) rules.ValidationCallback[database.Product] {
-	return rules.GreaterThan[database.Product](threshold)
-}
-func RuleGreaterThanOrEqual(threshold float64) rules.ValidationCallback[database.Product] {
-	return rules.GreaterThanOrEqual[database.Product](threshold)
-}
-func RuleLessThan(threshold float64) rules.ValidationCallback[database.Product] {
-	return rules.LessThan[database.Product](threshold)
-}
-func RuleLessThanOrEqual(threshold float64) rules.ValidationCallback[database.Product] {
-	return rules.LessThanOrEqual[database.Product](threshold)
-}
-func RuleMaxNumber(max float64) rules.ValidationCallback[database.Product] {
-	return rules.MaxNumber[database.Product](max)
-}
-func RuleMaxDigits(n int) rules.ValidationCallback[database.Product] {
-	return rules.MaxDigits[database.Product](n)
-}
-func RuleMinNumber(min float64) rules.ValidationCallback[database.Product] {
-	return rules.MinNumber[database.Product](min)
-}
-func RuleMinDigits(n int) rules.ValidationCallback[database.Product] {
-	return rules.MinDigits[database.Product](n)
-}
-func RuleMultipleOf(k float64) rules.ValidationCallback[database.Product] {
-	return rules.MultipleOf[database.Product](k)
-}
-func RuleSizeNumber(exact float64) rules.ValidationCallback[database.Product] {
-	return rules.SizeNumber[database.Product](exact)
+// CreatePage is a preconfigured "Create" page for a new record. Without an
+// Action on f, its own copy of f saves the record.
+func CreatePage(f *form.FormDefinitionResolvable[database.Product]) *panel.PanelFormPage[database.Product] {
+	f = f.Copy()
+	if f.FormHooksArr.Action == nil {
+		f.Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
+			_, err := ctx.Save()
+			return err
+		})
+	}
+	return PanelFormPage("Create", f).
+		Title("Create Product").
+		Operation(enum.FormOperationCreate.String()).
+		Description("Define a new Product.")
+
 }
 
-// Strings
-func RuleAlpha() rules.ValidationCallback[database.Product] {
-	return rules.Alpha[database.Product]()
+// EditPage is a preconfigured "Edit" page for a single record. Without an
+// Action on f, its own copy of f saves the record.
+func EditPage(f *form.FormDefinitionResolvable[database.Product]) *panel.PanelFormRecordPage[database.Product] {
+	f = f.Copy()
+	if f.FormHooksArr.Action == nil {
+		f.Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
+			_, err := ctx.Save()
+			return err
+		})
+	}
+	return PanelFormRecordPage("Edit", f).
+		Title("Edit Product").
+		PageTabHidden().
+		Operation(enum.FormOperationEdit.String()).
+		Description("Editing a Product.")
 }
-func RuleAlphaNumeric() rules.ValidationCallback[database.Product] {
-	return rules.AlphaNumeric[database.Product]()
+
+// PanelCustomPage is a custom page apart of your panel.
+// CustomPages require you to provide a templ component inside of their .Content() method
+// in order to display custom fields.
+// If your custom page requires network routes, feel free to use the CustomRoutes
+// method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
+func PanelCustomPage(name string) *panel.CustomPanelPage {
+	return panel.NewCustomPanelPage(name, name)
 }
-func RuleEmail() rules.ValidationCallback[database.Product] {
-	return rules.Email[database.Product]()
+
+// PanelNavGroup creates a navigation-only group that can be configured before
+// it is registered with a panel.
+func PanelNavGroup(name string) *panel.PanelNavGroup {
+	return panel.NewPanelNavGroup(name)
 }
-func RuleIn(allowed []string) rules.ValidationCallback[database.Product] {
-	return rules.In[database.Product](allowed)
+
+// PanelNavLink creates a sidebar link with no backing page or route. Links can
+// be used directly or beneath PanelNavGroup. Call FullURL() when the URL must
+// be used verbatim instead of prefixed with the panel path.
+func PanelNavLink(name string, url string) *panel.PanelNavLink {
+	return panel.NewPanelNavLink(name, url)
 }
-func RuleNotIn(forbidden []string) rules.ValidationCallback[database.Product] {
-	return rules.NotIn[database.Product](forbidden)
+
+// PanelTablePage is a table page apart of a panel.
+func PanelTablePage(name string, t *table.TableDefinition[database.Product]) *panel.PanelTablePage[database.Product] {
+	return panel.NewPanelTablePage[database.Product](name, name, t)
 }
-func RuleMatches(pattern, msg string) rules.ValidationCallback[database.Product] {
-	return rules.Matches[database.Product](pattern, msg)
+
+// PanelFormPage is a form page that does not have an underlying record associated it, as contracts to a PanelFormRecordPage.
+// An example would be say, a "Settings" page that edits a singleton config struct rather than a database record.
+func PanelFormPage(name string, f *form.FormDefinitionResolvable[database.Product]) *panel.PanelFormPage[database.Product] {
+	return panel.NewPanelFormPage[database.Product](name, name, f)
 }
-func RuleURL() rules.ValidationCallback[database.Product] {
-	return rules.URL[database.Product]()
+
+// PanelFormRecordPage creates a conventional /{id}/{name} record page. Use
+// RecordParam to give the record parameter a domain name. Route is only needed
+// to opt into a non-conventional pattern; NestedPages composes child-resource
+// pages beneath this page without joining its SubPages tab strip.
+func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[database.Product]) *panel.PanelFormRecordPage[database.Product] {
+	return panel.NewPanelFormRecordPage[database.Product](name, "/{id}/"+name, f)
 }
-func RuleUUID() rules.ValidationCallback[database.Product] {
-	return rules.UUID[database.Product]()
+
+// FormPage creates a new FormPage outside of a panel.
+func FormPage(name string, f *form.FormDefinitionResolvable[database.Product]) *panel.FormPage[database.Product] {
+	return panel.NewFormPage[database.Product](name, name, f)
 }
-func RuleActiveURL() rules.ValidationCallback[database.Product] {
-	return rules.ActiveURL[database.Product]()
+
+// TablePage creates a new TablePage outside of a Panel.
+func TablePage(name string, t *table.TableDefinition[database.Product]) *panel.TablePage[database.Product] {
+	return panel.NewTablePage[database.Product](name, name, t)
 }
-func RuleAlphaDash() rules.ValidationCallback[database.Product] {
-	return rules.AlphaDash[database.Product]()
+
+// Pair is a shorthand for collections.Pair[string,string].
+type Pair = collections.Pair[string, string]
+
+func init() {
+	batch.RegisterUserType[database.Product]()
 }
-func RuleAscii() rules.ValidationCallback[database.Product] {
-	return rules.Ascii[database.Product]()
+
+// TableWidget creates a new widget based on your supplied table definition.
+// The slug is the relative slug based on the current page. For example, a page at /admin/appointments
+// with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
+func TableWidget(slug string, t *table.TableDefinition[database.Product]) *widgetTable.TableWidgetResolvable[database.Product] {
+	return widgetTable.NewTableWidgetResolvable(slug, t)
 }
-func RuleConfirmed(other string) rules.ValidationCallback[database.Product] {
-	return rules.Confirmed[database.Product](other)
+
+// StatWidget creates a new basic staticitics widget. You can provide a list of Stats via the Stats
+// method.
+func StatWidget(slug string) *stats.StatsWidgetResolvable {
+	return stats.NewStatsWidgetResolvable(slug)
 }
-func RuleDifferentField(other string) rules.ValidationCallback[database.Product] {
-	return rules.DifferentField[database.Product](other)
-}
-func RuleDoesntStartWith(prefixes ...string) rules.ValidationCallback[database.Product] {
-	return rules.DoesntStartWith[database.Product](prefixes...)
-}
-func RuleDoesntEndWith(suffixes ...string) rules.ValidationCallback[database.Product] {
-	return rules.DoesntEndWith[database.Product](suffixes...)
-}
-func RuleEndsWith(suffixes ...string) rules.ValidationCallback[database.Product] {
-	return rules.EndsWith[database.Product](suffixes...)
-}
-func RuleHexColor() rules.ValidationCallback[database.Product] {
-	return rules.HexColor[database.Product]()
-}
-func RuleIPAddress() rules.ValidationCallback[database.Product] {
-	return rules.IPAddress[database.Product]()
-}
-func RuleJson() rules.ValidationCallback[database.Product] {
-	return rules.Json[database.Product]()
-}
-func RuleLowercase() rules.ValidationCallback[database.Product] {
-	return rules.Lowercase[database.Product]()
-}
-func RuleMACAddress() rules.ValidationCallback[database.Product] {
-	return rules.MACAddress[database.Product]()
-}
-func RuleNotRegex(pattern, msg string) rules.ValidationCallback[database.Product] {
-	return rules.NotRegexRule[database.Product](pattern, msg)
-}
-func RuleSameField(other string) rules.ValidationCallback[database.Product] {
-	return rules.SameField[database.Product](other)
-}
-func RuleStartsWith(prefixes ...string) rules.ValidationCallback[database.Product] {
-	return rules.StartsWithRule[database.Product](prefixes...)
-}
-func RuleUppercase() rules.ValidationCallback[database.Product] {
-	return rules.Uppercase[database.Product]()
-}
-func RuleULID() rules.ValidationCallback[database.Product] {
-	return rules.ULID[database.Product]()
+
+// Stat is a particular stat that is attached to a StatWidget inside that Widget's Stats method.
+func Stat(name string) *stats.StatResolvable {
+	return stats.NewStatResolvable(name)
 }
