@@ -7,6 +7,13 @@ let booting;
 let running = '';
 let execution;
 let refreshing;
+const bootClients = new Set();
+let progress;
+
+function report(phase, loaded, total) {
+  progress = { type: 'iridium-progress', phase, loaded, total };
+  for (const client of bootClients) client.postMessage(progress);
+}
 
 async function latest() {
   const response = await fetch(RT + 'manifest.json', { cache: 'no-cache' });
@@ -38,6 +45,7 @@ function start(manifest) {
     const started = performance.now();
     const m = await manifest;
     running = m.wasm;
+    report('download', 0, m.gzipBytes);
     const response = await fetch(RT + m.wasm);
     if (!response.ok) throw new Error(`${m.wasm}: ${response.status}`);
     // Inspect the payload because a server may already have decoded gzip.
@@ -54,12 +62,26 @@ function start(manifest) {
     }
     if (first.done || !first.value.length) throw new Error('Empty WASM response');
     const compressed = first.value[0] === 0x1f && first.value[1] === 0x8b;
+    let loaded = first.value.length;
+    const total = compressed ? m.gzipBytes : m.rawBytes;
+    let reportedAt = performance.now();
+    report('download', loaded, total);
     const body = new ReadableStream({
       start(controller) { controller.enqueue(first.value); },
       async pull(controller) {
         const chunk = await reader.read();
-        if (chunk.done) controller.close();
-        else controller.enqueue(chunk.value);
+        if (chunk.done) {
+          report('starting', loaded, total);
+          controller.close();
+        } else {
+          loaded += chunk.value.length;
+          // Limit UI messages while counting every received network byte.
+          if (performance.now() - reportedAt >= 50 || loaded === total) {
+            report('download', loaded, total);
+            reportedAt = performance.now();
+          }
+          controller.enqueue(chunk.value);
+        }
       },
       cancel(reason) { return reader.cancel(reason); },
     });
@@ -87,6 +109,7 @@ function start(manifest) {
   })().catch(error => {
     booting = undefined;
     running = '';
+    progress = undefined;
     throw error;
   });
   return booting;
@@ -97,10 +120,14 @@ self.addEventListener('activate', event => event.waitUntil(self.clients.claim())
 
 self.addEventListener('message', event => {
   if (event.data !== 'boot') return;
+  if (event.source) {
+    bootClients.add(event.source);
+    if (progress) event.source.postMessage(progress);
+  }
   event.waitUntil(refresh().then(
     manifest => event.source?.postMessage({ type: 'iridium-ready', ...manifest }),
     error => event.source?.postMessage({ type: 'iridium-error', message: error.message }),
-  ));
+  ).finally(() => bootClients.delete(event.source)));
 });
 
 self.addEventListener('fetch', event => {

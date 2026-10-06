@@ -19,10 +19,12 @@ globalThis.fetch = async url => {
   if (url === '/runtime/manifest.json') return Response.json(manifest);
   assert.equal(url, '/runtime/' + manifest.wasm, 'Only the runtime goes to the network');
   downloads++;
-  return new Response(new ReadableStream({ start(controller) {
-    controller.enqueue(gzip.subarray(0, 1));
-    controller.enqueue(gzip.subarray(1));
-    controller.close();
+  let offset = 0;
+  return new Response(new ReadableStream({ pull(controller) {
+    if (offset === gzip.length) return controller.close();
+    const end = Math.min(gzip.length, offset === 0 ? 1 : offset + 65536);
+    controller.enqueue(gzip.subarray(offset, end));
+    offset = end;
   } }));
 };
 vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/sw.js'), 'utf8'));
@@ -30,10 +32,14 @@ vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/sw.js'), 'utf8'));
 async function boot() {
   let pending;
   let reply;
-  handlers.get('message')({ data: 'boot', waitUntil(value) { pending = value; }, source: { postMessage(value) { reply = value; } } });
+  const progress = [];
+  handlers.get('message')({ data: 'boot', waitUntil(value) { pending = value; }, source: { postMessage(value) {
+    if (value.type === 'iridium-progress') progress.push(value);
+    else reply = value;
+  } } });
   await pending;
   assert.equal(reply.type, 'iridium-ready', reply.message);
-  return reply;
+  return { ...reply, progress };
 }
 
 function request(route, options) {
@@ -47,7 +53,15 @@ try {
   const [first, second] = await Promise.all([boot(), boot()]);
   assert.equal(first.instance, second.instance, 'Concurrent boot messages must share one database');
   assert.equal(downloads, 1);
-  for (const route of ['/sw.js', '/runtime/manifest.json', '/static/assets/example.js']) {
+  for (const boot of [first, second]) {
+    const received = boot.progress.filter(p => p.phase === 'download');
+    assert.equal(received[0].loaded, 0);
+    assert(received.some(p => p.loaded > 0 && p.loaded < gzip.length), 'Visitors must see intermediate download progress');
+    assert.equal(received.at(-1).loaded, gzip.length, 'Progress must count the compressed bytes actually received');
+    assert(received.every((p, i) => p.total === gzip.length && (i === 0 || p.loaded >= received[i-1].loaded)));
+    assert.equal(boot.progress.at(-1).phase, 'starting', 'Download completion must move to Go startup');
+  }
+  for (const route of ['/sw.js', '/runtime/manifest.json', '/runtime/launch.html', '/runtime/launch.css', '/static/assets/example.js']) {
     assert.equal(request(route), undefined, route + ' must bypass Go');
   }
   const login = await request('/admin/login');
@@ -64,7 +78,7 @@ try {
   assert.notEqual(first.instance, restarted.instance, 'A new build must restart Go');
   assert.equal(downloads, 2);
   while (!(await reader.read()).done) {}
-  console.log('Worker: split gzip header, boot deduplication, routing, request limits and restart with active SSE passed');
+  console.log('Worker: download byte progress, split gzip header, boot deduplication, routing, request limits and restart with active SSE passed');
 } finally {
   await reader?.cancel();
   globalThis.irStop?.();

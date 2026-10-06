@@ -16,9 +16,10 @@ import (
 )
 
 func NewLoginPage() page.IPage {
+	// Password fields discard retained state, so this public default is a presentation attribute.
 	login := example.GetLoginForm().Schema(
-		example.FormInput("Email").HideRequired().Email(),
-		example.FormInput("Password").HideRequired().Password(),
+		example.FormInput("Email").HideRequired().Email().DefaultValue(database.DemoEmail),
+		example.FormInput("Password").HideRequired().Password().Attributes(templ.Attributes{"value": database.DemoPassword}),
 	)
 	return panelPage.NewFormPage("Login", "login", login).
 		SkipAuth().SkipPanel().

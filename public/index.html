@@ -3,25 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>Iridium Demo</title>
-  <style>
-    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111827; color: #e5e7eb; }
-    main { max-width: 32rem; padding: 2rem; text-align: center; }
-    h1 { font-size: 1.5rem; font-weight: 600; }
-    p { line-height: 1.6; }
-    button { padding: .6rem 1rem; border: 1px solid #64748b; border-radius: .4rem; background: transparent; color: inherit; cursor: pointer; }
-  </style>
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="description" content="Explore Iridium. A Go application and SQLite database running entirely in your browser with WebAssembly.">
+  <title>Launch Iridium Demo</title>
+  <link rel="stylesheet" href="/runtime/launch.css">
   <script src="/runtime/client.js" defer></script>
   <script src="/runtime/loader.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>Iridium Demo</h1>
-    <p data-starting role="status">Starting Iridium…</p>
-    <noscript>This demo requires JavaScript and WebAssembly.</noscript>
-    <button type="button" onclick="location.reload()">Reload demo</button>
+  <main class="launch-screen">
+    <section class="launch-card" role="dialog" aria-modal="true" aria-labelledby="launch-title" aria-describedby="demo-description">
+      <p class="eyebrow">WebAssembly demo</p>
+      <h1 id="launch-title">Iridium Demo</h1>
+      <div id="demo-description">
+        <p>The Go app and SQLite database run entirely in your browser using WebAssembly. There is no backend.</p>
+        <p>Download the demo, then sign in with the prefilled credentials to explore its forms, tables, and charts.</p>
+        <p class="data-note">Changes and uploads stay in this browser and reset when its service worker restarts.</p>
+      </div>
+      <button data-launch type="button" aria-describedby="download-size" autofocus>
+        <span data-launch-label>Download &amp; launch</span>
+      </button>
+      <p id="download-size" class="download-size" data-download-size>Compressed WebAssembly download</p>
+      <div class="download" data-download hidden>
+        <div class="download-heading"><span data-starting role="status" aria-live="polite">Ready to launch</span><span data-percent aria-hidden="true"></span></div>
+        <progress data-progress max="100" aria-label="Demo download"></progress>
+        <p class="download-detail" data-download-detail></p>
+      </div>
+      <noscript>This demo requires JavaScript and WebAssembly. Enable JavaScript to launch.</noscript>
+    </section>
   </main>
 </body>
 </html>

@@ -10,6 +10,10 @@
   Cache-Control: no-cache
 /runtime/loader.js
   Cache-Control: no-cache
+/runtime/launch.css
+  Cache-Control: no-cache
+/runtime/launch.html
+  Cache-Control: no-cache
 /runtime/demo.css
   Cache-Control: no-cache
 /static/assets/*

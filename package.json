@@ -6,6 +6,7 @@
     "build": "node scripts/build.mjs",
     "preview": "node scripts/preview.mjs",
     "test:wasm": "node scripts/smoke.mjs",
-    "test:runtime": "node scripts/runtime-smoke.mjs"
+    "test:runtime": "node scripts/runtime-smoke.mjs",
+    "test:launch": "node scripts/launch-smoke.mjs"
   }
 }

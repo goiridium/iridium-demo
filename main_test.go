@@ -125,8 +125,9 @@ func TestLoginAndResourceWorkflow(t *testing.T) {
 		t.Fatal("the login page did not issue a CSRF token")
 	}
 	action, values := browserForm(t, page)
-	setField(t, values, "Email", database.DemoEmail)
-	setField(t, values, "Password", database.DemoPassword)
+	if values.Get("Email") != database.DemoEmail || values.Get("Password") != database.DemoPassword {
+		t.Fatalf("the rendered demo credentials were not filled in: email=%q, password filled=%t", values.Get("Email"), values.Get("Password") == database.DemoPassword)
+	}
 	res, _ = request("POST", action, values, false)
 	if res.StatusCode != 403 {
 		t.Fatalf("login without CSRF succeeded: %d", res.StatusCode)

@@ -28,6 +28,7 @@ const name = `iridium.${hash}.wasm.gz`;
 fs.rmSync(dist, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'public'), dist, { recursive: true });
 const rt = path.join(dist, 'runtime');
+fs.copyFileSync(path.join(dist, 'index.html'), path.join(rt, 'launch.html'));
 fs.writeFileSync(path.join(rt, name), gz);
 const goroot = go(['env', 'GOROOT']).trim();
 fs.copyFileSync(path.join(goroot, 'lib/wasm/wasm_exec.js'), path.join(rt, 'wasm_exec.js'));

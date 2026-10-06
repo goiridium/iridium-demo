@@ -84,8 +84,8 @@ try {
   assert.equal(login.status, 200);
   assert(login.html.includes('demo@goiridium.dev') && login.html.includes('service worker restarts'));
   const loginForm = form(login.html);
-  loginForm.fields.set('Email', 'demo@goiridium.dev');
-  loginForm.fields.set('Password', 'iridium-demo');
+  assert.equal(loginForm.fields.get('Email'), 'demo@goiridium.dev');
+  assert.equal(loginForm.fields.get('Password'), 'iridium-demo');
   const signedIn = await request(loginForm.action, 'POST', loginForm.fields);
   assert.equal(signedIn.status, 200, signedIn.html);
   assert.equal(signedIn.headers.get('HX-Redirect'), '/admin');
