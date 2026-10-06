@@ -8,6 +8,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/example"
@@ -40,7 +41,13 @@ func NewLoginPage() page.IPage {
 				if err := f.Component().Render(ctx, w); err != nil {
 					return err
 				}
-				_, err = fmt.Fprintf(w, `<button class="ir-btn-primary" type="submit" form="%s">Sign in</button></div></div></div>`, templ.EscapeString(f.GetFEID()))
+				if _, err := fmt.Fprintf(w, `<button class="ir-btn-primary" type="submit" form="%s">Sign in</button></div></div><div class="demo-login-source">`, templ.EscapeString(f.GetFEID())); err != nil {
+					return err
+				}
+				if err := preview.Button("login").Render(ctx, w); err != nil {
+					return err
+				}
+				_, err = io.WriteString(w, `</div></div>`)
 				return err
 			})
 			return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {

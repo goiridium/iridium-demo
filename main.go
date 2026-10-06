@@ -25,6 +25,7 @@ func newHandler() (http.Handler, error) {
 
 func buildHandler() http.Handler {
 	mux := http.NewServeMux()
+	registerSourcePreview(mux)
 	user.RegisterType[*database.User]()
 	gormdriver.SetGlobalDB(database.DB)
 

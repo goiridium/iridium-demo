@@ -2,6 +2,7 @@ package appointments
 
 import (
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -19,6 +20,7 @@ func NewCreatePage() panelPage.IPanelPage {
 		return nil
 	})
 	return PanelFormPage("create", f).
+		HeaderComponents(preview.Button("appointments-create")).
 		Operation(enum.FormOperationCreate.String()).
 		Title("Create Appointment").
 		ContentSize(enum.PageSize6Xl)

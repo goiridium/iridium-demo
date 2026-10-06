@@ -32,6 +32,16 @@ Each browser keeps its database, login session and uploaded files in its service
 
 Uploads are limited to 5 MiB each and 64 MiB total. Temporary uploads belong to their form draft, expire after 30 minutes, and become readable only after saving the record. Browser signing and encryption keys are fixed public demo constants; they are not production secrets. Browser passwords use bcrypt's minimum cost to keep startup fast. The real login and form authentication remain active.
 
+## Explore the application
+
+The dashboard links to three working resources. **Users** demonstrates role tabs, name/email search, account creation, password-preserving edits and profile uploads. **Products** demonstrates low-stock filters, a real **Restock 10** row action, inventory-value bulk actions and image uploads. **Appointments** demonstrates status tabs, a real **Mark completed** row action, searchable owners, live draft fields, date-range validation and attachments. Statistics and the dashboard chart read the current database when their page renders, including changes made through these actions.
+
+Every list, create, edit and view page has a **View code** button in its header. The drawer shows the actual embedded Go files for that particular page, its shared resource schema and its widgets. File tabs, Go syntax highlighting and **Copy code** make the examples usable without leaving the application. The login page also exposes its implementation. The source endpoint accepts only catalogue IDs; it cannot read arbitrary files or configuration.
+
+Resources use the published alpha 4 APIs: generated aliases for Iridium's builders, the GORM driver, panel table/form/record pages, native columns and filters, form schemas and `FormSubmit.Save`, action callbacks, confirmation dialogs, statistics/chart widgets and notifications. There is no patched framework or local module replacement.
+
+The custom extensions are explicitly identified in the preview: the dashboard's getting-started cards use `CustomPanelPage.Content`, and the login introduction uses a custom `View` around the native login form. The source drawer is custom JavaScript/CSS attached with `HeaderComponents` and Iridium's asset registration API. The WebAssembly bridge, service worker, launcher and in-memory upload store are demo infrastructure.
+
 ## Native server
 
 ```sh
@@ -42,6 +52,8 @@ The native build retains the disk SQLite database and local upload driver. A fre
 
 ## Verification
 
-`npm run build` runs `go vet` and `go test` before producing the static artifact. Native tests exercise real HTTP login, CSRF rejection, product creation/editing/deletion, password preservation, and upload ownership and byte limits. `npm run test:wasm` instantiates the compiled binary in Node with the browser runtime, measures startup, and exercises the real GORM tables and form routes, file uploads, charts, live fields, and streamed notifications.
+`npm run build` runs `go vet` and `go test` before producing the static artifact. Native tests exercise real HTTP login, CSRF rejection, product creation/editing/deletion, restocking, appointment completion, refreshed statistics, actual source previews, password preservation, and upload ownership and byte limits. `npm run test:wasm` instantiates the compiled binary in Node with the browser runtime, measures startup, and exercises the real GORM tables and form routes, file uploads, charts, live fields, invalid appointment dates, source previews and streamed notifications.
 
 `npm run test:runtime` runs the actual service worker in Node with a mocked static network. It checks download byte progress, split gzip chunks, concurrent boot messages, network exclusions, request limits, and a build restart while an SSE stream is open. `npm run test:launch` checks that the launcher waits for a click, displays progress, retries failed startup, and preserves deep links.
+
+`npm run test:source` exercises the actual drawer script with a simulated DOM: inert source rendering, syntax highlighting, file switching and copying, focus restoration, page swaps, cancelled requests and recovery after a failed load.

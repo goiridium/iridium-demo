@@ -21,7 +21,8 @@ func GetProductResource() ProductResource {
 	r := Resource("Products").
 		Driver(driver).
 		NavigationIcon(icons.Box).
-		NavigationGroup("Resources")
+		NavigationGroup("Demo").
+		NavigationOrder(2)
 	r.Pages(
 		NewListPage(),
 		NewViewPage(),
@@ -33,89 +34,67 @@ func GetProductResource() ProductResource {
 
 func GetProductTable() *ProductTable {
 	tableDriver := gormdriver.Get[database.Product]().
-		WithFilter("price_greater_than", func(query *gorm.DB, f driver.Filter) *gorm.DB {
-			return query.Where("price > ?", f.Get())
+		WithFilter("price_greater_than", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			return query.Where("price > ?", filter.Get())
+		}).
+		WithFilter("low_stock", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			if filter.Get() != "true" {
+				return query
+			}
+			return query.Where("stock < ?", 25)
 		})
 	return Table(tableDriver).PerPage([]uint{10, 25, 50}).
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
-			return "/admin/products/" + fmt.Sprint(ctx.Model.ID) + "/view"
+			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
 		}).
 		Columns(
-			ImageColumn("ImageURL").StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
+			ImageColumn("ImageURL").Label("Image").StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
 				return uploads.URL("products", value)
 			}),
 			TextColumn("Name").Searchable().Sortable(),
 			TextColumn("Stock").Sortable(),
-			TextColumn("Price").Sortable(),
+			TextColumn("Price").Label("Price (CAD)").Sortable().
+				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
+					return fmt.Sprintf("$%.2f", ctx.Model.Price)
+				}),
 		).
 		Filters(
-			TextFilter("price_greater_than").
-				Label("Price Greater Than").
-				Pinned().
-				Inline(),
-		).RowActions(
-		RowAction("notify").
-			Icon(icons.Mail).
-			Label("Notify").
-			Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
-				notification.New(
-					fmt.Sprintf("The price of this product is: %f", ctx.Model.Price),
-				).
-					Position(notification.TopRight).
-					Type(notification.Info).
-					Description("This is in CAD dollars").
-					Send(ctx)
-				return nil
-			}),
-
-		RowAction("joe").
-			Icon(icons.Mail).
-			Label("Other Action").
-			Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
-				notification.New(
-					fmt.Sprintf("The price of this product is: %f", ctx.Model.Price),
-				).
-					Position(notification.TopRight).
-					Type(notification.Info).
-					Description("This is in CAD dollars").
-					Send(ctx)
-				return nil
-			}),
-	).BulkActions(
-		BulkAction("sum").
-			Label("Sum Selections").
-			Icon(icons.Plus).
-			Style(buttonConfig.ButtonStyleDestructive).
-			Callback(func(ctx *ctxTable.TableBulkAction[database.Product]) error {
-				var total float64 = 0
-				for _, model := range ctx.Models {
-					total += model.Price
-				}
-				notification.New(
-					fmt.Sprintf("The sum of these products is: %f", total),
-				).
-					Type(notification.Success).
-					Position(notification.BottomLeft).
-					Description("This is in CAD dollars").
-					Send(ctx)
-				return nil
-			}),
-	).GroupedActions(
-		GroupedActions().
-			MenuTitle("Hello").
-			MenuActions(
-				MenuAction("hello").
-					Label("Edit").
-					Icon(icons.Pencil).
-					ShortcutFn(func(ctx *ctxTable.TableRowAction[database.Product]) string {
-						return fmt.Sprintf("CMD+K+%d", ctx.RowIndex)
-					}).
-					Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
-						ctx.HXRedirect("/products/" + fmt.Sprint(ctx.Model.ID) + "/edit")
-						return nil
-					}),
-			),
-	)
+			SwitchFilter("low_stock").Label("Low stock (under 25)").Pinned(),
+			TextFilter("price_greater_than").Label("Price above (CAD)").Inline(),
+		).
+		RowActions(
+			RowAction("restock").Label("Restock 10").Icon(icons.Plus).
+				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+					ctx.Model.Stock += 10
+					if _, err := gormdriver.Get[database.Product]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+						return err
+					}
+					ctx.RefreshTable()
+					notification.New("Restocked " + ctx.Model.Name).
+						Description(fmt.Sprintf("Added 10 units. Stock is now %d.", ctx.Model.Stock)).
+						Type(notification.Success).Send(ctx)
+					return nil
+				}),
+			RowAction("edit").Label("Edit").Icon(icons.Pencil).
+				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+					ctx.HXRedirect(fmt.Sprintf("/products/%d/edit", ctx.Model.ID))
+					return nil
+				}),
+		).
+		BulkActions(
+			BulkAction("inventory-value").Label("Selected inventory value").Icon(icons.DollarSign).
+				Style(buttonConfig.ButtonStyleOutline).
+				Callback(func(ctx *ctxTable.TableBulkAction[database.Product]) error {
+					var value float64
+					for _, model := range ctx.Models {
+						value += model.Price * float64(model.Stock)
+					}
+					notification.New(fmt.Sprintf("$%.2f CAD in selected inventory", value)).
+						Description(fmt.Sprintf("Stock value across %d selected products.", len(ctx.Models))).
+						Type(notification.Info).Send(ctx)
+					return nil
+				}),
+		)
 }
 
 func GetProductForm() *ProductForm {
@@ -129,7 +108,7 @@ func GetProductForm() *ProductForm {
 						ColumnSpanFixed(1).
 						Label("Name").
 						Required().MaxLength(128).
-						PrefixIcon(icons.User),
+						PrefixIcon(icons.Box),
 					FormTextArea("Description").
 						Label("Description").
 						ColumnSpanFull().
@@ -139,7 +118,7 @@ func GetProductForm() *ProductForm {
 						Number().
 						Required().MinValue(0).
 						ModeDecimal().
-						Label("Price").
+						Label("Price (CAD)").
 						PrefixIcon(icons.DollarSign),
 					FormInput("Stock").
 						ColumnSpanFixed(1).

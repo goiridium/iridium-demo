@@ -13,7 +13,7 @@ func NewChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
 			statuses := []string{"scheduled", "completed", "cancelled"}
 			counts := make([]int64, len(statuses))
 			for i, status := range statuses {
-				database.DB.Model(&database.Appointment{}).Where("status = ?", status).Count(&counts[i])
+				database.DB.WithContext(ctx.Request.Context()).Model(&database.Appointment{}).Where("status = ?", status).Count(&counts[i])
 			}
 			return map[string]any{"categories": []string{"Scheduled", "Completed", "Cancelled"}, "series": []map[string]any{{"name": "Appointments", "data": counts}}}
 		})

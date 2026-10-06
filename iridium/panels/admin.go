@@ -26,26 +26,17 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		NavStyle(panel.NavLeft).
 		UserMenu(
 			panel.NewUserMenu().
-				Title("Admin").
+				Title("Demo account").
 				Actions(
-					panel.NewMenuAction("hello").
-						Label("Hello").
-						Icon(icons.Album).
-						Shortcut("cmd+L").
-						Callback(func(ctx *ctxPanel.PanelMenu) error {
-							return nil
-						}),
 					panel.NewMenuAction("logout").
-						Label("Logout").
+						Label("Sign out").
 						Icon(icons.LogOut).
-						Shortcut("CTRL+K").
 						Callback(func(ctx *ctxPanel.PanelMenu) error {
 							ctx.LogoutUser()
 							return nil
 						}),
 				),
 		).
-		NavStyle(panel.NavLeft).
 		AuthMiddleware(
 			middleware.RequireUserAccount,
 		).

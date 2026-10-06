@@ -2,6 +2,7 @@ package products
 
 import (
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -20,6 +21,7 @@ func NewEditPage() panelPage.IPanelPage {
 		return nil
 	})
 	return PanelFormRecordPage("edit", f).
+		HeaderComponents(preview.Button("products-edit")).
 		Operation(enum.FormOperationEdit.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Product]) string {
 			return "Edit " + ctx.Model.Name

@@ -3,24 +3,18 @@
 package users
 
 import (
-	netContext "context"
 	"fmt"
-	"io"
 	"strings"
 
-	"github.com/a-h/templ"
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/uploads"
-	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	buttonConfig "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/logger"
 	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
 )
@@ -30,7 +24,8 @@ func NewUserResource() UserResource {
 	r := Resource("Users").
 		Driver(driver).
 		NavigationIcon(icons.User).
-		NavigationGroup("People")
+		NavigationGroup("Demo").
+		NavigationOrder(1)
 	r.Pages(
 		listPage(),
 		viewPage(),
@@ -42,154 +37,54 @@ func NewUserResource() UserResource {
 
 func UserResourceTable() *UserTable {
 	tableDriver := gormdriver.Get[databaseModels.User]().
-		WithFilter("hello", func(query *gorm.DB, f driver.Filter) *gorm.DB {
-			return query.Where("name LIKE ?", "%Jane%")
+		WithFilter("role", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			switch filter.Get() {
+			case "admin", "user":
+				return query.Where("roles LIKE ?", `%"`+filter.Get()+`"%`)
+			default:
+				return query.Where("1 = 0")
+			}
 		}).
-		WithFilter("hi_there", func(query *gorm.DB, f driver.Filter) *gorm.DB {
-			return query.Where("name LIKE ?", "%"+f.Get()+"%")
+		WithFilter("name", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			return query.Where("name LIKE ?", "%"+filter.Get()+"%")
 		}).
-		WithFilter("tabs", func(query *gorm.DB, f driver.Filter) *gorm.DB {
-			return query.Where("name LIKE ?", "%"+f.Get()+"%")
-		}).
-		WithFilter("created_before", func(query *gorm.DB, f driver.Filter) *gorm.DB {
-			return query.Where("created_at <= ?", f.Get())
+		WithFilter("created_before", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			return query.Where("created_at <= ?", filter.Get())
 		})
 	return Table(tableDriver).PerPage([]uint{10, 25, 50}).
 		Columns(
-			ImageColumn("ProfilePictureURL").StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
-				return uploads.URL("users", value)
-			}).
-				Label("Profile Picture").
-				Rounded(),
-			TextColumn("Name").
-				Sortable().
-				Searchable().
-				CellAttributesFn(
-					func(ctx *ctxDriver.TableCell[databaseModels.User]) templ.Attributes {
-						if strings.Contains(ctx.Model.Name, "Jane") {
-							return templ.Attributes{
-								"style": "color:red",
-							}
-						}
-						return templ.Attributes{
-							"style": "color:green",
-						}
-					},
-				).
-				StateFn(
-					func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
-						return strings.ToUpper(value)
-					},
-				),
-			IconColumn("Icon").
-				IconFn(
-					func(ctx *ctxDriver.TableCell[databaseModels.User]) *icon.Icon {
-						if strings.Contains(ctx.Model.Name, "Jane") {
-							return icons.Album
-						}
-						return icons.User
-					},
-				),
-			BadgeColumn("Email").
-				PrefixIcon(icons.Atom.Copy().Stroke("#F0F0F0")).
-				Variant(badgeConfig.BadgeDestructive),
-
-			CustomColumn("Custom").
-				Label("Custom Cell").
-				ComponentFn(
-					func(ctx *ctxDriver.TableCell[databaseModels.User]) templ.Component {
-						return templ.ComponentFunc(
-							func(netContext netContext.Context, w io.Writer) error {
-								_, err := io.WriteString(
-									w, fmt.Sprintf(
-										`
-									<td class="px-4 py-2 text-sm" @click.stop >
-										<span @click="alert('You just interacted with a custom cell action!')" class="btn btn-secondary">Click me</span>
-									</td>
-								`,
-									),
-								)
-								return err
-							},
-						)
-					},
-				),
-		).
-		ClickURLFn(
-			func(ctx *ctxDriver.TableRow[databaseModels.User]) string {
-				return fmt.Sprintf("/admin/users/%d/view", ctx.Model.ID)
-			},
-		).
-		BulkActions(
-			BulkAction("Hello").
-				LabelFn(func(ctx *ctxTable.Table[databaseModels.User]) string {
-					return "Hello"
-				}).
-				HiddenFn(func(ctx *ctxTable.Table[databaseModels.User]) bool {
-					for _, f := range ctx.TableRequest.Filters {
-						if f.Name == "hello" {
-							return true
-						}
-						if f.Name == "hi_there" {
-							return true
-						}
-					}
-					return false
-				}).
-				Callback(func(ctx *ctxTable.TableBulkAction[databaseModels.User]) error {
-					for _, model := range ctx.Models {
-						logger.Warn("In here!")
-						logger.Debug("%v", model.Name)
-					}
-					return nil
+			ImageColumn("ProfilePictureURL").Label("Photo").Rounded().
+				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
+					return uploads.URL("users", value)
+				}),
+			TextColumn("Name").Searchable().Sortable(),
+			TextColumn("Email").Searchable().Sortable().ClickToCopy(),
+			BadgeColumn("Roles").Label("Roles").Variant(badgeConfig.BadgeOutline).
+				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
+					return strings.Join(ctx.Model.Roles, ", ")
+				}),
+			TextColumn("CreatedAt").Label("Created").Sortable().
+				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
+					return ctx.Model.CreatedAt.Format("2006-01-02")
 				}),
 		).
+		ClickURLFn(func(ctx *ctxDriver.TableRow[databaseModels.User]) string {
+			return fmt.Sprintf("/admin/users/%d/view", ctx.Model.ID)
+		}).
 		Filters(
-			SwitchFilter("hello").
-				Pinned(),
-			TextFilter("hi_there").
-				Label("Joe Smith"),
-			TabFilter("tabs").
-				AboveTable().
-				Tabs([]collections.Pair[string, string]{
-					{Key: "jane", Value: "Jane"},
-					{Key: "joe", Value: "Joe"},
-					{Key: "larry", Value: "Larry"},
-				}),
-			TimeFilter("created_before").
-				Label("Created Before"),
+			TabFilter("role").AboveTable().Tabs([]collections.Pair[string, string]{
+				{Key: "admin", Value: "Administrators"},
+				{Key: "user", Value: "Users"},
+			}),
+			TextFilter("name").Label("Name contains"),
+			TimeFilter("created_before").Label("Created before"),
 		).
 		RowActions(
-			RowAction("larry").
-				Callback(
-					func(ctx *ctxTable.TableRowAction[databaseModels.User]) error {
-						logger.Warn("In lammmmoo!")
-						logger.Debug("%v", ctx.Model.Name)
-						return nil
-					},
-				).
-				Label("").
-				Style(buttonConfig.ButtonStyleGhost).
-				Icon(icons.Album).
-				HiddenFn(func(ctx *ctxTable.TableRowAction[databaseModels.User]) bool {
-					logger.Warn("In here! %v", ctx.Model)
-					if strings.Contains(ctx.Model.Name, "Jane") {
-						return true
-					}
-					return false
-				}).
-				RequiresConfirmation().ConfirmationMessage("Hey! Are you sure you want to do this?").
-				ConfirmationTitleFn(func(ctx *ctxTable.TableRowAction[databaseModels.User]) string {
-					return fmt.Sprintf("Are you sure you want to %s?", ctx.Model.Name)
+			RowAction("edit").Label("Edit").Icon(icons.Pencil).
+				Callback(func(ctx *ctxTable.TableRowAction[databaseModels.User]) error {
+					ctx.HXRedirect(fmt.Sprintf("/users/%d/edit", ctx.Model.ID))
+					return nil
 				}),
-			RowAction("aaa").
-				Callback(
-					func(ctx *ctxTable.TableRowAction[databaseModels.User]) error {
-						logger.Warn("In here!")
-						logger.Debug("%v", ctx.Model.Name)
-						return nil
-					},
-				).Label("Action Whatever").Icon(icons.Album),
 		)
 }
 
@@ -228,6 +123,7 @@ func userResourceForm() *UserForm {
 							{Key: "admin", Value: "Admin"}, {Key: "user", Value: "User"}}).
 						ColumnSpanFixed(1),
 					FormInput("Password").Password().Label("Password").
+						Description("Leave blank when editing to keep the current password.").
 						RequiredFn(func(ctx *ctxForm.Field[databaseModels.User]) bool { return ctx.GetRecordID() == "" }),
 				),
 			FormCard("Profile Picture").

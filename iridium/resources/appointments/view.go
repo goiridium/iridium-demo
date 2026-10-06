@@ -2,9 +2,9 @@ package appointments
 
 import (
 	"fmt"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
 
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/users/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
@@ -18,15 +18,13 @@ func viewPage() panelPage.IPanelPage {
 	driver := gormdriver.Get[database.Appointment]()
 	f := GetAppointmentForm()
 	return PanelFormRecordPage("view", f.Disabled()).
+		HeaderComponents(preview.Button("appointments-view")).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) string {
 			return fmt.Sprintf("View Appointment #%d", ctx.Model.ID)
 		}).
-		HeaderWidgets(
-			widgets.NewUserChart(),
-		).
 		HeaderActions(
-			RecordAction("hello", driver).
+			RecordAction("delete", driver).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete").
@@ -47,17 +45,6 @@ func viewPage() panelPage.IPanelPage {
 				Style(config.ButtonStyleOutline).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) error {
 					ctx.HXRedirect(fmt.Sprintf("/appointments/%d/edit", ctx.Model.ID))
-					return nil
-				}),
-			RecordAction("report", driver).
-				Label("Generate Report").
-				Icon(icons.Printer).
-				Style(config.ButtonStyleOutline).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) error {
-					notification.New("Report has been queued.").
-						Type(notification.Info).
-						Description("This is a test notification. In a real app, this would have generated a report for this appointment.").
-						Send(ctx)
 					return nil
 				}),
 		).

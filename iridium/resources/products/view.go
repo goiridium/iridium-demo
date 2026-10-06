@@ -2,6 +2,7 @@ package products
 
 import (
 	"fmt"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
 
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -16,6 +17,7 @@ func NewViewPage() panelPage.IPanelPage {
 	driver := gormdriver.Get[database.Product]()
 	f := GetProductForm()
 	return PanelFormRecordPage("view", f.Disabled()).
+		HeaderComponents(preview.Button("products-view")).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Product]) string {
 			return "View " + ctx.Model.Name

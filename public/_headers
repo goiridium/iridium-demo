@@ -16,5 +16,9 @@
   Cache-Control: no-cache
 /runtime/demo.css
   Cache-Control: no-cache
+/runtime/source.js
+  Cache-Control: no-cache
+/runtime/source.css
+  Cache-Control: no-cache
 /static/assets/*
   Cache-Control: no-cache

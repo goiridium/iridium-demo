@@ -3,38 +3,37 @@ package widgets
 import (
 	"fmt"
 
-	databaseModels "github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 	"github.com/iridiumgo/iridium/core/widget/stats"
 )
 
 func NewProductStats() *stats.StatsWidgetResolvable {
-	var count int64
-	databaseModels.DB.Model(&databaseModels.Product{}).Count(&count)
-
-	var totalStock int64
-	databaseModels.DB.Model(&databaseModels.Product{}).Select("COALESCE(SUM(stock), 0)").Row().Scan(&totalStock)
-
-	var totalPrice float64
-	databaseModels.DB.Model(&databaseModels.Product{}).Select("COALESCE(SUM(price), 0)").Row().Scan(&totalPrice)
-
-	widget := stats.NewStatsWidgetResolvable("/stats").
-		Stats(
-			stats.NewStatResolvable("product_count").Title("Product Count").Description(
-				fmt.Sprintf(
-					"%d", count,
-				),
-			).Icon(icons.Sigma),
-			stats.NewStatResolvable("total_stock").Title("Total In Stock").Description(
-				fmt.Sprintf(
-					"%d", totalStock,
-				),
-			).Icon(icons.BriefcaseConveyorBelt),
-			stats.NewStatResolvable("total_price").Title("Sum of Prices").Description(
-				fmt.Sprintf(
-					"$%.2f", totalPrice,
-				),
-			).Icon(icons.DollarSign),
-		)
-	return widget
+	return stats.NewStatsWidgetResolvable("product-stats").Stats(
+		stats.NewStatResolvable("").Title("Products").Icon(icons.Box).
+			DescriptionFn(func(ctx *ctxWidget.Widget) string {
+				var count int64
+				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Product{}).Count(&count).Error; err != nil {
+					return "Unavailable"
+				}
+				return fmt.Sprint(count)
+			}),
+		stats.NewStatResolvable("").Title("Low Stock").Icon(icons.ShoppingBag).
+			DescriptionFn(func(ctx *ctxWidget.Widget) string {
+				var count int64
+				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Product{}).Where("stock < ?", 25).Count(&count).Error; err != nil {
+					return "Unavailable"
+				}
+				return fmt.Sprint(count)
+			}),
+		stats.NewStatResolvable("").Title("Inventory Value").Icon(icons.DollarSign).
+			DescriptionFn(func(ctx *ctxWidget.Widget) string {
+				var value float64
+				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Product{}).Select("COALESCE(SUM(price * stock), 0)").Scan(&value).Error; err != nil {
+					return "Unavailable"
+				}
+				return fmt.Sprintf("$%.2f CAD", value)
+			}),
+	)
 }

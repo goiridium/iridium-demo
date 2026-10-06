@@ -2,6 +2,7 @@ package appointments
 
 import (
 	"fmt"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
 
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -22,6 +23,7 @@ func NewEditPage() panelPage.IPanelPage {
 		return nil
 	})
 	return PanelFormRecordPage("edit", f).
+		HeaderComponents(preview.Button("appointments-edit")).
 		Operation(enum.FormOperationEdit.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Appointment]) string {
 			return "Edit Appointment #" + fmt.Sprint(ctx.Model.ID)

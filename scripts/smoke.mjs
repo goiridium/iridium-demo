@@ -47,7 +47,22 @@ async function request(route, method = 'GET', data, extra = []) {
   const body = new Uint8Array(await new Response(result.body).arrayBuffer());
   return { status: result.status, headers: responseHeaders, body, html: new TextDecoder().decode(body) };
 }
-const rows = html => [...html.matchAll(/<tr\b([^>]*data-row-id="\d+"[^>]*)>([\s\S]*?)<\/tr>/g)].map(m => ({ id: attrs(m[1])['data-row-id'], text: decode(m[2].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')) }));
+const rows = html => [...html.matchAll(/<tr\b([^>]*data-row-id="\d+"[^>]*)>([\s\S]*?)<\/tr>/g)].map(m => ({ id: attrs(m[1])['data-row-id'], html: m[2], text: decode(m[2].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')) }));
+const statValue = (html, title) => {
+  const stat = html.match(new RegExp('<p class="ir-stat-widget-title">' + title + '</p>\\s*<p\\b[^>]*>'));
+  assert(stat, `Statistic ${title} must render`);
+  return attrs(stat[0])['data-count-to'];
+};
+const stock = row => Number(row.html.match(/data-col-key="Stock">\s*<span[^>]*>(\d+)</)[1]);
+async function rowAction(resource, id, name, search) {
+  const row = (await table(resource, { search })).find(row => row.id === id);
+  assert(row, `The ${resource} row must be visible`);
+  const button = [...row.html.matchAll(/<button\b[^>]*>/g)].map(m => attrs(m[0])).find(button => button.name === name && button['hx-post']);
+  assert(button, `The ${name} row action must render`);
+  const result = await request(button['hx-post'], 'POST', new URLSearchParams());
+  assert.equal(result.status, 200, result.html);
+  assert(result.headers.get('HX-Trigger').includes('refresh-table'));
+}
 async function table(resource, values = {}) {
   const result = await request('/admin/' + resource + '?' + new URLSearchParams(values));
   assert.equal(result.status, 200);
@@ -86,10 +101,11 @@ try {
   const loginForm = form(login.html);
   assert.equal(loginForm.fields.get('Email'), 'demo@goiridium.dev');
   assert.equal(loginForm.fields.get('Password'), 'iridium-demo');
+  assert(login.html.includes('data-demo-source="login"'));
   const signedIn = await request(loginForm.action, 'POST', loginForm.fields);
   assert.equal(signedIn.status, 200, signedIn.html);
   assert.equal(signedIn.headers.get('HX-Redirect'), '/admin');
-  for (const route of ['/admin/users', '/admin/products', '/admin/appointments', '/admin/users/create', '/admin/products/create', '/admin/appointments/create', '/admin/products/1/edit', '/admin/appointments/1/edit', '/admin']) {
+  for (const route of ['/admin/users', '/admin/products', '/admin/appointments', '/admin/users/create', '/admin/products/create', '/admin/appointments/create', '/admin/users/1/edit', '/admin/products/1/edit', '/admin/appointments/1/edit', '/admin/users/1/view', '/admin/products/1/view', '/admin/appointments/1/view', '/admin']) {
     const page = await request(route);
     fs.writeFileSync(path.join(root, '.cache', route.slice(1).replaceAll('/', '-') + '.html'), page.html);
     assert.equal(page.status, 200, `${route}: ${page.html.slice(0, 500)}`);
@@ -97,6 +113,13 @@ try {
     for (const resource of ['users', 'products', 'appointments']) {
       assert(page.html.includes(`href="/admin/${resource}"`), `${route} must keep navigation pointing to the resource list`);
     }
+    const previewID = page.html.match(/data-demo-source="([^"]+)"/)?.[1];
+    assert(previewID, `${route} must offer its actual source`);
+    const preview = await request('/admin/demo/source/' + previewID);
+    assert.equal(preview.status, 200);
+    const source = JSON.parse(preview.html);
+    assert(source.files.length > 0);
+    for (const file of source.files) assert.equal(file.code, fs.readFileSync(path.join(root, file.path), 'utf8'), file.path + ' must show the actual compiled source');
     console.log('Rendered:', route);
   }
   const dashboard = await request('/admin');
@@ -117,11 +140,15 @@ try {
     assert.notDeepEqual(ascending.map(r => r.id), descending.map(r => r.id), resource + ' must sort');
   }
   assert.equal((await table('users', { search: 'Jane' })).length, 1);
-  assert.equal((await table('users', { 'filter[hello]': 'true' }))[0].id, '3');
+  assert.deepEqual((await table('users', { 'filter[role]': 'admin' })).map(row => row.id), ['1']);
+  assert.equal((await table('users', { 'filter[name]': 'Jane' }))[0].id, '3');
   assert.equal((await table('products', { search: 'Laptop Pro' }))[0].id, '1');
   assert.equal((await table('products', { 'filter[price_greater_than]': '1000' })).length, 1);
+  const lowStock = await table('products', { 'filter[low_stock]': 'true' });
+  assert(lowStock.length > 0 && lowStock.every(row => stock(row) < 25));
   assert.equal((await table('appointments', { search: 'Product Demo' }))[0].id, '1');
   assert.equal((await table('appointments', { 'filter[start_date]': '2100-01-01' })).length, 0);
+  assert.equal((await table('appointments', { 'filter[status]': 'completed' })).length, 6);
   console.log('Tables: search, sort, filter and pagination passed');
 
   const stream = await irHandle('GET', 'http://localhost/admin/ir/sse', [], null);
@@ -151,6 +178,13 @@ try {
   const createdProducts = await table('products', { search: 'WASM smoke product' });
   assert.equal(createdProducts.length, 1);
   const productID = createdProducts[0].id;
+  const inventoryBefore = Number(statValue((await request('/admin')).html, 'Total Inventory Value').replace(/[^\d.]/g, ''));
+  await rowAction('products', productID, 'restock', 'WASM smoke product');
+  assert.equal(stock((await table('products', { search: 'WASM smoke product' }))[0]), 17);
+  const inventoryAfter = Number(statValue((await request('/admin')).html, 'Total Inventory Value').replace(/[^\d.]/g, ''));
+  assert.equal(+(inventoryAfter - inventoryBefore).toFixed(2), 427.5, 'Restocking must update the live dashboard inventory');
+  const valuation = await request('/admin/products/table/bulk-actions/inventory-value', 'POST', new URLSearchParams([['ids', productID], ['ids', '2']]));
+  assert.equal(valuation.status, 200, valuation.html);
   const savedImage = await request('/admin/media/products/' + uploaded.html);
   assert.equal(savedImage.status, 200);
   assert.deepEqual(savedImage.body, png);
@@ -165,6 +199,7 @@ try {
   const createdUsers = await table('users', { search: 'WASM smoke user' });
   assert.equal(createdUsers.length, 1);
   const userID = createdUsers[0].id;
+  assert.equal(statValue((await request('/admin/users')).html, 'Users'), '32', 'User statistics must include the newly saved account');
   const userView = await request(`/admin/users/${userID}/view`);
   const editButton = [...userView.html.matchAll(/<button\b[^>]*>/g)].map(m => attrs(m[0])).find(a => a.name === 'edit' && a['hx-post']?.startsWith(`/admin/users/${userID}/`));
   assert(editButton, 'Users must have a visible edit action');
@@ -182,18 +217,29 @@ try {
   const live = await submit(appointmentForm, {}, [['X-Iridium-Field', 'Title']], appointmentForm.action.replace('/action?', '/live?'));
   const liveForm = form(live.html);
   assert.equal(liveForm.fields.get('Description'), 'Title updated to: WASM live appointment');
+  const invalid = new URLSearchParams(liveForm.fields);
+  invalid.set('UserID', '1');
+  invalid.set('StartTime', '2026-10-06T10:00:00.000');
+  invalid.set('EndTime', '2026-10-06T09:00:00.000');
+  const rejected = await request(liveForm.action, 'POST', invalid);
+  assert.equal(rejected.status, 422);
+  assert.equal(rejected.headers.get('X-Iridium-Validation'), 'true');
+  assert.equal((await table('appointments', { search: 'WASM live appointment' })).length, 0, 'An invalid time range must not be saved');
   await submit(liveForm, { UserID: '1', StartTime: '2026-10-06T10:00:00.000', EndTime: '2026-10-06T11:00:00.000', Status: 'scheduled' });
   const createdAppointments = await table('appointments', { search: 'WASM live appointment' });
   assert.equal(createdAppointments.length, 1);
   const appointmentID = createdAppointments[0].id;
+  await rowAction('appointments', appointmentID, 'complete', 'WASM live appointment');
+  assert.equal(statValue((await request('/admin/appointments')).html, 'Completed'), '7');
   const appointmentEdit = form((await request(`/admin/appointments/${appointmentID}/edit`)).html);
   await submit(appointmentEdit, { Title: 'WASM edited appointment', Status: 'completed' });
   assert.equal((await table('appointments', { search: 'WASM edited appointment' }))[0].id, appointmentID);
   const updatedChart = attrs((await request('/admin')).html.match(/<div\b[^>]*id="chart-appointment-status"[^>]*>/)[0]);
   assert.deepEqual(JSON.parse(updatedChart['data-chart-series'])[0].data, [24, 7, 0]);
-  await remove('appointments', appointmentID, 'hello');
+  await remove('appointments', appointmentID, 'delete');
   await new Promise(resolve => setTimeout(resolve, 20));
   assert(events.includes('Created product!') && events.includes('Updated product!') && events.includes('Deleted product!'), 'SSE must deliver the real workflow notifications');
+  assert(events.includes('$2226.25 CAD in selected inventory'), 'Bulk valuation must multiply each selected product price by its stock');
   await streamReader.cancel();
   await reading;
   streamReader = undefined;

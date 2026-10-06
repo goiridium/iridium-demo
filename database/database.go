@@ -158,18 +158,21 @@ func seedData(db *gorm.DB) error {
 		{
 			Email:             "john.doe@example.com",
 			Name:              "John Doe",
+			Roles:             []string{"user"},
 			ProfilePictureURL: "https://i.pravatar.cc/150?img=3",
 			PasswordHash:      password,
 		},
 		{
 			Email:             "jane.smith@example.com",
 			Name:              "Jane Smith",
+			Roles:             []string{"user"},
 			ProfilePictureURL: "https://i.pravatar.cc/150?img=2",
 			PasswordHash:      password,
 		},
 		{
 			Email:             "bob.wilson@example.com",
 			Name:              "Bob Wilson",
+			Roles:             []string{"user"},
 			ProfilePictureURL: "https://i.pravatar.cc/150?img=1",
 			PasswordHash:      password,
 		},

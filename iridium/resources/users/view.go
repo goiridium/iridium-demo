@@ -2,6 +2,7 @@ package users
 
 import (
 	"fmt"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
 
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -17,6 +18,7 @@ func viewPage() panelPage.IPanelPage {
 	driver := gormdriver.Get[database.User]()
 	f := userResourceForm()
 	return PanelFormRecordPage("view", f.Disabled()).
+		HeaderComponents(preview.Button("users-view")).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {
 			return "View User"
@@ -30,19 +32,6 @@ func viewPage() panelPage.IPanelPage {
 				Icon(icons.Pencil).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.User]) error {
 					ctx.HXRedirect(fmt.Sprintf("/users/%d/edit", ctx.Model.ID))
-					return nil
-				}),
-			RecordAction("password-reset", driver).
-				Icon(icons.Lock).
-				Style(config.ButtonStyleOutline).
-				LabelFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {
-					return "Reset " + ctx.Model.Name + "'s Password"
-				}).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.User]) error {
-					notification.New("Password reset for " + ctx.Model.Name + " successful.").
-						Type(notification.Success).
-						Description("This is a test notification. In a real app, this would have sent a password reset email.").
-						Send(ctx)
 					return nil
 				}),
 			RecordAction("delete-account", driver).
