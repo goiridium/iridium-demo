@@ -67,6 +67,16 @@ func OrdersChanged() {
 	}
 }
 
+// StockFEID prefixes every live table of stock levels.
+const StockFEID = "stock"
+
+// StockChanged refreshes live stock tables in every open browser.
+func StockChanged() {
+	if sse.GlobalBroker != nil {
+		sse.GlobalBroker.UpdateByFEIDPrefix(StockFEID)
+	}
+}
+
 // Watchers remember who released an order to the floor, so the floor can tell
 // them when it ships.
 var watchers sync.Map

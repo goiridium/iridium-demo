@@ -95,6 +95,8 @@ func sourceCatalogue() map[string]sourcePage {
 		"iridium/pages/receiving/receiving.go", "iridium/pages/receiving/preview/preview.go", "iridium/resources/deliveries/delivery_resource.go", "uploads/native.go")
 	add("activity", "Activity log", "A date filter chooses which day's log the table's DriverFn loads into a slice driver, as an app would open one day's log file. The table is Live: each new entry pushes a refresh over SSE.",
 		"", "iridium/pages/activity/activity.go", "database/activity.go")
+	add("warehouse", "Warehouse layout", "Navigation three levels deep: Warehouse, a group per hall, then a link per aisle. Every link opens one record page whose route parameters pick the hall and aisle; the form edits the in-memory layout through a slice driver, Previous and Next rewrite the route, and the bins table shows live stock.",
+		"", "iridium/pages/warehouse/warehouse.go", "iridium/pages/warehouse/bins/bins.go", "iridium/warehouse/layout.go")
 	add("floor", "Fulfilment floor", "A Live table over in-memory benches. A background goroutine advances the floor and pushes refreshes over SSE; shipping an order notifies the user who released it and warns any open edit form.",
 		"", "iridium/pages/fulfilment/fulfilment.go", "iridium/floor/floor.go", "iridium/notify/orders.go")
 	definitions := map[string]string{

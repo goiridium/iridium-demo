@@ -11,6 +11,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/widgets"
 	"github.com/iridiumgo/iridium-demo/uploads"
 	"github.com/iridiumgo/iridium-icons/icon"
@@ -170,6 +171,7 @@ func GetProductTable() *ProductTable {
 						return err
 					}
 					ctx.AppendHXTrigger("refresh-table", nil)
+					notify.StockChanged()
 					notification.New("Restocked " + ctx.Model.Name).
 						Description(fmt.Sprintf("Added 10 units. Stock is now %d.", ctx.Model.Stock)).
 						Type(notification.Success).Send(ctx)

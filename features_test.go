@@ -23,6 +23,7 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving/preview"
+	"github.com/iridiumgo/iridium-demo/iridium/warehouse"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/network/sse"
 )
@@ -118,7 +119,7 @@ func TestNewPagesRenderWithSource(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
 	for _, route := range []string{"/admin/receive", "/admin/receive?supplier=1", "/admin/floor", "/admin/activity",
 		"/admin/suppliers", "/admin/suppliers/create", "/admin/suppliers/1/edit", "/admin/suppliers/1/view",
-		"/admin/deliveries", "/admin/deliveries/1/view", "/admin/products/1/view"} {
+		"/admin/deliveries", "/admin/deliveries/1/view", "/admin/products/1/view", "/admin/warehouse/halls/2/aisles/1"} {
 		res, page := s.get(route)
 		if res.StatusCode != 200 || strings.Contains(page, "<p>We encountered an error rendering") {
 			t.Fatalf("%s failed to render: %d", route, res.StatusCode)
@@ -469,5 +470,40 @@ func TestTableSettingsArePerUser(t *testing.T) {
 	database.DB.Where("email = ?", "maria@northwind.dev").First(&maria)
 	if _, ok := maria.TablePrefs["orders"]; ok {
 		t.Fatal("one user's settings reached another account")
+	}
+}
+
+// The warehouse navigation is three levels deep and every aisle link opens
+// one record page; closing an aisle moves its bins to the hall's open aisles.
+func TestWarehouseAislesAndBins(t *testing.T) {
+	s := signIn(t, database.DemoEmail)
+	t.Cleanup(func() {
+		warehouse.Mu.Lock()
+		warehouse.Halls[2].Aisles[0].Closed = false
+		warehouse.Mu.Unlock()
+	})
+	_, page := s.get("/admin/warehouse/halls/3/aisles/1")
+	for _, want := range []string{`href="/admin/warehouse/halls/1/aisles/3"`, "Mezzanine", "M1-01", "Next aisle"} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("the aisle page is missing %q", want)
+		}
+	}
+	if strings.Contains(page, "Previous aisle") {
+		t.Fatal("the first aisle offered a previous aisle")
+	}
+	before := strings.Count(page, `data-row-id=`)
+
+	action, values := browserForm(t, page)
+	values.Set("Closed", "true")
+	if res, body := s.post(action, values); res.StatusCode != 200 {
+		t.Fatalf("saving the aisle failed: %d %s", res.StatusCode, body)
+	}
+	_, page = s.get("/admin/warehouse/halls/3/aisles/1")
+	if strings.Contains(page, "M1-01") || !strings.Contains(page, "M1 · closed") {
+		t.Fatal("closing the aisle did not empty it or relabel its link")
+	}
+	_, next := s.get("/admin/warehouse/halls/3/aisles/2")
+	if strings.Count(next, `data-row-id=`) <= before {
+		t.Fatal("the closed aisle's bins did not move to the open aisle")
 	}
 }

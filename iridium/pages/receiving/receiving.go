@@ -16,6 +16,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving/preview"
 	pagePreview "github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/deliveries"
@@ -223,6 +224,7 @@ func receive(ctx *ctxForm.FormSubmit[ReceiveStock]) error {
 	// The note's contents now live on the delivery, so the upload isn't kept.
 	_ = uploads.Driver().Delete(d.FileID, uploadPath)
 	preview.Clear(iu.GetID())
+	notify.StockChanged()
 
 	n := notification.New(fmt.Sprintf("Received %d units from %s", units, supplier.Name)).
 		Description(fmt.Sprintf("%s · %d lines added to stock, %d skipped.", delivery.Reference, ready+warnings, skipped)).

@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/pages/activity"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/fulfilment"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving"
+	"github.com/iridiumgo/iridium-demo/iridium/pages/warehouse"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/categories"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/customers"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/deliveries"
@@ -37,6 +38,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			suppliers.GetSupplierResource(),
 			deliveries.GetDeliveryResource(),
 			fulfilment.NewFloorPage(),
+			warehouse.NewWarehouseNav(),
 			activity.NewActivityPage(),
 			users.NewUserResource(),
 			NewShowcase(),

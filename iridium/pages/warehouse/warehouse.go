@@ -1,0 +1,175 @@
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Aisle -source=./iridium/warehouse/layout.go
+
+package warehouse
+
+import (
+	"fmt"
+
+	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/pages/warehouse/bins"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
+	"github.com/iridiumgo/iridium-demo/iridium/warehouse"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/routes"
+)
+
+// NewWarehouseNav is three levels deep: Warehouse, then a group for each
+// hall, then a link for each aisle. Every link opens the same record page,
+// whose route parameters choose the hall and the aisle.
+func NewWarehouseNav() IPanel.IPanelNavGroup {
+	aislePage := newAislePage()
+	children := []IPanel.IPanelGroupChild{aislePage}
+	warehouse.Mu.RLock()
+	defer warehouse.Mu.RUnlock()
+	for order, hall := range warehouse.Halls {
+		links := make([]IPanel.IPanelGroupChild, 0, len(hall.Aisles))
+		for _, aisle := range hall.Aisles {
+			links = append(links,
+				PanelNavLink(fmt.Sprintf("aisle-%d-%d", hall.ID, aisle.ID), fmt.Sprintf("/warehouse/halls/%d/aisles/%d", hall.ID, aisle.ID)).
+					// The label follows renames saved from the aisle form.
+					NavigationLabelFn(func(*ctxPanel.PanelPage) string { return aisleLabel(hall.ID, aisle.ID) }).
+					NavigationOrder(int(aisle.ID)),
+			)
+		}
+		children = append(children,
+			PanelNavGroup(fmt.Sprintf("hall-%d", hall.ID)).
+				NavigationLabel(hall.Name).
+				NavigationOrder(order).
+				NavigateToFirstChild().
+				Children(links...),
+		)
+	}
+	return PanelNavGroup("Warehouse").
+		NavigationLabel("Warehouse").
+		NavigationGroup("Operations").
+		NavigationIcon(icons.MapPin).
+		NavigationOrder(3).
+		NavigateToFirstChild().
+		Children(children...)
+}
+
+func aisleLabel(hallID int, aisleID uint) string {
+	warehouse.Mu.RLock()
+	defer warehouse.Mu.RUnlock()
+	if h := warehouse.HallByID(hallID); h >= 0 {
+		for _, a := range warehouse.Halls[h].Aisles {
+			if a.ID == aisleID {
+				if a.Closed {
+					return a.Code + " · closed"
+				}
+				return a.Code + " · " + a.Name
+			}
+		}
+	}
+	return "Aisle"
+}
+
+func resolveDriver(ctx *ctxDriver.Resolve) (driver.IDriver[warehouse.Aisle], error) {
+	hall, err := ctx.IntParam("hall", 1, 99)
+	if err != nil {
+		return nil, err
+	}
+	return warehouse.AisleDriver(hall)
+}
+
+func newAislePage() *panel.PanelFormRecordPage[warehouse.Aisle] {
+	page := PanelFormRecordPage("aisle", aisleForm()).
+		RecordParam("aisle").
+		Route("/halls/{hall}/aisles/{aisle}").
+		PageTabHidden().
+		HeaderComponents(preview.Button("warehouse")).
+		TitleFn(func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) string {
+			hall, _ := ctx.IntParam("hall", 1, 99)
+			return fmt.Sprintf("%s · Aisle %s", hallName(hall), ctx.Model.Code)
+		}).
+		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) string {
+			return "The layout is kept in memory, like a configuration file. Bins below show live stock."
+		}).
+		FooterWidgets(bins.TableWidget("bins", bins.AisleBins()).Label("Bins")).
+		ContentSize(enum.PageSize10Xl)
+
+	// Previous and Next walk the hall's aisles by rewriting the route's aisle.
+	step := func(offset int) func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) error {
+		return func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) error {
+			url, err := page.URL(ctx.Request, routes.Set("aisle", int(ctx.Model.ID)+offset))
+			if err != nil {
+				return err
+			}
+			ctx.HXRedirectRaw(url)
+			return nil
+		}
+	}
+	hidden := func(offset int) func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) bool {
+		return func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) bool {
+			hall, _ := ctx.IntParam("hall", 1, 99)
+			return ctx.Model == nil || !aisleExists(hall, int(ctx.Model.ID)+offset)
+		}
+	}
+	previous := RecordAction("previous").DriverFn(resolveDriver).Label("Previous aisle").Ghost().Icon(icons.ArrowLeft).
+		HiddenFn(hidden(-1)).Callback(step(-1))
+	next := RecordAction("next").DriverFn(resolveDriver).Label("Next aisle").Ghost().Icon(icons.ArrowRight).
+		HiddenFn(hidden(1)).Callback(step(1))
+	page.HeaderActions(previous, next)
+	return page
+}
+
+func hallName(id int) string {
+	warehouse.Mu.RLock()
+	defer warehouse.Mu.RUnlock()
+	if h := warehouse.HallByID(id); h >= 0 {
+		return warehouse.Halls[h].Name
+	}
+	return "Hall"
+}
+
+func aisleExists(hallID, aisleID int) bool {
+	warehouse.Mu.RLock()
+	defer warehouse.Mu.RUnlock()
+	h := warehouse.HallByID(hallID)
+	return h >= 0 && aisleID >= 1 && aisleID <= len(warehouse.Halls[h].Aisles)
+}
+
+func aisleForm() *AisleForm {
+	return Form().
+		DriverFn(resolveDriver).
+		SubmitLabel("Save aisle").
+		SchemaColumns(map[string]int{"xs": 1, "md": 3}).
+		Schema(
+			FormInput("Name").ColumnSpan(map[string]int{"xs": 1, "md": 2}).Required().MaxLength(60),
+			FormInput("Code").ReadOnly().Description("Fixed by the racking."),
+			FormSelect("Temperature").Required().
+				Options([]collections.Pair[string, string]{{Key: "ambient", Value: "Ambient"}, {Key: "cool", Value: "Cool"}, {Key: "secure", Value: "Secure cage"}}),
+			FormRange("PickPriority").Label("Pick priority").Min(1).Max(5).Step(1).
+				Description("Pickers visit higher priorities first."),
+			FormInput("BinCapacity").Label("Units per bin").Number().ModeNumeric().Required().MinValue(1).MaxValue(500),
+			FormSwitch("Closed").Label("Closed for picking").Live().
+				DescriptionFn(func(ctx *ctxForm.Field[warehouse.Aisle]) string {
+					if closed, _ := Get[bool](ctx, "Closed"); closed {
+						return "⚠ Its products move to the hall's other aisles."
+					}
+					return "Open: pickers use this aisle."
+				}),
+			FormTextArea("Notes").ColumnSpanFull(),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[warehouse.Aisle]) error {
+			aisle, err := ctx.Save()
+			if err != nil {
+				return err
+			}
+			notification.New("Aisle " + aisle.Code + " saved").Success().Send(ctx)
+			database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Updated aisle %s (%s)", aisle.Code, aisle.Name), "")
+			// The navigation shows aisle names and the bins move when an aisle closes.
+			ctx.RefreshNavigation()
+			ctx.AppendHXTrigger("refresh-table", nil)
+			return nil
+		})
+}
