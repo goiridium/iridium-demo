@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
+	"github.com/iridiumgo/iridium-demo/iridium/tablesettings"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -88,16 +89,18 @@ func GetOrderTable() *OrderTable {
 			}
 			return query.Where("created_at >= ?", filter.Get())
 		})
-	// Live: the fulfilment floor and other users change orders, and every
-	// change pushes a refresh to tables whose FEID starts with "orders".
-	return Table(tableDriver).FEID(notify.OrdersFEID+"-list").Live().
-		PerPage([]uint{10, 25, 50}).ActiveSortingLabels().
+	// Live by default: the fulfilment floor and other users change orders, and
+	// every change pushes a refresh to tables whose FEID starts with "orders".
+	// Each user's table settings choose live updates, scrolling and the rest.
+	t := Table(tableDriver).FEID(notify.OrdersFEID+"-list").
+		PerPage([]uint{10, 25, 50}).
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Order]) string {
 			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.ID)
 		}).
 		Columns(
 			TextColumn("OrderNumber").Label("Order").Searchable().Sortable(),
 			TextColumn("CustomerID").Label("Customer").Sortable().
+				ExcludeFn(OrderTableSettings.Hidden("CustomerID")).
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Order]) string {
 					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID)
 				}),
@@ -115,10 +118,12 @@ func GetOrderTable() *OrderTable {
 					}
 				}),
 			TextColumn("Total").Label("Total (CAD)").Sortable().
+				ExcludeFn(OrderTableSettings.Hidden("Total")).
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Order]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Total)
 				}),
 			IconColumn("Priority").Label("").
+				ExcludeFn(OrderTableSettings.Hidden("Priority")).
 				IconFn(func(ctx *ctxDriver.TableCell[database.Order]) *icon.Icon {
 					if ctx.Model.Priority {
 						return icons.CircleAlert
@@ -132,6 +137,7 @@ func GetOrderTable() *OrderTable {
 					return ""
 				}),
 			TextColumn("CreatedAt").Label("Placed").Sortable().
+				ExcludeFn(OrderTableSettings.Hidden("CreatedAt")).
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Order]) string {
 					return ctx.Model.CreatedAt.Format("2006-01-02")
 				}),
@@ -236,7 +242,103 @@ func GetOrderTable() *OrderTable {
 					notify.OrdersChanged()
 					return nil
 				}),
-		)
+		).
+		RowBackgroundColorFn(func(ctx *ctxTable.TableRowAction[database.Order]) string {
+			if !OrderTableSettings.For(ctx).RowColours {
+				return ""
+			}
+			return statusTints[ctx.Model.Status]
+		}).
+		GroupedActions(orderMenu())
+	return tablesettings.Apply(OrderTableSettings, t)
+}
+
+// OrderTableSettings are the order table's per-user settings and defaults.
+var OrderTableSettings = tablesettings.Table{
+	Key:   "orders",
+	Title: "Order table",
+	Defaults: database.TablePreferences{
+		Density: "comfortable", Pagination: "full", Live: true, RowColours: true,
+		Reorderable: true, MultiSort: true, SortLabels: true, RightClick: true,
+	},
+	OptionalColumns: []collections.Pair[string, string]{
+		{Key: "CustomerID", Value: "Customer"},
+		{Key: "Total", Value: "Total"},
+		{Key: "Priority", Value: "Priority flag"},
+		{Key: "CreatedAt", Value: "Placed"},
+	},
+}
+
+// statusTints colour a row by its order's status, mixed with transparency so
+// every theme and both modes keep readable text.
+var statusTints = map[string]string{
+	"pending":    "color-mix(in oklab, #f59e0b 12%, transparent)",
+	"processing": "color-mix(in oklab, #3b82f6 12%, transparent)",
+	"shipped":    "color-mix(in oklab, #14b8a6 12%, transparent)",
+	"completed":  "color-mix(in oklab, #22c55e 10%, transparent)",
+	"cancelled":  "color-mix(in oklab, #64748b 14%, transparent)",
+}
+
+// orderMenu is each row's grouped actions: a menu the table settings can move
+// beside the checkboxes or open with a right click.
+func orderMenu() *TableGroupedActions {
+	return GroupedActions().MenuTitle("Order").ShowGroupNames().MenuActions(
+		MenuAction("open").Label("Open order").Icon(icons.Eye).GroupName("Go to").
+			Callback(func(ctx *ctxTable.TableRowAction[database.Order]) error {
+				ctx.HXRedirect(fmt.Sprintf("/orders/%d/view", ctx.Model.ID))
+				return nil
+			}),
+		MenuAction("open-customer").Label("Open customer").Icon(icons.Contact).GroupName("Go to").
+			Callback(func(ctx *ctxTable.TableRowAction[database.Order]) error {
+				ctx.HXRedirect(fmt.Sprintf("/customers/%d/view", ctx.Model.CustomerID))
+				return nil
+			}),
+		MenuAction("release").Label("Release to the floor").Icon(icons.PackageOpen).GroupName("Fulfilment").
+			HiddenFn(func(ctx *ctxTable.TableRowAction[database.Order]) bool { return ctx.Model.Status != "pending" }).
+			Callback(func(ctx *ctxTable.TableRowAction[database.Order]) error {
+				ctx.Model.Status = "processing"
+				if _, err := gormdriver.Get[database.Order]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+					return err
+				}
+				ctx.RefreshTable()
+				notification.New(ctx.Model.OrderNumber + " released to the floor").Description("You'll be notified when it ships.").Info().Send(ctx)
+				orderChanged(ctx, "processing")
+				return nil
+			}),
+		MenuAction("priority").Icon(icons.CircleAlert).GroupName("Fulfilment").
+			LabelFn(func(ctx *ctxTable.TableRowAction[database.Order]) string {
+				if ctx.Model.Priority {
+					return "Remove priority"
+				}
+				return "Mark as priority"
+			}).
+			Callback(func(ctx *ctxTable.TableRowAction[database.Order]) error {
+				ctx.Model.Priority = !ctx.Model.Priority
+				if _, err := gormdriver.Get[database.Order]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+					return err
+				}
+				ctx.RefreshTable()
+				notify.OrdersChanged()
+				return nil
+			}),
+		MenuAction("cancel").Label("Cancel order").Icon(icons.X).GroupName("Fulfilment").Destructive().
+			Can(func(ctx *ctxTable.TableRowAction[database.Order]) bool { return database.IsAdminContext(ctx) }).
+			HiddenFn(func(ctx *ctxTable.TableRowAction[database.Order]) bool {
+				return !database.IsAdminContext(ctx) || ctx.Model.Status == "completed" || ctx.Model.Status == "cancelled"
+			}).
+			RequiresConfirmation().ConfirmationTitle("Cancel this order?").
+			ConfirmationMessage("The order stays in the history with a cancelled status.").
+			Callback(func(ctx *ctxTable.TableRowAction[database.Order]) error {
+				ctx.Model.Status = "cancelled"
+				if _, err := gormdriver.Get[database.Order]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+					return err
+				}
+				ctx.RefreshTable()
+				notification.New(ctx.Model.OrderNumber + " cancelled").Warning().Send(ctx)
+				orderChanged(ctx, "cancelled")
+				return nil
+			}),
+	)
 }
 
 // CustomerOrdersTable is the orders table widget on a customer page, scoped to

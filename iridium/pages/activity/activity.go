@@ -40,6 +40,9 @@ func LogTable() *ActivityTable {
 	return Table().
 		FEID(database.ActivityFEID).
 		Live().
+		// A day can hold hundreds of entries: rows load as you scroll, and the
+		// bar below counts them.
+		InfiniteScroll().InfiniteScrollingBottomBar().
 		PerPage([]uint{25, 50, 100}).
 		EmptyMessage("Nothing was logged on this day.").
 		TitleFn(func(ctx *ctxDriver.Column) string {

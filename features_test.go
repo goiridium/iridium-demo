@@ -433,3 +433,41 @@ func TestModalCreateAndEdit(t *testing.T) {
 		t.Fatal("the create page still appears in the navigation")
 	}
 }
+
+// Each user's table settings change how the same table definition renders.
+func TestTableSettingsArePerUser(t *testing.T) {
+	s := signIn(t, database.DemoEmail)
+	_, page := s.get("/admin/orders")
+	if !strings.Contains(page, `infinite&#34;:false`) || !strings.Contains(page, `data-col-key="CustomerID"`) {
+		t.Fatal("the order table did not start with its defaults")
+	}
+	modal := regexp.MustCompile(`hx-get="([^"]*table-settings[^"]*)"`).FindStringSubmatch(page)
+	if len(modal) != 2 {
+		t.Fatal("the table settings button did not render")
+	}
+	_, form := s.get(htmlUnescape(modal[1]))
+	action, values := browserForm(t, form)
+	values.Set("Infinite", "true")
+	values["HiddenColumns"] = []string{"CustomerID"}
+	values.Set("Density", "mini")
+	res, body := s.post(action, values)
+	if res.StatusCode != 200 || res.Header.Get("HX-Redirect") == "" {
+		t.Fatalf("saving table settings did not reload the page: %d %s", res.StatusCode, body)
+	}
+	var admin database.User
+	database.DB.Where("email = ?", database.DemoEmail).First(&admin)
+	if prefs := admin.TablePrefs["orders"]; !prefs.Infinite || prefs.Density != "mini" || len(prefs.HiddenColumns) != 1 {
+		t.Fatalf("the settings were not saved: %+v", prefs)
+	}
+	_, page = s.get("/admin/orders")
+	if !strings.Contains(page, `infinite&#34;:true`) || strings.Contains(page, `data-col-key="CustomerID"`) || !strings.Contains(page, `data-density="mini"`) {
+		t.Fatal("the saved settings did not change the table")
+	}
+
+	// Another user still sees the defaults.
+	var maria database.User
+	database.DB.Where("email = ?", "maria@northwind.dev").First(&maria)
+	if _, ok := maria.TablePrefs["orders"]; ok {
+		t.Fatal("one user's settings reached another account")
+	}
+}

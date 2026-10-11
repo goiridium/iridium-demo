@@ -131,7 +131,8 @@ func sourceCatalogue() map[string]sourcePage {
 			case "orders-create":
 				custom = "The wizard and line-item repeater use Iridium's layout packages. A custom review component reads the current form draft and displays its calculated total before submission."
 			case "orders-list":
-				custom = "The table is Live. The fulfilment floor and other users change orders, and every change pushes a refresh to tables whose FEID starts with \"orders\"."
+				custom = "The gear opens per-user table settings. Each maps to a per-request table option (DensityFn, InfiniteScrollFn, LiveFn, PersistFn, ExcludeFn and others), so one definition renders differently for each user. The table is Live by default: the fulfilment floor and other users change orders, and every change pushes a refresh to tables whose FEID starts with \"orders\"."
+				paths = append(paths, "iridium/tablesettings/tablesettings.go")
 			case "orders-view":
 				custom = "NestedPages mounts the shipment pages beneath this order, and a TableWidget lists them. The shipment table's request-scoped driver limits it to this order."
 			case "customers-view":

@@ -42,6 +42,8 @@ func NewListPage() panelPage.IPanelPage {
 			}
 			return query.Where("supplier_id = ?", filter.Get())
 		})).
+		// The full history scrolls instead of paging.
+		InfiniteScroll().InfiniteScrollingBottomBar().
 		Filters(
 			SelectFilter("supplier_id").Label("Supplier").Searchable().
 				OptionsFn(func(ctx *ctxDriver.Column) []collections.Pair[string, string] {

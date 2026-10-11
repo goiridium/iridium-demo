@@ -15,15 +15,35 @@ import (
 // model Iridium authenticates against, so it implements the user.IUser
 // contract alongside the store's own fields.
 type User struct {
-	ID                uint      `gorm:"primaryKey" json:"id"`
-	Email             string    `gorm:"uniqueIndex;not null" json:"email"`
-	Name              string    `gorm:"not null" json:"name"`
-	PasswordHash      string    `gorm:"not null" json:"password_hash"`
-	Password          string    `gorm:"-" json:"-"`
-	Roles             []string  `gorm:"serializer:json" json:"roles"`
-	ProfilePictureURL string    `json:"profile_picture_url"`
-	CreatedAt         time.Time `json:"created_at"`
-	UpdatedAt         time.Time `json:"updated_at"`
+	ID                uint     `gorm:"primaryKey" json:"id"`
+	Email             string   `gorm:"uniqueIndex;not null" json:"email"`
+	Name              string   `gorm:"not null" json:"name"`
+	PasswordHash      string   `gorm:"not null" json:"password_hash"`
+	Password          string   `gorm:"-" json:"-"`
+	Roles             []string `gorm:"serializer:json" json:"roles"`
+	ProfilePictureURL string   `json:"profile_picture_url"`
+	// TablePrefs holds each table's settings for this user, keyed by table.
+	// Forms never edit it directly, so form state leaves it out.
+	TablePrefs map[string]TablePreferences `gorm:"serializer:json" json:"-" form:"-"`
+	CreatedAt  time.Time                   `json:"created_at"`
+	UpdatedAt  time.Time                   `json:"updated_at"`
+}
+
+// TablePreferences are one user's settings for one table. Each field turns a
+// table feature on or off, or chooses between its variants.
+type TablePreferences struct {
+	Density       string   `json:"density"`
+	Infinite      bool     `json:"infinite"`
+	Pagination    string   `json:"pagination"`
+	Live          bool     `json:"live"`
+	Persist       bool     `json:"persist"`
+	RowColours    bool     `json:"row_colours"`
+	HiddenColumns []string `json:"hidden_columns"`
+	Reorderable   bool     `json:"reorderable"`
+	MultiSort     bool     `json:"multi_sort"`
+	SortLabels    bool     `json:"sort_labels"`
+	MenuLeft      bool     `json:"menu_left"`
+	RightClick    bool     `json:"right_click"`
 }
 
 // IsAdmin reports whether the account carries the admin role.
