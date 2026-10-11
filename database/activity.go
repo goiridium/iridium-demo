@@ -21,12 +21,19 @@ var ActivityKinds = []struct{ Key, Label string }{
 	{"team", "Team"},
 }
 
+// OnActivity, when set, also receives each new entry; the native server
+// writes them to its log file.
+var OnActivity func(Activity)
+
 // LogActivity appends an entry to the store's activity log. Open log tables
 // refresh over SSE, so a second browser tab sees the entry arrive.
 func LogActivity(ctx context.Context, actor, kind, message, url string) {
 	entry := Activity{At: time.Now(), Actor: actor, Kind: kind, Message: message, URL: url}
 	if DB.WithContext(ctx).Create(&entry).Error != nil {
 		return
+	}
+	if OnActivity != nil {
+		OnActivity(entry)
 	}
 	if sse.GlobalBroker != nil {
 		sse.GlobalBroker.UpdateByFEIDPrefix(ActivityFEID)

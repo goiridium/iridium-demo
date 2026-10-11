@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/panels"
 	_ "github.com/iridiumgo/iridium-demo/iridium/policies"
@@ -51,10 +52,26 @@ func buildHandler() http.Handler {
 			http.NotFound(w, r)
 		}
 	})
-	return middleware.RecoveryMiddleware(middleware.SecurityHeaders(middleware.CSRFMiddleware(mux)))
+	handler := middleware.RecoveryMiddleware(middleware.SecurityHeaders(middleware.CSRFMiddleware(mux)))
+	if applog.Dir() != "" {
+		handler = applog.Requests(handler)
+	}
+	return handler
 }
 
 func main() {
+	// The native server keeps log files for the System logs page; the browser
+	// build has no filesystem.
+	if !database.BrowserDemo {
+		if err := applog.Open("./storage/logs"); err != nil {
+			log.Printf("logs disabled: %v", err)
+		} else {
+			database.OnActivity = func(a database.Activity) {
+				applog.Write(applog.StoreFile, "INFO", a.Message, "actor", a.Actor, "area", a.Kind)
+			}
+			applog.Write(applog.StoreFile, "INFO", "Northwind Store starting")
+		}
+	}
 	h, err := newHandler()
 	if err != nil {
 		log.Fatal(err)

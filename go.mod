@@ -4,6 +4,7 @@ go 1.27.0
 
 require (
 	github.com/a-h/templ v0.3.1020
+	github.com/asosick/iridium_layout_manager v0.0.0-20260911184021-fb30fc985cff
 	github.com/google/uuid v1.6.0
 	github.com/iridiumgo/iridium v0.1.0-alpha.6
 	github.com/iridiumgo/iridium-icons v1.0.9
@@ -14,6 +15,7 @@ require (
 )
 
 require (
+	github.com/asosick/iridium-logger v0.0.0-20261006180355-9a7016e8edf5 // indirect
 	github.com/go-playground/form v3.1.4+incompatible // indirect
 	github.com/gorilla/securecookie v1.1.2 // indirect
 	github.com/gorilla/sessions v1.4.0 // indirect

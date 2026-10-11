@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving/preview"
@@ -505,5 +506,49 @@ func TestWarehouseAislesAndBins(t *testing.T) {
 	_, next := s.get("/admin/warehouse/halls/3/aisles/2")
 	if strings.Count(next, `data-row-id=`) <= before {
 		t.Fatal("the closed aisle's bins did not move to the open aisle")
+	}
+}
+
+// The control room is a layout-manager multiview: a new session starts from
+// the default arrangement of live widgets.
+func TestControlRoomStartsFromTheDefaultLayout(t *testing.T) {
+	s := signIn(t, database.DemoEmail)
+	res, page := s.get("/admin/control-room")
+	if res.StatusCode != 200 || strings.Contains(page, "<p>We encountered an error rendering") {
+		t.Fatalf("the control room failed to render: %d", res.StatusCode)
+	}
+	for _, want := range []string{"Packing benches", "NEEDS ATTENTION", "Low stock", "Latest activity"} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("the default layout is missing %q", want)
+		}
+	}
+}
+
+// On the native server the System logs page streams the server's own log
+// files; store events and requests are written as logfmt lines.
+func TestSystemLogsStreamTheServerLogs(t *testing.T) {
+	dir := t.TempDir()
+	if err := applog.Open(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(applog.Close)
+	database.OnActivity = func(a database.Activity) {
+		applog.Write(applog.StoreFile, "INFO", a.Message, "actor", a.Actor, "area", a.Kind)
+	}
+	t.Cleanup(func() { database.OnActivity = nil })
+
+	s := signIn(t, database.DemoEmail)
+	database.LogActivity(t.Context(), "Test", "team", `Wrote "quoted" text`, "")
+	res, page := s.get("/admin/logs")
+	if res.StatusCode != 200 || !strings.Contains(page, "/admin/logs/stream") {
+		t.Fatalf("the logs page did not render its viewer: %d", res.StatusCode)
+	}
+	store, _ := os.ReadFile(filepath.Join(dir, applog.StoreFile))
+	if !strings.Contains(string(store), `level=INFO msg="Wrote \"quoted\" text" actor=Test area=team`) {
+		t.Fatalf("the store log is missing the entry: %s", store)
+	}
+	requests, _ := os.ReadFile(filepath.Join(dir, applog.HTTPFile))
+	if !strings.Contains(string(requests), `msg="GET /admin/logs" status=200`) {
+		t.Fatalf("the request log is missing the page view: %s", requests)
 	}
 }

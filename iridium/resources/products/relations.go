@@ -6,6 +6,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -185,4 +186,24 @@ func stockBadge() *tableComponents.BadgeColumnResolvable[database.Product] {
 			}
 			return fmt.Sprint(ctx.Model.Stock)
 		})
+}
+
+// LowStockTable lists active products below the reorder point, lowest first.
+// It is Live, so receiving or restocking updates it everywhere.
+func LowStockTable() *ProductTable {
+	return Table(gormdriver.NewGormDriver[database.Product](database.DB).
+		WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+			return q.Where("status = ? AND stock < ?", "active", database.LowStockThreshold).Order("stock ASC")
+		})).
+		FEID(notify.StockFEID+"-low").Live().
+		PerPage([]uint{5, 10}).
+		EmptyMessage("Everything is above its reorder point.").
+		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
+			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
+		}).
+		Columns(
+			TextColumn("SKU"),
+			TextColumn("Name"),
+			stockBadge(),
+		)
 }

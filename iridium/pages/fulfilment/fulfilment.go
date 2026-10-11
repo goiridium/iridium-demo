@@ -32,7 +32,7 @@ func NewFloorPage() panelPage.IPanelPage {
 	return PanelTablePage("floor", BenchTable()).
 		Title("Fulfilment floor").NavigationLabel("Fulfilment floor").
 		Description("Six benches pick, pack and ship orders in processing, live. Release an order and watch it go.").
-		NavigationGroup("Operations").NavigationIcon(icons.Warehouse).NavigationOrder(1).
+		NavigationGroup("Operations").NavigationIcon(icons.Warehouse).NavigationOrder(2).
 		HeaderComponents(preview.Button("floor")).
 		HeaderActions(
 			Action("release").Label("Release next order").Icon(icons.PackageOpen).

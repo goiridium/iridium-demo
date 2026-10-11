@@ -14,7 +14,7 @@ import (
 // The Go under iridium/ and database/ is the demo's teaching code, so it is
 // embedded whole; configuration and local files never are.
 //
-//go:embed iridium database/*.go uploads/native.go source_preview.go public/runtime/source.js public/runtime/source.css public/runtime/interactions.js public/runtime/demo.css public/runtime/themes/*.css public/runtime/catalogue/*.svg
+//go:embed iridium database/*.go uploads/native.go source_preview.go main.go public/runtime/source.js public/runtime/source.css public/runtime/interactions.js public/runtime/demo.css public/runtime/themes/*.css public/runtime/catalogue/*.svg
 var demoSource embed.FS
 
 type sourceFile struct {
@@ -95,6 +95,10 @@ func sourceCatalogue() map[string]sourcePage {
 		"iridium/pages/receiving/receiving.go", "iridium/pages/receiving/preview/preview.go", "iridium/resources/deliveries/delivery_resource.go", "uploads/native.go")
 	add("activity", "Activity log", "A date filter chooses which day's log the table's DriverFn loads into a slice driver, as an app would open one day's log file. The table is Live: each new entry pushes a refresh over SSE.",
 		"", "iridium/pages/activity/activity.go", "database/activity.go")
+	add("control-room", "Control room", "A multiview built with the iridium_layout_manager plugin. Blocks are ordinary Iridium widgets (live tables, stats and charts) plus a dynamic templ block; users add, drag, resize and remove them across three pages, and the arrangement is kept in their session.",
+		"The layout manager is a separate plugin package, not part of Iridium core. LoadHook seeds a new session with the default arrangement.", "iridium/panels/controlroom.go", "iridium/panels/admin.go")
+	add("logs", "System logs", "The native server writes logfmt files for store events and HTTP requests; the iridium-logger plugin's field tails the chosen file and streams new lines over SSE, with level toggles, search, pause and download.",
+		"The log viewer is a separate plugin package, not part of Iridium core. The browser build has no filesystem, so only the native server offers this page.", "iridium/pages/logs/logs.go", "iridium/applog/applog.go", "main.go")
 	add("warehouse", "Warehouse layout", "Navigation three levels deep: Warehouse, a group per hall, then a link per aisle. Every link opens one record page whose route parameters pick the hall and aisle; the form edits the in-memory layout through a slice driver, Previous and Next rewrite the route, and the bins table shows live stock.",
 		"", "iridium/pages/warehouse/warehouse.go", "iridium/pages/warehouse/bins/bins.go", "iridium/warehouse/layout.go")
 	add("floor", "Fulfilment floor", "A Live table over in-memory benches. A background goroutine advances the floor and pushes refreshes over SSE; shipping an order notifies the user who released it and warns any open edit form.",

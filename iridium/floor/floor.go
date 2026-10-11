@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/network/sse"
@@ -185,6 +186,7 @@ func (f *Floor) Step(ctx context.Context) {
 			continue
 		}
 		claimed[order.ID] = true
+		applog.Write(applog.StoreFile, "DEBUG", s.Bench+" claimed "+order.OrderNumber, "picker", s.Picker, "priority", order.Priority)
 		items := 0
 		for _, line := range order.Items {
 			items += line.Quantity
@@ -252,6 +254,7 @@ var carriers = []string{"DHL", "FedEx", "UPS", "Canada Post"}
 func ship(ctx context.Context, s Station, rng *rand.Rand) bool {
 	var order database.Order
 	if database.DB.WithContext(ctx).First(&order, s.OrderID).Error != nil || order.Status != "processing" {
+		applog.Write(applog.StoreFile, "WARN", "Dropped an order changed while it was being packed", "bench", s.Bench, "order", s.Order)
 		return false
 	}
 	carrier := carriers[rng.IntN(len(carriers))]

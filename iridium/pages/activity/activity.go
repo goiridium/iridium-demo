@@ -30,7 +30,7 @@ func NewActivityPage() panelPage.IPanelPage {
 	return PanelTablePage("activity", LogTable()).
 		Title("Activity log").NavigationLabel("Activity log").
 		Description("Everything that happens in the store. Pick a day to load its log; today's updates live.").
-		NavigationGroup("Operations").NavigationIcon(icons.ScrollText).NavigationOrder(2).
+		NavigationGroup("Operations").NavigationIcon(icons.ScrollText).NavigationOrder(3).
 		HeaderComponents(preview.Button("activity")).
 		HeaderWidgets(todayStats()).
 		ContentSize(enum.PageSize12Xl)

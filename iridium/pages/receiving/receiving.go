@@ -16,6 +16,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving/preview"
 	pagePreview "github.com/iridiumgo/iridium-demo/iridium/preview"
@@ -225,6 +226,9 @@ func receive(ctx *ctxForm.FormSubmit[ReceiveStock]) error {
 	_ = uploads.Driver().Delete(d.FileID, uploadPath)
 	preview.Clear(iu.GetID())
 	notify.StockChanged()
+	if skipped > 0 {
+		applog.Write(applog.StoreFile, "WARN", fmt.Sprintf("Skipped %d lines of %s", skipped, d.FileName), "delivery", delivery.Reference, "supplier", supplier.Name)
+	}
 
 	n := notification.New(fmt.Sprintf("Received %d units from %s", units, supplier.Name)).
 		Description(fmt.Sprintf("%s · %d lines added to stock, %d skipped.", delivery.Reference, ready+warnings, skipped)).

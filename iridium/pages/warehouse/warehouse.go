@@ -52,7 +52,7 @@ func NewWarehouseNav() IPanel.IPanelNavGroup {
 		NavigationLabel("Warehouse").
 		NavigationGroup("Operations").
 		NavigationIcon(icons.MapPin).
-		NavigationOrder(3).
+		NavigationOrder(4).
 		NavigateToFirstChild().
 		Children(children...)
 }

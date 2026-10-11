@@ -95,3 +95,4 @@ html { scroll-behavior: smooth; }
 .demo-progress-idle > span { width: 0; }
 .demo-progress-label { margin-left: .5rem; font-size: .72rem; color: var(--demo-muted); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .demo-progress > span { transition: none; } }
+.demo-inline-link { color: var(--demo-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

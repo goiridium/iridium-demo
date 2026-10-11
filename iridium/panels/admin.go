@@ -4,8 +4,10 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/activity"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/fulfilment"
+	"github.com/iridiumgo/iridium-demo/iridium/pages/logs"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/warehouse"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/categories"
@@ -19,30 +21,37 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/notification/gormstore"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	registerNotificationCentre()
+	items := []IPanel.IPanelItem{
+		NewDashboard(),
+		customers.GetCustomerResource(),
+		products.GetProductResource(),
+		categories.GetCategoryResource(),
+		orders.GetOrderResource(),
+		receiving.NewReceivePage(),
+		suppliers.GetSupplierResource(),
+		deliveries.GetDeliveryResource(),
+		NewControlRoom(),
+		fulfilment.NewFloorPage(),
+		warehouse.NewWarehouseNav(),
+		activity.NewActivityPage(),
+		users.NewUserResource(),
+		NewShowcase(),
+	}
+	// Log files exist only on the native server.
+	if applog.Dir() != "" {
+		items = append(items, logs.NewLogsPage())
+	}
 	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		PanelItems(
-			NewDashboard(),
-			customers.GetCustomerResource(),
-			products.GetProductResource(),
-			categories.GetCategoryResource(),
-			orders.GetOrderResource(),
-			receiving.NewReceivePage(),
-			suppliers.GetSupplierResource(),
-			deliveries.GetDeliveryResource(),
-			fulfilment.NewFloorPage(),
-			warehouse.NewWarehouseNav(),
-			activity.NewActivityPage(),
-			users.NewUserResource(),
-			NewShowcase(),
-		).
+		PanelItems(items...).
 		StandalonePages(NewLoginPage()).
 		PersistedNotifications(notification.GetPersistedCentre()).
 		NavStyle(panel.NavLeft).
