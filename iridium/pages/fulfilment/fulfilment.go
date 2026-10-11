@@ -1,0 +1,159 @@
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Station -source=./iridium/floor/floor.go
+
+package fulfilment
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"sync"
+	"time"
+
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/floor"
+	"github.com/iridiumgo/iridium-demo/iridium/notify"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
+	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/notification"
+	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
+)
+
+// NewFloorPage shows the packing benches as they work. The table is Live: the
+// floor pushes a refresh over SSE each time it moves, so nothing polls.
+func NewFloorPage() panelPage.IPanelPage {
+	return PanelTablePage("floor", BenchTable()).
+		Title("Fulfilment floor").NavigationLabel("Fulfilment floor").
+		Description("Six benches pick, pack and ship orders in processing, live. Release an order and watch it go.").
+		NavigationGroup("Operations").NavigationIcon(icons.Warehouse).NavigationOrder(1).
+		HeaderComponents(preview.Button("floor")).
+		HeaderActions(
+			Action("release").Label("Release next order").Icon(icons.PackageOpen).
+				Callback(func(ctx *ctxPanel.PanelPage) error {
+					var order database.Order
+					if err := database.DB.WithContext(ctx.Request.Context()).Where("status = ?", "pending").Order("priority DESC, created_at ASC").First(&order).Error; err != nil {
+						notification.New("No pending orders").Description("New web orders arrive every minute or so.").Info().Send(ctx)
+						return nil
+					}
+					if err := database.DB.WithContext(ctx.Request.Context()).Model(&order).Update("status", "processing").Error; err != nil {
+						return err
+					}
+					if iu, ok := ctx.User(); ok {
+						notify.Watch(order.ID, iu.GetID())
+					}
+					database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", "Released "+order.OrderNumber+" to the floor", fmt.Sprintf("/admin/orders/%d/view", order.ID))
+					notify.OrdersChanged()
+					notification.New(order.OrderNumber + " released to the floor").
+						Description("You'll be notified when it ships.").Info().Send(ctx)
+					return nil
+				}),
+			Action("pause").Icon(icons.Pause).Outline().
+				LabelFn(func(*ctxPanel.PanelPage) string {
+					if floor.Default.Paused() {
+						return "Resume floor"
+					}
+					return "Pause floor"
+				}).
+				Callback(func(ctx *ctxPanel.PanelPage) error {
+					paused := !floor.Default.Paused()
+					floor.Default.SetPaused(paused)
+					state := "resumed"
+					if paused {
+						state = "paused"
+					}
+					notification.New("The floor is " + state).Info().Send(ctx)
+					ctx.Reload()
+					return nil
+				}),
+		).
+		FooterWidgets(
+			orders.TableWidget("queue", orders.FloorQueueTable(floor.Default.BenchFor)).Label("In processing"),
+		).
+		ContentSize(enum.PageSize12Xl)
+}
+
+// BenchTable reads the benches from memory through a slice driver.
+func BenchTable() *StationTable {
+	return Table().
+		FEID(floor.FEID).
+		Live().
+		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[floor.Station], error) {
+			stations := floor.Default.Snapshot()
+			return slicedriver.NewSliceDriver(&stations, &sync.RWMutex{}), nil
+		}).
+		PerPage([]uint{10}).
+		TitleIcon(icons.Warehouse).
+		Title("Packing benches").
+		TitleDescription("Priority orders are highlighted and move faster. Expedite a bench to rush its order.").
+		RowBackgroundColorFn(func(ctx *ctxTable.TableRowAction[floor.Station]) string {
+			if ctx.Model.Priority {
+				return "color-mix(in oklab, #f59e0b 12%, transparent)"
+			}
+			return ""
+		}).
+		ClickURLFn(func(ctx *ctxDriver.TableRow[floor.Station]) string {
+			if ctx.Model.OrderID == 0 {
+				return ""
+			}
+			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.OrderID)
+		}).
+		Columns(
+			TextColumn("Bench"),
+			TextColumn("Picker"),
+			TextColumn("Order").
+				StateFn(func(v string, ctx *ctxDriver.TableCell[floor.Station]) string {
+					if v == "" {
+						return "—"
+					}
+					if ctx.Model.Priority {
+						return v + " · priority"
+					}
+					return v
+				}),
+			TextColumn("Customer"),
+			TextColumn("Items").Label("Units"),
+			BadgeColumn("Stage").
+				CustomColorFn(func(ctx *ctxDriver.TableCell[floor.Station]) string {
+					return map[string]string{floor.Idle: "#94a3b8", floor.Picking: "#2563eb", floor.Packing: "#7c3aed", floor.Labelling: "#0d9488"}[ctx.Model.Stage]
+				}),
+			CustomColumn("Progress").
+				ComponentFn(func(ctx *ctxDriver.TableCell[floor.Station]) templ.Component {
+					return progressBar(ctx.Model.Progress, ctx.Model.OrderID != 0)
+				}),
+			TextColumn("Since").Label("On bench").
+				StateFn(func(_ string, ctx *ctxDriver.TableCell[floor.Station]) string {
+					if ctx.Model.OrderID == 0 {
+						return "—"
+					}
+					return time.Since(ctx.Model.Since).Round(time.Second).String()
+				}),
+		).
+		RowActions(
+			RowAction("expedite").Label("").Tooltip("Expedite").Ghost().Icon(icons.Zap).
+				Attributes(templ.Attributes{"aria-label": "Expedite"}).
+				HiddenFn(func(ctx *ctxTable.TableRowAction[floor.Station]) bool { return ctx.Model.OrderID == 0 }).
+				Callback(func(ctx *ctxTable.TableRowAction[floor.Station]) error {
+					floor.Default.Expedite(ctx.Model.ID)
+					notification.New(ctx.Model.Bench + " is rushing " + ctx.Model.Order).Info().Send(ctx)
+					return nil
+				}),
+		)
+}
+
+func progressBar(progress int, active bool) templ.Component {
+	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		if !active {
+			_, err := io.WriteString(w, `<span class="demo-progress demo-progress-idle" aria-label="Idle"><span></span></span>`)
+			return err
+		}
+		_, err := fmt.Fprintf(w, `<span class="demo-progress" role="progressbar" aria-valuenow="%d" aria-valuemin="0" aria-valuemax="100"><span style="width:%d%%"></span></span><span class="demo-progress-label">%d%%</span>`, progress, progress, progress)
+		return err
+	})
+}

@@ -12,7 +12,7 @@ import (
 
 func newConfig() *config.IridiumConfig {
 	cfg := config.NewIridiumConfig()
-	cfg.AppName = "Iridium Demo"
+	cfg.AppName = "Northwind Store"
 	cfg.AppEnv = "development"
 	cfg.AppPort = "8080"
 	cfg.InternalLogLevel = "error"

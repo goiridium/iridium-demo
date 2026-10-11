@@ -1,0 +1,281 @@
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Supplier -source=./database/database.go
+
+package suppliers
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/widgets"
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/rules"
+	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
+	"gorm.io/gorm"
+)
+
+func GetSupplierResource() SupplierResource {
+	r := Resource("Suppliers").
+		Driver(gormdriver.Get[database.Supplier]()).
+		NavigationIcon(icons.Factory).
+		NavigationGroup("Inventory").
+		NavigationOrder(2)
+	r.Pages(
+		NewListPage(),
+		NewViewPage(),
+		NewEditPage(),
+		NewCreatePage(),
+	)
+	return r
+}
+
+func GetSupplierTable() *SupplierTable {
+	tableDriver := gormdriver.Get[database.Supplier]().
+		WithFilter("preferred", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			if filter.Get() != "true" {
+				return query
+			}
+			return query.Where("preferred = ?", true)
+		}).
+		WithFilter("min_rating", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			rating, err := strconv.Atoi(filter.Get())
+			if err != nil {
+				return query
+			}
+			return query.Where("rating >= ?", rating)
+		}).
+		WithFilter("country", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			if len(filter.GetAll()) == 0 {
+				return query
+			}
+			return query.Where("country IN ?", filter.GetAll())
+		})
+	return Table(tableDriver).PerPage([]uint{10, 25}).ActiveSortingLabels().
+		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Supplier]) string {
+			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
+		}).
+		Columns(
+			CustomColumn("Name").Label("Supplier").Sortable().Searchable().
+				ComponentFn(func(ctx *ctxDriver.TableCell[database.Supplier]) templ.Component {
+					return supplierChip(ctx.Model)
+				}),
+			TextColumn("Country").Sortable().Searchable(),
+			BadgeColumn("LeadTimeDays").Label("Lead time").Sortable().
+				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Supplier]) string {
+					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays)
+				}).
+				VariantFn(func(ctx *ctxDriver.TableCell[database.Supplier]) badgeConfig.BadgeVariant {
+					if ctx.Model.LeadTimeDays > 21 {
+						return badgeConfig.BadgeDestructive
+					}
+					return badgeConfig.BadgeSecondary
+				}),
+			CustomColumn("Rating").Sortable().
+				ComponentFn(func(ctx *ctxDriver.TableCell[database.Supplier]) templ.Component {
+					return ratingStars(ctx.Model.Rating)
+				}),
+			// The count reads the many-to-many join table for each row.
+			TextColumn("Products").Label("Products").
+				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Supplier]) string {
+					return fmt.Sprint(len(database.SuppliedProductIDs(ctx.Request.Context(), ctx.Model.ID)))
+				}),
+			IconColumn("Preferred").Label("").
+				IconFn(func(ctx *ctxDriver.TableCell[database.Supplier]) *icon.Icon {
+					if ctx.Model.Preferred {
+						return icons.BadgeCheck
+					}
+					return nil
+				}).
+				CellTooltipFn(func(ctx *ctxDriver.TableCell[database.Supplier]) string {
+					if ctx.Model.Preferred {
+						return "Preferred supplier"
+					}
+					return ""
+				}),
+		).
+		Filters(
+			SwitchFilter("preferred").Label("Preferred only").Pinned(),
+			SelectFilter("min_rating").Label("Minimum rating").
+				Options([]collections.Pair[string, string]{
+					{Key: "3", Value: "3 stars and up"},
+					{Key: "4", Value: "4 stars and up"},
+					{Key: "5", Value: "5 stars"},
+				}),
+			SelectFilter("country").Label("Country").Multiple().Searchable().
+				OptionsFn(func(ctx *ctxDriver.Column) []collections.Pair[string, string] {
+					var countries []string
+					database.DB.WithContext(ctx.Request.Context()).Model(&database.Supplier{}).Distinct().Order("country").Pluck("country", &countries)
+					pairs := make([]collections.Pair[string, string], 0, len(countries))
+					for _, c := range countries {
+						pairs = append(pairs, collections.Pair[string, string]{Key: c, Value: c})
+					}
+					return pairs
+				}),
+		).
+		RowActions(
+			RowAction("prefer").Label("").Tooltip("Toggle preferred").Ghost().Attributes(templ.Attributes{"aria-label": "Toggle preferred"}).Icon(icons.BadgeCheck).
+				Callback(func(ctx *ctxTable.TableRowAction[database.Supplier]) error {
+					if !ctx.Model.Preferred && ctx.Model.Rating < 3 {
+						notification.New(ctx.Model.Name + " can't be preferred").
+							Description("Preferred suppliers need a rating of 3 or more. Edit the supplier to change its rating.").
+							Warning().Send(ctx)
+						return nil
+					}
+					ctx.Model.Preferred = !ctx.Model.Preferred
+					if _, err := gormdriver.Get[database.Supplier]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+						return err
+					}
+					ctx.RefreshTable()
+					state := "no longer preferred"
+					if ctx.Model.Preferred {
+						state = "now preferred"
+					}
+					notification.New(ctx.Model.Name + " is " + state).Success().Send(ctx)
+					database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Marked %s as %s", ctx.Model.Name, state), fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID))
+					return nil
+				}),
+			RowAction("edit").Label("").Tooltip("Edit").Ghost().Attributes(templ.Attributes{"aria-label": "Edit"}).Icon(icons.Pencil).
+				Callback(func(ctx *ctxTable.TableRowAction[database.Supplier]) error {
+					ctx.HXRedirect(fmt.Sprintf("/suppliers/%d/edit", ctx.Model.ID))
+					return nil
+				}),
+		)
+}
+
+// GetSupplierForm validates as the user types: the lead time and rating
+// describe their consequences, and the preferred switch is checked against the
+// rating beside it.
+func GetSupplierForm() *SupplierForm {
+	return Form(gormdriver.Get[database.Supplier]()).
+		WarnOnUnsavedChanges().
+		Schema(
+			FormCard("profile").
+				Label("Supplier").
+				Description("Who we buy from, and how to reach them.").
+				SchemaColumnsFixed(2).
+				Schema(
+					FormInput("Name").ColumnSpanFixed(1).
+						Required().MaxLength(80).
+						PrefixIcon(icons.Factory),
+					FormInput("Email").ColumnSpanFixed(1).
+						Label("Orders email").
+						Required().Email().
+						Live().DebounceMs(250).
+						PrefixIcon(icons.Mail).
+						// Live uniqueness check: another supplier's address is rejected as you type.
+						ValidateFn(func(ctx *ctxForm.Field[database.Supplier]) error {
+							email, _ := ctx.Get("Email")
+							var taken int64
+							query := database.DB.WithContext(ctx.Request.Context()).Model(&database.Supplier{}).Where("LOWER(email) = LOWER(?)", strings.TrimSpace(email))
+							if id := ctx.GetRecordID(); id != "" {
+								query = query.Where("id <> ?", id)
+							}
+							if query.Count(&taken); taken > 0 {
+								return rules.NewValidationError("Another supplier already uses this email.")
+							}
+							return nil
+						}),
+					FormInput("Country").ColumnSpanFixed(1).
+						Required().MaxLength(60).
+						PrefixIcon(icons.Globe),
+					FormInput("LeadTimeDays").ColumnSpanFixed(1).
+						Label("Lead time (days)").
+						Number().ModeNumeric().Required().MinValue(1).MaxValue(90).
+						DefaultValue(7).
+						Live().DebounceMs(200).
+						PrefixIcon(icons.Clock).
+						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
+							days, err := Get[int](ctx, "LeadTimeDays")
+							switch {
+							case err != nil || days == 0:
+								return "Days from order to delivery."
+							case days > 21:
+								return fmt.Sprintf("⚠ Over three weeks. Keep about %d days of safety stock for this supplier's products.", days/2)
+							case days <= 3:
+								return "Fast turnaround: good for top-up orders."
+							default:
+								return fmt.Sprintf("Order roughly %d days before stock runs out.", days+2)
+							}
+						}),
+				),
+			FormCard("relationship").
+				Label("Relationship").
+				SchemaColumnsFixed(2).
+				Schema(
+					FormRange("Rating").ColumnSpanFixed(1).
+						Label("Rating").Min(1).Max(5).Step(1).
+						DefaultValue(3).
+						Live().
+						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
+							rating, _ := Get[float64](ctx, "Rating")
+							return strings.Repeat("★", int(rating)) + strings.Repeat("☆", 5-int(rating)) + ratingNote(int(rating))
+						}),
+					FormSwitch("Preferred").ColumnSpanFixed(1).
+						Label("Preferred supplier").
+						Live().
+						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
+							if rating, _ := Get[float64](ctx, "Rating"); rating < 3 {
+								return "Needs a rating of 3 or more."
+							}
+							return "Preferred suppliers are suggested first when receiving stock."
+						}).
+						// Cross-field validation runs live whenever either field changes.
+						ValidateFn(func(ctx *ctxForm.Field[database.Supplier]) error {
+							preferred, _ := Get[bool](ctx, "Preferred")
+							rating, _ := Get[float64](ctx, "Rating")
+							if preferred && rating < 3 {
+								return rules.NewValidationError("A supplier rated below 3 can't be preferred.")
+							}
+							return nil
+						}),
+					FormColorPicker("Color").ColumnSpanFixed(1).
+						Label("Label colour"),
+					FormTextArea("Notes").ColumnSpanFull().
+						Resizable(),
+				),
+		)
+}
+
+func ratingNote(rating int) string {
+	switch {
+	case rating <= 2:
+		return "  Unreliable: check every delivery."
+	case rating >= 5:
+		return "  Excellent."
+	default:
+		return ""
+	}
+}
+
+func supplierChip(s *database.Supplier) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		if _, err := io.WriteString(w, `<span class="demo-category-chip">`); err != nil {
+			return err
+		}
+		if err := widgets.ColorDot(s.Color).Render(ctx, w); err != nil {
+			return err
+		}
+		_, err := fmt.Fprintf(w, `<strong>%s</strong></span>`, templ.EscapeString(s.Name))
+		return err
+	})
+}
+
+func ratingStars(rating int) templ.Component {
+	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		rating = max(0, min(rating, 5))
+		_, err := fmt.Fprintf(w, `<span class="demo-stars" role="img" aria-label="%d out of 5">%s<span>%s</span></span>`, rating, strings.Repeat("★", rating), strings.Repeat("★", 5-rating))
+		return err
+	})
+}

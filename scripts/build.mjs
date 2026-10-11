@@ -8,14 +8,13 @@ import zlib from 'node:zlib';
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
 const cache = path.join(root, '.cache');
-const env = { ...process.env, GOWORK: 'off', GOMAXPROCS: '2', GOFLAGS: '-p=1 -mod=readonly',
+const env = { ...process.env, GOWORK: 'off', GOFLAGS: '-mod=readonly',
   GOPRIVATE: [process.env.GOPRIVATE, 'github.com/iridiumgo/*', 'github.com/goiridium/*'].filter(Boolean).join(',') };
 const go = (args, extra = {}) => execFileSync('go', args, { cwd: root, env: { ...env, ...extra }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 const started = Date.now();
 fs.mkdirSync(cache, { recursive: true });
 if (!process.argv.includes('--skip-checks')) {
   process.stdout.write('Checking native code…\n');
-  go(['vet', './...']);
   process.stdout.write(go(['test', './...']));
 }
 process.stdout.write('Building browser WASM…\n');

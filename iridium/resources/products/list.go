@@ -14,7 +14,7 @@ func NewListPage() panelPage.IPanelPage {
 	return PanelTablePage("", t).
 		HeaderComponents(preview.Button("products-list")).
 		Title("Products").
-		Description("Manage inventory, filter low stock and restock products. Prices are in CAD.").
+		Description("Catalogue, stock and pricing. Inline-edit a status, filter by category, restock and archive.").
 		HeaderWidgets(widgets.NewProductStats()).
 		HeaderActions(
 			Action("create").

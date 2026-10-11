@@ -1,0 +1,173 @@
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Activity -source=./database/database.go
+
+package activity
+
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/preview"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/iridiumgo/iridium/core/enum"
+	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/widget/stats"
+	"gorm.io/gorm"
+)
+
+const dayFormat = "2006-01-02"
+
+// NewActivityPage reads the log one day at a time. The day picker is a table
+// filter, and the table's DriverFn uses its value to choose what to load, as an
+// app would open one day's log file. New entries arrive live over SSE.
+func NewActivityPage() panelPage.IPanelPage {
+	return PanelTablePage("activity", LogTable()).
+		Title("Activity log").NavigationLabel("Activity log").
+		Description("Everything that happens in the store. Pick a day to load its log; today's updates live.").
+		NavigationGroup("Operations").NavigationIcon(icons.ScrollText).NavigationOrder(2).
+		HeaderComponents(preview.Button("activity")).
+		HeaderWidgets(todayStats()).
+		ContentSize(enum.PageSize12Xl)
+}
+
+func LogTable() *ActivityTable {
+	return Table().
+		FEID(database.ActivityFEID).
+		Live().
+		PerPage([]uint{25, 50, 100}).
+		EmptyMessage("Nothing was logged on this day.").
+		TitleFn(func(ctx *ctxDriver.Column) string {
+			day := selectedDay(ctx.TableRequest.FilterValue("Date"))
+			if sameDay(day, time.Now()) {
+				return "Today"
+			}
+			return day.Format("Monday, January 2")
+		}).
+		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Activity], error) {
+			entries, err := database.ActivityForDay(ctx.Request.Context(), selectedDay(ctx.TableRequest.FilterValue("Date")))
+			if err != nil {
+				return nil, err
+			}
+			return slicedriver.NewSliceDriver(&entries, &sync.RWMutex{}).
+				// The date chose the source, so the rows themselves all match it.
+				WithFilter("Date", func(*database.Activity, driver.Filter) bool { return true }).
+				WithFilter("Kind", func(a *database.Activity, f driver.Filter) bool {
+					return f.Get() == "" || a.Kind == f.Get()
+				}), nil
+		}).
+		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Activity]) string {
+			return ctx.Model.URL
+		}).
+		Columns(
+			TextColumn("At").Label("Time").Sortable().
+				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Activity]) string {
+					return ctx.Model.At.Local().Format("15:04")
+				}),
+			TextColumn("Actor").Label("Who").Searchable().Sortable(),
+			BadgeColumn("Kind").Label("Area").
+				StateFn(func(v string, _ *ctxDriver.TableCell[database.Activity]) string {
+					for _, k := range database.ActivityKinds {
+						if k.Key == v {
+							return k.Label
+						}
+					}
+					return v
+				}).
+				CustomColorFn(func(ctx *ctxDriver.TableCell[database.Activity]) string {
+					return kindColours[ctx.Model.Kind]
+				}),
+			TextColumn("Message").Label("What happened").Searchable(),
+		).
+		Filters(
+			TimeFilter("Date").Label("Day").Pinned().HideFromActiveFilters().
+				PrefixIcon(icons.CalendarDays).
+				DefaultValueFn(func(*ctxDriver.Column) string { return time.Now().Format(dayFormat) }).
+				MaxDateFn(func(*ctxDriver.Column) *time.Time { now := time.Now(); return &now }).
+				// Only days with entries can be picked, and today is always offered.
+				WhitelistDatesFn(func(ctx *ctxDriver.Column) []time.Time {
+					return append(database.ActivityDays(ctx.Request.Context()), time.Now())
+				}),
+			TabFilter("Kind").AboveTable().Tabs(kindTabs()),
+		)
+}
+
+var kindColours = map[string]string{
+	"order":     "#2563eb",
+	"shipping":  "#0d9488",
+	"stock":     "#d97706",
+	"catalogue": "#7c3aed",
+	"team":      "#64748b",
+}
+
+func kindTabs() []Pair {
+	tabs := make([]Pair, 0, len(database.ActivityKinds))
+	for _, k := range database.ActivityKinds {
+		tabs = append(tabs, Pair{Key: k.Key, Value: k.Label})
+	}
+	return tabs
+}
+
+// selectedDay parses the picker's value, falling back to today.
+func selectedDay(value string, ok bool) time.Time {
+	if ok && len(value) >= len(dayFormat) {
+		if day, err := time.ParseInLocation(dayFormat, value[:len(dayFormat)], time.Local); err == nil {
+			return day
+		}
+	}
+	return time.Now()
+}
+
+func sameDay(a, b time.Time) bool {
+	return a.Format(dayFormat) == b.Format(dayFormat)
+}
+
+func todayStats() *stats.StatsWidgetResolvable {
+	count := func(ctx *ctxWidget.Widget, kind string) string {
+		now := time.Now()
+		start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
+		var n int64
+		query := database.DB.WithContext(ctx.Request.Context()).Model(&database.Activity{}).Where("at >= ?", start)
+		if kind != "" {
+			query = query.Where("kind = ?", kind)
+		}
+		query.Count(&n)
+		return fmt.Sprint(n)
+	}
+	return StatWidget("today").Stats(
+		Stat("Entries logged today").Title("Today").Icon(icons.ScrollText).
+			DescriptionFn(func(ctx *ctxWidget.Widget) string { return count(ctx, "") }),
+		Stat("Orders placed or changed").Title("Orders").Icon(icons.ShoppingCart).
+			DescriptionFn(func(ctx *ctxWidget.Widget) string { return count(ctx, "order") }),
+		Stat("Packed and shipped").Title("Shipping").Icon(icons.Truck).
+			DescriptionFn(func(ctx *ctxWidget.Widget) string { return count(ctx, "shipping") }),
+		Stat("Deliveries and restocks").Title("Stock").Icon(icons.Boxes).
+			DescriptionFn(func(ctx *ctxWidget.Widget) string { return count(ctx, "stock") }),
+	)
+}
+
+// LatestTable is a compact, live list of the newest entries for the
+// dashboard. Its FEID shares the log's prefix, so new entries refresh it too.
+func LatestTable() *ActivityTable {
+	return Table(gormdriver.NewGormDriver[database.Activity](database.DB).
+		WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Order("at DESC, id DESC") })).
+		FEID(database.ActivityFEID+"-latest").
+		Live().
+		PerPage([]uint{6}).
+		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Activity]) string {
+			return ctx.Model.URL
+		}).
+		Columns(
+			TextColumn("At").Label("When").
+				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Activity]) string {
+					return ctx.Model.At.Local().Format("Jan 2, 15:04")
+				}),
+			TextColumn("Actor").Label("Who"),
+			TextColumn("Message").Label("What happened"),
+		)
+}

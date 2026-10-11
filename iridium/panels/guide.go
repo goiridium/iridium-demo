@@ -2,21 +2,33 @@ package panels
 
 import (
 	"context"
+	"fmt"
 	"io"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-demo/database"
 )
 
-// The guide is custom content inside Iridium's native panel page.
-func demoGuide() templ.Component {
-	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
-		_, err := io.WriteString(w, `<section class="demo-guide" aria-labelledby="demo-guide-title">
-<div class="demo-guide-heading"><div><h2 id="demo-guide-title">Explore the demo</h2><p>Real records, real forms, real actions. Open View code on any page to see the Go that builds it.</p></div><span class="demo-guide-label">Custom page content</span></div>
-<div class="demo-guide-grid">
-<a class="demo-guide-card" href="/admin/users"><span class="demo-guide-number">01</span><h3>People &amp; access</h3><p>Search people, filter by role, create an account and upload a profile picture. Edit a user without changing their password.</p><span class="demo-guide-link">Explore users &rarr;</span></a>
-<a class="demo-guide-card" href="/admin/products"><span class="demo-guide-number">02</span><h3>Inventory</h3><p>Filter low stock, restock a product and calculate the value of selected items. Try the image upload and validation on a new product.</p><span class="demo-guide-link">Explore products &rarr;</span></a>
-<a class="demo-guide-card" href="/admin/appointments"><span class="demo-guide-number">03</span><h3>Scheduling</h3><p>Filter appointment status, mark a meeting completed and watch the dashboard chart change. Try live fields and searchable owner selection.</p><span class="demo-guide-link">Explore appointments &rarr;</span></a>
-</div><p class="demo-guide-footnote">Tables, forms, validation, confirmations, uploads, statistics, charts and toast notifications use Iridium's public APIs.</p></section>`)
+// The overview combines live store counts with shortcuts to the next task.
+func storeOverview() templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		var lowStock, pending, inTransit int64
+		if err := database.DB.WithContext(ctx).Model(&database.Product{}).Where("stock < ? AND status = ?", 25, "active").Count(&lowStock).Error; err != nil {
+			return err
+		}
+		if err := database.DB.WithContext(ctx).Model(&database.Order{}).Where("status = ?", "pending").Count(&pending).Error; err != nil {
+			return err
+		}
+		if err := database.DB.WithContext(ctx).Model(&database.Order{}).Where("status = ?", "shipped").Count(&inTransit).Error; err != nil {
+			return err
+		}
+		_, err := fmt.Fprintf(w, `<section class="demo-overview" aria-label="Store overview">
+<div class="demo-welcome"><div><p class="demo-eyebrow">NORTHWIND · OPERATIONS</p><h2>Your store, at a glance.</h2><p>A little less admin. A little more getting things done.<br>Manage your catalogue, look after customers, and keep orders moving.</p><div class="demo-welcome-links"><a class="demo-link-primary" href="/admin/orders">Open order queue <span aria-hidden="true">→</span></a><a class="demo-link-secondary" href="/admin/showcase">Explore Iridium <span aria-hidden="true">↗</span></a></div></div><div class="demo-welcome-art" aria-hidden="true"><span class="demo-art-orbit"></span><svg viewBox="0 0 180 180" fill="none"><path d="m90 27 61 34-61 35-61-35Z" fill="currentColor" opacity=".22"/><path d="m29 61 61 35v65l-61-35Z" fill="currentColor" opacity=".4"/><path d="m151 61-61 35v65l61-35Z" fill="currentColor" opacity=".7"/><path d="m61 44 61 35v27l-16 9V88L45 53Z" fill="currentColor"/><path d="m43 113 24 14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><span class="demo-art-caption">THE NORTHWIND COLLECTION</span></div></div>
+<div class="demo-attention"><div class="demo-section-heading"><h3>Keep things moving</h3><span>Live from your store</span></div><div class="demo-attention-grid">
+<a href="/admin/orders?filter[status]=pending"><span class="demo-attention-icon">↗</span><div><strong>%d orders to process</strong><span>Review the queue and advance a status.</span></div><span class="demo-attention-arrow" aria-hidden="true">→</span></a>
+<a href="/admin/products?filter[low_stock]=true&amp;filter[status]=active"><span class="demo-attention-icon">↓</span><div><strong>%d products running low</strong><span>Restock from a row or use quick edit.</span></div><span class="demo-attention-arrow" aria-hidden="true">→</span></a>
+<a href="/admin/orders?filter[status]=shipped"><span class="demo-attention-icon">✓</span><div><strong>%d orders on their way</strong><span>Open an order to manage its shipments.</span></div><span class="demo-attention-arrow" aria-hidden="true">→</span></a>
+</div></div></section>`, pending, lowStock, inTransit)
 		return err
 	})
 }

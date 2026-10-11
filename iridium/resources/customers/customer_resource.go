@@ -1,0 +1,134 @@
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Customer -source=./database/database.go
+
+package customers
+
+import (
+	"fmt"
+
+	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/uploads"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
+	"gorm.io/gorm"
+)
+
+func GetCustomerResource() CustomerResource {
+	driver := gormdriver.Get[database.Customer]()
+	r := Resource("Customers").
+		Driver(driver).
+		NavigationIcon(icons.Contact).
+		NavigationGroup("Store").
+		NavigationOrder(1)
+	r.Pages(
+		NewListPage(),
+		NewViewPage(),
+		NewEditPage(),
+		NewCreatePage(),
+	)
+	return r
+}
+
+func GetCustomerTable() *CustomerTable {
+	tableDriver := gormdriver.Get[database.Customer]().
+		WithFilter("tier", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			if filter.Get() == "" {
+				return query
+			}
+			return query.Where("tier = ?", filter.Get())
+		})
+	return Table(tableDriver).PerPage([]uint{10, 25, 50}).
+		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Customer]) string {
+			return fmt.Sprintf("/admin/customers/%d/view", ctx.Model.ID)
+		}).
+		Columns(
+			ImageColumn("AvatarURL").Label("").Rounded().
+				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Customer]) string {
+					return uploads.URL("customers", value)
+				}),
+			TextColumn("Name").Searchable().Sortable(),
+			TextColumn("Email").Searchable().ClickToCopy(),
+			TextColumn("Company").Searchable(),
+			BadgeColumn("Tier").Label("Tier").
+				VariantFn(func(ctx *ctxDriver.TableCell[database.Customer]) badgeConfig.BadgeVariant {
+					switch ctx.Value {
+					case "gold":
+						return badgeConfig.BadgePrimary
+					case "silver":
+						return badgeConfig.BadgeSecondary
+					default:
+						return badgeConfig.BadgeDefault
+					}
+				}),
+		).
+		Filters(
+			SelectFilter("tier").Label("Tier").
+				Options([]collections.Pair[string, string]{
+					{Key: "bronze", Value: "Bronze"},
+					{Key: "silver", Value: "Silver"},
+					{Key: "gold", Value: "Gold"},
+				}),
+		).
+		RowActions(
+			RowAction("edit").Label("Edit").Icon(icons.Pencil).
+				Callback(func(ctx *ctxTable.TableRowAction[database.Customer]) error {
+					ctx.HXRedirect(fmt.Sprintf("/customers/%d/edit", ctx.Model.ID))
+					return nil
+				}),
+		)
+}
+
+func GetCustomerForm() *CustomerForm {
+	driver := gormdriver.Get[database.Customer]()
+	return Form(driver).
+		Schema(
+			FormCard("profile").
+				Label("Profile").
+				SchemaColumnsFixed(2).
+				Schema(
+					FormInput("Name").
+						ColumnSpanFixed(1).
+						Label("Name").
+						Required().MaxLength(128).
+						PrefixIcon(icons.Contact),
+					FormInput("Email").
+						ColumnSpanFixed(1).
+						Label("Email").
+						Required().Email().
+						PrefixIcon(icons.Mail),
+					FormInput("Phone").
+						ColumnSpanFixed(1).
+						Label("Phone").
+						PrefixIcon(icons.Phone),
+					FormInput("Company").
+						ColumnSpanFixed(1).
+						Label("Company").
+						PrefixIcon(icons.Building2),
+					FormSelect("Tier").
+						ColumnSpanFull().
+						Label("Loyalty tier").
+						DefaultValue("bronze").
+						Options([]collections.Pair[string, string]{
+							{Key: "bronze", Value: "Bronze"},
+							{Key: "silver", Value: "Silver"},
+							{Key: "gold", Value: "Gold"},
+						}),
+					FormTextArea("Notes").
+						ColumnSpanFull().
+						Label("Notes").
+						Resizable(),
+				),
+			FormCard("avatar").
+				Label("Avatar").
+				Schema(
+					FormFileUpload("AvatarURL", uploads.Driver()).
+						Path("customers").
+						MaxSizeBytes(uploads.MaxFileBytes).
+						AllowedMIMETypes([]string{"image/png", "image/jpeg", "image/webp"}),
+				),
+		)
+}

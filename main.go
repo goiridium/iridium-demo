@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
+	"os"
+	"time"
 
 	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/panels"
 	_ "github.com/iridiumgo/iridium-demo/iridium/policies"
 	"github.com/iridiumgo/iridium-demo/uploads"
@@ -56,6 +60,14 @@ func main() {
 		log.Fatal(err)
 	}
 	defer sse.GlobalBroker.Close()
+	// The fulfilment floor runs for the life of the process. Tests build the
+	// handler without it and step the floor themselves; DEMO_FLOOR=off keeps
+	// it still for scripted checks of the built binary.
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	if os.Getenv("DEMO_FLOOR") != "off" {
+		floor.Start(ctx, 1500*time.Millisecond)
+	}
 	if pool, err := database.DB.DB(); err == nil {
 		defer pool.Close()
 	}

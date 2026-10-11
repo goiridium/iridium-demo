@@ -1,6 +1,7 @@
 package users
 
 import (
+	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/users/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -13,15 +14,18 @@ func listPage() panelPage.IPanelPage {
 	t := UserResourceTable()
 	return PanelTablePage("", t).
 		HeaderComponents(preview.Button("users-list")).
-		Title("Users").
-		Description("Manage accounts and roles. Try search, role filters and a profile picture upload.").
+		Title("Team").
+		Description("Staff accounts and roles. Admins manage the team; staff can browse it.").
 		HeaderWidgets(widgets.NewUserStats()).
 		HeaderActions(
 			Action("create").
-				Label("Create User").
-				Icon(icons.Plus).
+				Label("Invite Member").
+				Icon(icons.UserPlus).
+				HiddenFn(func(ctx *ctxPanel.PanelPage) bool {
+					return !database.IsAdminContext(ctx)
+				}).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
-					ctx.HXRedirect("/users/create")
+					ctx.HXRedirect("/team/create")
 					return nil
 				}),
 		).

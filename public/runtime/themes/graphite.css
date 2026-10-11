@@ -1,0 +1,35 @@
+/* Graphite: monochrome and square-cornered, for a dense, utilitarian panel. */
+:root {
+  --demo-accent: #334155;
+  --demo-soft: #f1f5f9;
+  --radius: 0.2rem;
+  --background: oklch(0.985 0.002 250);
+  --border: oklch(0.86 0.005 250);
+  --input: oklch(0.84 0.005 250);
+  --primary: oklch(0.28 0.02 255);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.45 0.03 255);
+  --chart-1: oklch(0.35 0.03 255);
+  --chart-2: oklch(0.6 0.02 255);
+  --chart-3: oklch(0.75 0.01 255);
+  --sidebar: oklch(0.955 0.004 250);
+  --sidebar-primary: oklch(0.28 0.02 255);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.45 0.03 255);
+}
+.dark {
+  --demo-accent: #cbd5e1;
+  --demo-soft: #1c2129;
+  --background: oklch(0.13 0.005 255);
+  --card: oklch(0.18 0.006 255);
+  --sidebar: oklch(0.16 0.006 255);
+  --primary: oklch(0.92 0.005 255);
+  --primary-foreground: oklch(0.18 0.01 255);
+  --ring: oklch(0.7 0.01 255);
+  --chart-1: oklch(0.85 0.01 255);
+  --chart-2: oklch(0.65 0.015 255);
+  --chart-3: oklch(0.45 0.02 255);
+  --sidebar-primary: oklch(0.92 0.005 255);
+  --sidebar-primary-foreground: oklch(0.18 0.01 255);
+  --sidebar-ring: oklch(0.7 0.01 255);
+}

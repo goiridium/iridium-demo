@@ -1,6 +1,7 @@
 package products
 
 import (
+	"fmt"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -12,16 +13,20 @@ import (
 func NewCreatePage() panelPage.IPanelPage {
 	f := GetProductForm()
 	f.Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
-		if _, err := ctx.Save(); err != nil {
+		model, err := ctx.Save()
+		if err != nil {
 			return err
 		}
-		notification.New("Created product!").
+		notification.New("Product created").
+			Description("The new product is now in the catalogue.").
+			Type(notification.Success).
 			Send(ctx)
+		ctx.HXRedirect(fmt.Sprintf("/products/%d/view", model.ID))
 		return nil
 	})
 	return PanelFormPage("create", f).
 		HeaderComponents(preview.Button("products-create")).
 		Operation(enum.FormOperationCreate.String()).
 		Title("Create Product").
-		ContentSize(enum.PageSize12Xl)
+		ContentSize(enum.PageSize10Xl)
 }

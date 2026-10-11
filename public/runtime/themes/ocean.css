@@ -1,0 +1,29 @@
+/* Ocean: deep blue with cool neutrals. Themes override Iridium's colour tokens,
+   so every component recolours at once; :root is light mode, .dark dark mode. */
+:root {
+  --demo-accent: #0369a1;
+  --demo-soft: #f0f9ff;
+  --primary: oklch(0.53 0.19 245);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.64 0.19 245);
+  --chart-1: oklch(0.6 0.19 245);
+  --chart-2: oklch(0.7 0.12 200);
+  --sidebar: oklch(0.98 0.008 240);
+  --sidebar-primary: oklch(0.53 0.19 245);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.64 0.19 245);
+}
+.dark {
+  --demo-accent: #7dd3fc;
+  --demo-soft: #142431;
+  --background: oklch(0.16 0.02 245);
+  --card: oklch(0.21 0.025 245);
+  --sidebar: oklch(0.19 0.025 245);
+  --primary: oklch(0.7 0.16 240);
+  --primary-foreground: oklch(0.18 0.04 240);
+  --ring: oklch(0.7 0.16 240);
+  --chart-1: oklch(0.7 0.16 240);
+  --sidebar-primary: oklch(0.7 0.16 240);
+  --sidebar-primary-foreground: oklch(0.18 0.04 240);
+  --sidebar-ring: oklch(0.7 0.16 240);
+}

@@ -89,7 +89,7 @@ assert.equal(files.children[0].attributes.get('aria-current'), 'false');
 await find('demo-source-toolbar').children[1].emit('click');
 assert.equal(clipboard, page.files[1].code, 'Copy must follow the selected file');
 
-await document.emit('htmx:beforeSwap');
+await document.emit('htmx:before:swap');
 assert(!find('demo-source-drawer').open && !classes.has('demo-source-open'));
 assert(first.focused, 'Closing must return focus to the page button');
 await click(first);
@@ -101,12 +101,12 @@ respond(cancelled, page);
 await settle();
 assert(!find('demo-source-drawer').open, 'A delayed request must not reopen a closed drawer');
 
-const next = trigger('appointments-edit');
+const next = trigger('orders-edit');
 await click(next);
-assert.equal(pending[2].url, '/admin/demo/source/appointments-edit');
-respond(pending[2], { ...page, title: 'Appointments / edit', custom: 'Custom extension explained here' });
+assert.equal(pending[2].url, '/admin/demo/source/orders-edit');
+respond(pending[2], { ...page, title: 'Orders / edit', custom: 'Custom extension explained here' });
 await settle();
-assert.equal(find('demo-source-header').children[0].children[1].textContent, 'Appointments / edit');
+assert.equal(find('demo-source-header').children[0].children[1].textContent, 'Orders / edit');
 assert.equal(find('demo-source-custom').hidden, false);
 await find('demo-source-drawer').emit('click', { target: find('demo-source-drawer'), clientX: 50, clientY: 20 });
 assert(!find('demo-source-drawer').open, 'Clicking the backdrop must close the drawer');

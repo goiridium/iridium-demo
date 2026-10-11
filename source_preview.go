@@ -5,12 +5,16 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/iridiumgo/iridium-demo/iridium/panels"
 	"github.com/iridiumgo/iridium/core/asset"
 )
 
 // Only the demo's public teaching examples are embedded, never configuration or local files.
 //
-//go:embed iridium/panels/*.go iridium/preview/button.go iridium/resources/users/user_resource.go iridium/resources/users/list.go iridium/resources/users/create.go iridium/resources/users/edit.go iridium/resources/users/view.go iridium/resources/users/widgets/user_stats.go iridium/resources/products/product_resource.go iridium/resources/products/list.go iridium/resources/products/create.go iridium/resources/products/edit.go iridium/resources/products/view.go iridium/resources/products/widgets/product_stats.go iridium/resources/appointments/appointment_resource.go iridium/resources/appointments/list.go iridium/resources/appointments/create.go iridium/resources/appointments/edit.go iridium/resources/appointments/view.go iridium/resources/appointments/widgets/appointment_stats.go iridium/widgets/stat_widgets.go public/runtime/source.js public/runtime/source.css
+// The Go under iridium/ and database/ is the demo's teaching code, so it is
+// embedded whole; configuration and local files never are.
+//
+//go:embed iridium database/*.go uploads/native.go source_preview.go public/runtime/source.js public/runtime/source.css public/runtime/interactions.js public/runtime/demo.css public/runtime/themes/*.css public/runtime/catalogue/*.svg
 var demoSource embed.FS
 
 type sourceFile struct {
@@ -28,15 +32,29 @@ type sourcePage struct {
 func registerSourcePreview(mux *http.ServeMux) {
 	asset.Register(
 		asset.JSURL("demo-source", "/runtime/source.js").Defer(),
+		// Install the chart initialisation hook before Alpine's module starts.
+		asset.JSURL("demo-interactions", "/runtime/interactions.js"),
 		asset.CSSURL("demo-source", "/runtime/source.css"),
+		asset.CSSURL("demo", "/runtime/demo.css"),
 	)
+	// Client-switchable themes: the Appearance menu and the tour's palette row
+	// switch between them with Iridium's theme store.
+	for _, theme := range panels.Themes {
+		if theme.Key != "default" {
+			asset.Register(asset.CSS(theme.Key, demoSource, "public/runtime/themes/"+theme.Key+".css").Theme(theme.Key))
+		}
+	}
 	// Static hosting serves these paths directly; the native server uses the same embedded assets.
-	for _, name := range []string{"source.js", "source.css"} {
+	for _, name := range []string{"source.js", "source.css", "interactions.js", "demo.css"} {
 		mux.HandleFunc("GET /runtime/"+name, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-cache")
 			http.ServeFileFS(w, r, demoSource, "public/runtime/"+name)
 		})
 	}
+	mux.HandleFunc("GET /runtime/catalogue/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		http.ServeFileFS(w, r, demoSource, "public"+r.URL.Path)
+	})
 	catalogue := sourceCatalogue()
 	mux.HandleFunc("GET /admin/demo/source/{page}", func(w http.ResponseWriter, r *http.Request) {
 		page, ok := catalogue[r.PathValue("page")]
@@ -63,16 +81,35 @@ func sourceCatalogue() map[string]sourcePage {
 		}
 		pages[id] = page
 	}
-	add("dashboard", "Dashboard", "A panel page composed from Iridium's statistics and chart widgets. Each widget reads the current database when it renders.",
-		"The getting-started cards are custom templ content, attached through CustomPanelPage.Content. The surrounding page, navigation, actions and widgets use Iridium.",
-		"iridium/panels/dashboard.go", "iridium/widgets/stat_widgets.go", "iridium/panels/chart_widget.go", "iridium/panels/guide.go")
+	add("dashboard", "Dashboard", "A panel page composed from Iridium's statistics, chart and table widgets. The order and activity tables at the foot of the page are Live and refresh over SSE.",
+		"The overview and task shortcuts are custom templ content, attached through CustomPanelPage.Content. The surrounding page, navigation, actions and widgets use Iridium. A small Alpine initialisation hook gives each chart a single component scope and keeps its theme listener tied to the page lifecycle.",
+		"iridium/panels/dashboard.go", "iridium/widgets/stat_widgets.go", "iridium/panels/chart_widget.go", "iridium/panels/guide.go", "iridium/pages/activity/activity.go", "public/runtime/interactions.js")
+	add("showcase", "Explore Iridium", "A guided tour links to working examples of native forms, tables, actions and relationships.",
+		"The tour cards and palette buttons are custom page content. Themes are stylesheets registered with asset.CSS(...).Theme(key); the Appearance menu switches them with the iridium:theme trigger, the palette buttons with Iridium's $store.theme. A small interaction script keeps inbox opener clicks separate from outside-click dismissal and ensures each native chart initialises once.",
+		"iridium/panels/showcase.go", "iridium/panels/appearance.go", "iridium/panels/admin.go", "source_preview.go", "public/runtime/themes/forest.css", "public/runtime/themes/graphite.css", "public/runtime/demo.css", "public/runtime/interactions.js")
 	add("login", "Login", "Iridium's example login form authenticates the seeded account using the real session and CSRF flow.",
 		"The login page's introductory text and layout use a custom View around the native form. The browser runtime and this source drawer are custom demo infrastructure.",
 		"iridium/panels/login.go", "iridium/panels/admin.go")
-	for _, resource := range []string{"users", "products", "appointments"} {
+	add("receiving", "Receive stock", "An upload form above two tables. The upload field parses the CSV as soon as it finishes; a slice-driven preview table checks every line before anything is saved, and the history table refreshes after receiving.",
+		"The summary beside the form is a FormCustom component that re-renders with each live update. The preview is kept on the server per user because a table's refresh requests carry only table state.",
+		"iridium/pages/receiving/receiving.go", "iridium/pages/receiving/preview/preview.go", "iridium/resources/deliveries/delivery_resource.go", "uploads/native.go")
+	add("activity", "Activity log", "A date filter chooses which day's log the table's DriverFn loads into a slice driver, as an app would open one day's log file. The table is Live: each new entry pushes a refresh over SSE.",
+		"", "iridium/pages/activity/activity.go", "database/activity.go")
+	add("floor", "Fulfilment floor", "A Live table over in-memory benches. A background goroutine advances the floor and pushes refreshes over SSE; shipping an order notifies the user who released it and warns any open edit form.",
+		"", "iridium/pages/fulfilment/fulfilment.go", "iridium/floor/floor.go", "iridium/notify/orders.go")
+	definitions := map[string]string{
+		"users": "user_resource.go", "products": "product_resource.go",
+		"categories": "category_resource.go", "customers": "customer_resource.go",
+		"orders": "order_resource.go", "shipments": "shipment_resource.go",
+		"suppliers": "supplier_resource.go",
+	}
+	for resource, definition := range definitions {
 		directory := "iridium/resources/" + resource + "/"
-		definition := map[string]string{"users": "user_resource.go", "products": "product_resource.go", "appointments": "appointment_resource.go"}[resource]
-		for _, operation := range []string{"list", "create", "edit", "view"} {
+		operations := []string{"list", "create", "edit", "view"}
+		if resource == "shipments" {
+			operations = []string{"create", "edit"}
+		}
+		for _, operation := range operations {
 			description := map[string]string{
 				"list":   "The resource defines a GORM-backed table with native columns, search, sorting, filters, pagination and actions.",
 				"create": "A native panel form validates the draft and persists it with FormSubmit.Save. The schema is shared with the edit and view pages.",
@@ -81,10 +118,36 @@ func sourceCatalogue() map[string]sourcePage {
 			}[operation]
 			paths := []string{directory + operation + ".go", directory + definition}
 			if operation == "list" {
-				statsFile := map[string]string{"users": "user_stats.go", "products": "product_stats.go", "appointments": "appointment_stats.go"}[resource]
-				paths = append(paths, directory+"widgets/"+statsFile)
+				statsFile := map[string]string{
+					"users": "user_stats.go", "products": "product_stats.go",
+					"customers": "customer_stats.go", "orders": "order_stats.go",
+				}[resource]
+				if statsFile != "" {
+					paths = append(paths, directory+"widgets/"+statsFile)
+				}
 			}
-			add(resource+"-"+operation, resource+" / "+operation, description, "", paths...)
+			custom := ""
+			switch resource + "-" + operation {
+			case "orders-create":
+				custom = "The wizard and line-item repeater use Iridium's layout packages. A custom review component reads the current form draft and displays its calculated total before submission."
+			case "orders-list":
+				custom = "The table is Live. The fulfilment floor and other users change orders, and every change pushes a refresh to tables whose FEID starts with \"orders\"."
+			case "orders-view":
+				custom = "NestedPages mounts the shipment pages beneath this order, and a TableWidget lists them. The shipment table's request-scoped driver limits it to this order."
+			case "customers-view":
+				custom = "A TableWidget of this customer's orders sits in the page footer. Its request-scoped driver scopes the table to the customer named in the route."
+			case "products-create", "products-edit":
+				custom = "The margin panel is a FormCustom component computed from the live draft. The SKU uses live pattern and uniqueness validation, the stock hint is a DescriptionFn, and saving below cost asks for confirmation through RequiresConfirmationFn."
+			case "products-view":
+				custom = "The Supplied by table is the product side of a many-to-many relationship, built with Iridium's generic table builders."
+				paths = append(paths, directory+"relations.go")
+			case "suppliers-create", "suppliers-edit":
+				custom = "Live validation: the email is checked for duplicates as you type, the lead time and rating describe their consequences, and Preferred is validated against the rating beside it."
+			case "suppliers-view":
+				custom = "Both relationships sit beneath the record: linked products (many-to-many, with link and unlink actions) and deliveries (has-many)."
+				paths = append(paths, "iridium/resources/products/relations.go", "iridium/resources/deliveries/delivery_resource.go")
+			}
+			add(resource+"-"+operation, resource+" / "+operation, description, custom, paths...)
 		}
 	}
 	return pages

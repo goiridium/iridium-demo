@@ -1,4 +1,4 @@
-package appointments
+package customers
 
 import (
 	"github.com/iridiumgo/iridium-demo/database"
@@ -10,18 +10,17 @@ import (
 )
 
 func NewCreatePage() panelPage.IPanelPage {
-	f := GetAppointmentForm()
-	f.Action(func(ctx *ctxForm.FormSubmit[database.Appointment]) error {
+	f := GetCustomerForm()
+	f.Action(func(ctx *ctxForm.FormSubmit[database.Customer]) error {
 		if _, err := ctx.Save(); err != nil {
 			return err
 		}
-		notification.New("Created appointment!").
-			Send(ctx)
+		notification.New("Customer created").Type(notification.Success).Send(ctx)
 		return nil
 	})
 	return PanelFormPage("create", f).
-		HeaderComponents(preview.Button("appointments-create")).
+		HeaderComponents(preview.Button("customers-create")).
 		Operation(enum.FormOperationCreate.String()).
-		Title("Create Appointment").
-		ContentSize(enum.PageSize6Xl)
+		Title("Create Customer").
+		ContentSize(enum.PageSize8Xl)
 }

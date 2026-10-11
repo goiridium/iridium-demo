@@ -1,0 +1,38 @@
+/* Rose: berry pink on blush surfaces with generous rounding. */
+:root {
+  --demo-accent: #be185d;
+  --demo-soft: #fdf2f8;
+  --radius: 1rem;
+  --background: oklch(0.99 0.005 350);
+  --muted: oklch(0.965 0.01 350);
+  --secondary: oklch(0.965 0.012 350);
+  --accent: oklch(0.95 0.02 350);
+  --border: oklch(0.9 0.015 350);
+  --input: oklch(0.88 0.015 350);
+  --primary: oklch(0.55 0.2 360);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.65 0.18 360);
+  --chart-1: oklch(0.62 0.2 360);
+  --chart-2: oklch(0.7 0.14 320);
+  --sidebar: oklch(0.975 0.01 350);
+  --sidebar-primary: oklch(0.55 0.2 360);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.65 0.18 360);
+}
+.dark {
+  --demo-accent: #f9a8d4;
+  --demo-soft: #2a1520;
+  --background: oklch(0.16 0.02 350);
+  --card: oklch(0.21 0.025 350);
+  --muted: oklch(0.27 0.025 350);
+  --secondary: oklch(0.27 0.025 350);
+  --accent: oklch(0.31 0.035 350);
+  --sidebar: oklch(0.19 0.025 350);
+  --primary: oklch(0.75 0.15 355);
+  --primary-foreground: oklch(0.2 0.05 355);
+  --ring: oklch(0.75 0.15 355);
+  --chart-1: oklch(0.75 0.15 355);
+  --sidebar-primary: oklch(0.75 0.15 355);
+  --sidebar-primary-foreground: oklch(0.2 0.05 355);
+  --sidebar-ring: oklch(0.75 0.15 355);
+}

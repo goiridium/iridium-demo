@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/a-h/templ v0.3.1020
 	github.com/google/uuid v1.6.0
-	github.com/iridiumgo/iridium v0.1.0-alpha.4
+	github.com/iridiumgo/iridium v0.1.0-alpha.6
 	github.com/iridiumgo/iridium-icons v1.0.9
 	github.com/ncruces/go-sqlite3/gormlite v0.34.0
 	golang.org/x/crypto v0.57.0

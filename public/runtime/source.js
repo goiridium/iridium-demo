@@ -140,7 +140,7 @@
     open(trigger);
   });
   // Closing before a page swap keeps the preview attached to the page that opened it.
-  document.addEventListener('htmx:beforeSwap', () => {
+  document.addEventListener('htmx:before:swap', () => {
     if (dialog?.open) dialog.close();
   });
 })();

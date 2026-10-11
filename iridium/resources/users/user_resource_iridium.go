@@ -33,7 +33,9 @@ import (
 
 // User resource type aliases
 
-// Form //
+/*########*/
+/*# Form #*/
+/*########*/
 
 type UserForm = form.FormDefinitionResolvable[database.User]
 type FieldContext = *ctxForm.Field[database.User]
@@ -181,7 +183,9 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[database.User], path string) (T, e
 	return parsed, nil
 }
 
-// Table //
+/*#########*/
+/*# Table #*/
+/*#########*/
 type UserTable = table.TableDefinition[database.User]
 type TableCellContext = *ctxDriver.TableCell[database.User]
 type TableGroupedActions = action.RowGroupedActionsResolvable[database.User]
@@ -267,7 +271,9 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[databas
 	return action.NewHeaderActionResolvable[database.User](name)
 }
 
-// Filters //
+/*###########*/
+/*# Filters #*/
+/*###########*/
 // Filters describe the UI state used to narrow table rows. The active driver
 // translates their names and values into its own query operations.
 
@@ -297,7 +303,9 @@ func SelectFilter(name string) *filter.SelectFilterResolvable[database.User] {
 	return filter.NewSelectFilterResolvable[database.User](name)
 }
 
-// Resource //
+/*############*/
+/*# Resource #*/
+/*############*/
 type UserResource = resource.IResource[database.User]
 
 // Resource constructs the top-level admin section for database.User.
@@ -308,7 +316,9 @@ func Resource(name string) *resource.BaseResource[database.User] {
 	return resource.NewResource[database.User](name)
 }
 
-// Pages //
+/*#########*/
+/*# Pages #*/
+/*#########*/
 
 // Action constructs a header-level action button on a panel page.
 func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, database.User] {

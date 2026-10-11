@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/notification"
 	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
@@ -22,6 +23,10 @@ func NewCreatePage() panelPage.IPanelPage {
 	return PanelFormPage("create", f).
 		HeaderComponents(preview.Button("users-create")).
 		Operation(enum.FormOperationCreate.String()).
-		Title("Create User").
+		Title("Invite Member").
+		Description("Admins create team accounts. Staff see this page listed as locked.").
+		CanAccess(func(ctx *ctxPanel.PanelPage) bool {
+			return database.IsAdminContext(ctx)
+		}).
 		ContentSize(enum.PageSize12Xl)
 }

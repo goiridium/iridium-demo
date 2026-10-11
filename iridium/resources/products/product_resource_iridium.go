@@ -33,7 +33,9 @@ import (
 
 // Product resource type aliases
 
-// Form //
+/*########*/
+/*# Form #*/
+/*########*/
 
 type ProductForm = form.FormDefinitionResolvable[database.Product]
 type FieldContext = *ctxForm.Field[database.Product]
@@ -181,7 +183,9 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[database.Product], path string) (T
 	return parsed, nil
 }
 
-// Table //
+/*#########*/
+/*# Table #*/
+/*#########*/
 type ProductTable = table.TableDefinition[database.Product]
 type TableCellContext = *ctxDriver.TableCell[database.Product]
 type TableGroupedActions = action.RowGroupedActionsResolvable[database.Product]
@@ -267,7 +271,9 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[databas
 	return action.NewHeaderActionResolvable[database.Product](name)
 }
 
-// Filters //
+/*###########*/
+/*# Filters #*/
+/*###########*/
 // Filters describe the UI state used to narrow table rows. The active driver
 // translates their names and values into its own query operations.
 
@@ -297,7 +303,9 @@ func SelectFilter(name string) *filter.SelectFilterResolvable[database.Product] 
 	return filter.NewSelectFilterResolvable[database.Product](name)
 }
 
-// Resource //
+/*############*/
+/*# Resource #*/
+/*############*/
 type ProductResource = resource.IResource[database.Product]
 
 // Resource constructs the top-level admin section for database.Product.
@@ -308,7 +316,9 @@ func Resource(name string) *resource.BaseResource[database.Product] {
 	return resource.NewResource[database.Product](name)
 }
 
-// Pages //
+/*#########*/
+/*# Pages #*/
+/*#########*/
 
 // Action constructs a header-level action button on a panel page.
 func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, database.Product] {

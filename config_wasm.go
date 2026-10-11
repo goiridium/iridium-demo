@@ -14,7 +14,7 @@ var browserInstanceID = uuid.NewString()
 
 func newConfig() *config.IridiumConfig {
 	cfg := config.NewIridiumConfig()
-	cfg.AppName = "Iridium Demo"
+	cfg.AppName = "Northwind Store"
 	cfg.InternalLogLevel = "error"
 	cfg.MultiPartFormSizeBytes = 6 << 20
 	cfg.MaxMultiPartFormSizeBytes = 6 << 20
@@ -24,6 +24,5 @@ func newConfig() *config.IridiumConfig {
 	secure := false
 	cfg.CookieSecure = &secure
 	asset.Register(asset.JSURL("browser-runtime", "/runtime/client.js?instance="+browserInstanceID))
-	asset.Register(asset.CSSURL("demo", "/runtime/demo.css"))
 	return cfg
 }

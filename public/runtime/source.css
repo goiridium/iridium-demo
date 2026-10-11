@@ -39,22 +39,7 @@ html.demo-source-open { overflow: hidden; }
 @media (max-width: 640px) { .demo-source-header, .demo-source-toolbar { padding: 1rem; } .demo-source-description, .demo-source-files, .demo-source-code { padding-inline: 1rem; } .demo-source-custom { margin-inline: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .demo-source-drawer[open] { animation: none; } }
 .demo-login-source { display: flex; justify-content: center; margin-top: 1.25rem; }
-.demo-guide { margin-top: 1.5rem; }
-.demo-guide-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.demo-guide-heading h2 { font-size: 1.25rem; font-weight: 650; }
-.demo-guide-heading p, .demo-guide-footnote { color: var(--ir-text-muted, #737373); font-size: .875rem; line-height: 1.65; }
-.dark .demo-guide-heading p, .dark .demo-guide-footnote, .dark .demo-guide-card p { color: #a3a3a3; }
-.demo-guide-heading p { margin-top: .4rem; }
-.demo-guide-label { flex-shrink: 0; padding: .35rem .65rem; border: 1px solid #73737340; border-radius: 1rem; color: var(--ir-text-muted, #737373); font-size: .7rem; }
-.demo-guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-.demo-guide-card { display: flex; flex-direction: column; gap: .75rem; padding: 1.5rem; background: #fafafa; border: 1px solid #e5e5e5; border-radius: .75rem; transition: border-color .15s; }
-.dark .demo-guide-card { background: #171717; border-color: #262626; }
-.demo-guide-card:hover { border-color: #2563eb; }
-.demo-guide-card:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
-.demo-guide-number { color: #2563eb; font: .75rem ui-monospace, SFMono-Regular, Menlo, monospace; }
-.dark .demo-guide-number, .dark .demo-guide-link { color: #60a5fa; }
-.demo-guide-card h3 { font-size: 1rem; font-weight: 650; }
-.demo-guide-card p { flex: 1; color: var(--ir-text-muted, #737373); font-size: .875rem; line-height: 1.7; }
-.demo-guide-link { margin-top: .5rem; color: #2563eb; font-size: .8rem; font-weight: 600; }
-.demo-guide-footnote { margin-top: 1rem; }
-@media (max-width: 900px) { .demo-guide-grid { grid-template-columns: 1fr; } .demo-guide-heading { flex-direction: column; } }
+.demo-color-dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 9999px; border: 1px solid rgba(0, 0, 0, .18); vertical-align: -1px; }
+.demo-color-dot-empty { background: transparent !important; }
+.demo-category-chip { display: inline-flex; align-items: center; gap: .5rem; }
+.demo-category-dot { width: .65rem; height: .65rem; border-radius: 9999px; background: #e2e8f0; }

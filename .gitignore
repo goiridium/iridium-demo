@@ -6,3 +6,4 @@ iridium-demo.sha256
 dist/
 .cache/
 node_modules/
+storage/

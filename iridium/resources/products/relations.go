@@ -1,0 +1,188 @@
+package products
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/table"
+	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
+	"gorm.io/gorm"
+)
+
+// Suppliers and products are a many-to-many relationship through the
+// supplier_products join table. The supplier page manages it with a table of
+// linked products: link more from a modal, unlink from a row. The product page
+// shows the other side.
+
+// LinkProducts is the modal form's model: the products to attach.
+type LinkProducts struct {
+	ProductIDs []uint
+}
+
+func init() {
+	batch.RegisterUserType[LinkProducts]()
+}
+
+// SuppliedProductsTable lists the products linked to the supplier in the route.
+func SuppliedProductsTable() *ProductTable {
+	return Table().
+		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Product], error) {
+			supplierID := ctx.Param("supplier")
+			return gormdriver.NewGormDriver[database.Product](database.DB).
+				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+					return q.Where("products.id IN (SELECT product_id FROM supplier_products WHERE supplier_id = ?)", supplierID)
+				}), nil
+		}).
+		PerPage([]uint{5, 10, 25}).
+		EmptyMessage("No products linked yet. Use Link products, or receive a delivery from this supplier.").
+		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
+			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
+		}).
+		Columns(
+			TextColumn("SKU").Searchable().Sortable(),
+			TextColumn("Name").Searchable().Sortable(),
+			stockBadge(),
+			TextColumn("Cost").Label("Unit cost").Sortable().
+				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Product]) string {
+					return fmt.Sprintf("$%.2f", ctx.Model.Cost)
+				}),
+		).
+		HeaderActions(
+			HeaderAction("link-products").Label("Link products").Icon(icons.Link).
+				ModalTitle("Link products").
+				ModalDescription("Choose the products this supplier can provide.").
+				ModalSubmitLabel("Link").
+				ModalForm(linkProductsForm()),
+		).
+		RowActions(
+			RowAction("unlink").Label("").Tooltip("Unlink").Ghost().Attributes(templ.Attributes{"aria-label": "Unlink product"}).Icon(icons.Unlink).
+				RequiresConfirmation().ConfirmationTitle("Unlink this product?").
+				ConfirmationMessage("The product stays in the catalogue. Only the link to this supplier is removed.").
+				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+					supplier, err := routeSupplier(ctx.Param("supplier"))
+					if err != nil {
+						return err
+					}
+					if err := database.DB.Model(&supplier).Association("Products").Delete(ctx.Model); err != nil {
+						return err
+					}
+					ctx.RefreshTable()
+					notification.New(fmt.Sprintf("Unlinked %s from %s", ctx.Model.Name, supplier.Name)).Success().Send(ctx)
+					database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Unlinked %s from %s", ctx.Model.Name, supplier.Name), fmt.Sprintf("/admin/suppliers/%d/view", supplier.ID))
+					return nil
+				}),
+		)
+}
+
+func linkProductsForm() *form.FormDefinitionResolvable[LinkProducts] {
+	return form.NewForm[LinkProducts](nil).Schema(
+		components.NewSelectResolvable[LinkProducts, string]("ProductIDs").
+			Label("Products").Multiple().Searchable().Required().
+			// Only products not yet linked are offered, so the options change with the relationship.
+			OptionsFn(func(ctx *ctxForm.Field[LinkProducts]) []collections.Pair[string, string] {
+				id, _ := strconv.ParseUint(ctx.Param("supplier"), 10, 32)
+				linked := database.SuppliedProductIDs(ctx.Request.Context(), uint(id))
+				var products []database.Product
+				database.DB.WithContext(ctx.Request.Context()).Order("name").Find(&products)
+				pairs := make([]collections.Pair[string, string], 0, len(products))
+				for _, p := range products {
+					if !linked[p.ID] {
+						pairs = append(pairs, collections.Pair[string, string]{Key: fmt.Sprint(p.ID), Value: p.SKU + " · " + p.Name})
+					}
+				}
+				return pairs
+			}),
+	).Action(func(ctx *ctxForm.FormSubmit[LinkProducts]) error {
+		model, err := ctx.FormModel()
+		if err != nil {
+			return err
+		}
+		supplier, err := routeSupplier(ctx.Param("supplier"))
+		if err != nil {
+			return err
+		}
+		var products []database.Product
+		if err := database.DB.WithContext(ctx.Request.Context()).Find(&products, model.ProductIDs).Error; err != nil {
+			return err
+		}
+		if err := database.DB.Model(&supplier).Association("Products").Append(&products); err != nil {
+			return err
+		}
+		ctx.AppendHXTrigger("refresh-table", nil)
+		notification.New(fmt.Sprintf("Linked %d products to %s", len(products), supplier.Name)).Success().Send(ctx)
+		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Linked %d products to %s", len(products), supplier.Name), fmt.Sprintf("/admin/suppliers/%d/view", supplier.ID))
+		return nil
+	})
+}
+
+func routeSupplier(raw string) (database.Supplier, error) {
+	var supplier database.Supplier
+	id, err := strconv.ParseUint(raw, 10, 32)
+	if err != nil {
+		return supplier, fmt.Errorf("invalid supplier")
+	}
+	return supplier, database.DB.First(&supplier, id).Error
+}
+
+// ProductSuppliersTable is the other side of the relationship: the suppliers
+// of the product in the route. It is a Supplier table built from Iridium's
+// generic builders, since this package's aliases are bound to Product.
+func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
+	return table.NewTable[database.Supplier](nil).
+		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Supplier], error) {
+			productID := ctx.Param("product")
+			return gormdriver.NewGormDriver[database.Supplier](database.DB).
+				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+					return q.Where("suppliers.id IN (SELECT supplier_id FROM supplier_products WHERE product_id = ?)", productID)
+				}), nil
+		}).
+		PerPage([]uint{5, 10}).
+		EmptyMessage("No supplier provides this product yet.").
+		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Supplier]) string {
+			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
+		}).
+		Columns(
+			tableComponents.NewTextColumnResolvable[database.Supplier]("Name").Label("Supplier"),
+			tableComponents.NewTextColumnResolvable[database.Supplier]("Country"),
+			tableComponents.NewBadgeColumnResolvable[database.Supplier]("LeadTimeDays").Label("Lead time").
+				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Supplier]) string {
+					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays)
+				}).
+				VariantFn(func(ctx *ctxDriver.TableCell[database.Supplier]) badgeConfig.BadgeVariant {
+					if ctx.Model.Preferred {
+						return badgeConfig.BadgePrimary
+					}
+					return badgeConfig.BadgeSecondary
+				}),
+		)
+}
+
+func stockBadge() *tableComponents.BadgeColumnResolvable[database.Product] {
+	return BadgeColumn("Stock").Label("Stock").Sortable().
+		VariantFn(func(ctx *ctxDriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
+			if ctx.Model.Stock < database.LowStockThreshold {
+				return badgeConfig.BadgeDestructive
+			}
+			return badgeConfig.BadgeDefault
+		}).
+		StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
+			if ctx.Model.Stock < database.LowStockThreshold {
+				return fmt.Sprintf("Low · %d", ctx.Model.Stock)
+			}
+			return fmt.Sprint(ctx.Model.Stock)
+		})
+}

@@ -11,7 +11,7 @@ import (
 
 func NewProductStats() *stats.StatsWidgetResolvable {
 	return stats.NewStatsWidgetResolvable("product-stats").Stats(
-		stats.NewStatResolvable("").Title("Products").Icon(icons.Box).
+		stats.NewStatResolvable("").Title("Products").Icon(icons.Package).
 			DescriptionFn(func(ctx *ctxWidget.Widget) string {
 				var count int64
 				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Product{}).Count(&count).Error; err != nil {
@@ -19,7 +19,7 @@ func NewProductStats() *stats.StatsWidgetResolvable {
 				}
 				return fmt.Sprint(count)
 			}),
-		stats.NewStatResolvable("").Title("Low Stock").Icon(icons.ShoppingBag).
+		stats.NewStatResolvable("").Title("Low stock").Icon(icons.CircleAlert).
 			DescriptionFn(func(ctx *ctxWidget.Widget) string {
 				var count int64
 				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Product{}).Where("stock < ?", 25).Count(&count).Error; err != nil {
@@ -27,13 +27,13 @@ func NewProductStats() *stats.StatsWidgetResolvable {
 				}
 				return fmt.Sprint(count)
 			}),
-		stats.NewStatResolvable("").Title("Inventory Value").Icon(icons.DollarSign).
+		stats.NewStatResolvable("").Title("Featured").Icon(icons.Star).
 			DescriptionFn(func(ctx *ctxWidget.Widget) string {
-				var value float64
-				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Product{}).Select("COALESCE(SUM(price * stock), 0)").Scan(&value).Error; err != nil {
+				var count int64
+				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Product{}).Where("featured = ?", true).Count(&count).Error; err != nil {
 					return "Unavailable"
 				}
-				return fmt.Sprintf("$%.2f CAD", value)
+				return fmt.Sprint(count)
 			}),
 	)
 }

@@ -21,26 +21,37 @@ func viewPage() panelPage.IPanelPage {
 		HeaderComponents(preview.Button("users-view")).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {
-			return "View User"
+			return ctx.Model.Name
 		}).
 		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {
 			return "You're viewing " + ctx.Model.Name + "'s profile."
 		}).
 		HeaderActions(
 			RecordAction("edit", driver).
+				Can(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool { return database.IsAdminContext(ctx) }).
 				Label("Edit").
 				Icon(icons.Pencil).
+				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
+					return !database.IsAdminContext(ctx)
+				}).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.User]) error {
-					ctx.HXRedirect(fmt.Sprintf("/users/%d/edit", ctx.Model.ID))
+					ctx.HXRedirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-account", driver).
+				Can(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
+					iu, ok := ctx.User()
+					return ok && database.IsAdmin(iu) && iu.GetID() != ctx.Model.ID
+				}).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				LabelFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {
-					return "Delete User"
+					return "Delete Account"
 				}).
-				RequiresConfirmation().ConfirmationTitle("Delete User").
+				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
+					return !database.IsAdminContext(ctx)
+				}).
+				RequiresConfirmation().ConfirmationTitle("Delete Account").
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.User]) error {
 					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
@@ -48,7 +59,7 @@ func viewPage() panelPage.IPanelPage {
 					notification.New("Deleted " + ctx.Model.Name + "'s account.").
 						Type(notification.Success).
 						Send(ctx)
-					ctx.HXRedirect("/users")
+					ctx.HXRedirect("/team")
 					return nil
 				}),
 		).

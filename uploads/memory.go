@@ -237,3 +237,26 @@ func (m *MemoryStore) CountStorageFiles(directory string) (int, error) {
 func (m *MemoryStore) CountTmpFiles(directory string) (int, error) {
 	return len(m.list(directory, "", false)), nil
 }
+
+// ReadDraft returns a temporary upload owned by one form draft, so a form can
+// read a file before it is saved.
+func (m *MemoryStore) ReadDraft(id, directory, owner string) ([]byte, string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	f := m.files[id]
+	if f == nil || f.saved || f.directory != directory || f.owner != owner || !validOwner(owner) {
+		return nil, "", fs.ErrNotExist
+	}
+	return bytes.Clone(f.data), f.Name, nil
+}
+
+// ReadSaved returns a saved upload's bytes.
+func (m *MemoryStore) ReadSaved(id, directory string) ([]byte, string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	f := m.files[id]
+	if f == nil || !f.saved || f.directory != directory {
+		return nil, "", fs.ErrNotExist
+	}
+	return bytes.Clone(f.data), f.Name, nil
+}

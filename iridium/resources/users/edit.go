@@ -27,7 +27,7 @@ func NewEditPage() panelPage.IPanelPage {
 			return "Edit " + ctx.Model.Name
 		}).
 		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
-			return true
+			return database.IsAdminContext(ctx)
 		}).
 		ContentSize(enum.PageSize12Xl)
 }

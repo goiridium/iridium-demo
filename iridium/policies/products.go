@@ -6,38 +6,33 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
+// ProductPolicy: any signed-in team member can view and edit the catalogue,
+// but only admins delete products.
 type ProductPolicy struct{}
 
-func (p *ProductPolicy) View(ctx context.CustomContext, appointment *database.Product) bool {
+func (p *ProductPolicy) View(ctx context.CustomContext, model *database.Product) bool {
 	_, ok := ctx.User()
-	if !ok {
-		return false
-	}
-	return true
+	return ok
 }
 
 func (p *ProductPolicy) ViewAll(ctx context.CustomContext) bool {
 	_, ok := ctx.User()
-	if !ok {
-		return false
-	}
-	return true
+	return ok
 }
 
-func (p *ProductPolicy) Edit(ctx context.CustomContext, appointment *database.Product) bool {
+func (p *ProductPolicy) Edit(ctx context.CustomContext, model *database.Product) bool {
 	_, ok := ctx.User()
-	if !ok {
-		return false
-	}
-	return true
+	return ok
 }
 
-func (p *ProductPolicy) Delete(ctx context.CustomContext, appointment *database.Product) bool {
+func (p *ProductPolicy) Create(ctx context.CustomContext) bool {
 	_, ok := ctx.User()
-	if !ok {
-		return false
-	}
-	return true
+	return ok
+}
+
+func (p *ProductPolicy) Delete(ctx context.CustomContext, model *database.Product) bool {
+	iu, ok := ctx.User()
+	return ok && database.IsAdmin(iu)
 }
 
 func init() {

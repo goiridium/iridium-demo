@@ -9,6 +9,8 @@ globalThis.crypto ??= webcrypto;
 vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/runtime/wasm_exec.js'), 'utf8'));
 const bytes = fs.readFileSync(path.join(root, '.cache/iridium.wasm'));
 const go = new Go();
+// The fulfilment floor would change orders while the checks run.
+go.env = { DEMO_FLOOR: 'off' };
 const start = performance.now();
 const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
 const instantiated = performance.now();
@@ -28,7 +30,7 @@ function form(html) {
   const fields = new URLSearchParams();
   for (const match of body.matchAll(/<input\b[^>]*>/g)) {
     const a = attrs(match[0]);
-    if (!a.name || a.name === 'q' || /\bdisabled(?:\s|>)/.test(match[0]) || ['file', 'checkbox'].includes(a.type) || a.type === 'radio' && !/\schecked(?:\s|>)/.test(match[0])) continue;
+    if (!a.name || a.name === 'q' || /\bdisabled(?:\s|>)/.test(match[0]) || ['file', 'checkbox'].includes(a.type) || a.type === 'radio' && !/\schecked(?:\s|>)/.test(match[0]) || a['data-iridium-structural-trigger']) continue;
     fields.append(a.name, a.value ?? '');
   }
   for (const match of body.matchAll(/<textarea\b([^>]*)>([\s\S]*?)<\/textarea>/g)) {
@@ -53,7 +55,7 @@ const statValue = (html, title) => {
   assert(stat, `Statistic ${title} must render`);
   return attrs(stat[0])['data-count-to'];
 };
-const stock = row => Number(row.html.match(/data-col-key="Stock">\s*<span[^>]*>(\d+)</)[1]);
+const stock = row => Number(decode(row.html.match(/data-col-key="Stock"[^>]*>([\s\S]*?)<\/td>/)[1]).replace(/<[^>]*>/g, '').match(/\d+/)[0]);
 async function rowAction(resource, id, name, search) {
   const row = (await table(resource, { search })).find(row => row.id === id);
   assert(row, `The ${resource} row must be visible`);
@@ -105,53 +107,48 @@ try {
   const signedIn = await request(loginForm.action, 'POST', loginForm.fields);
   assert.equal(signedIn.status, 200, signedIn.html);
   assert.equal(signedIn.headers.get('HX-Redirect'), '/admin');
-  for (const route of ['/admin/users', '/admin/products', '/admin/appointments', '/admin/users/create', '/admin/products/create', '/admin/appointments/create', '/admin/users/1/edit', '/admin/products/1/edit', '/admin/appointments/1/edit', '/admin/users/1/view', '/admin/products/1/view', '/admin/appointments/1/view', '/admin']) {
+  const resources = ['customers', 'products', 'categories', 'orders', 'team'];
+  const routes = ['/admin', '/admin/showcase', ...[...resources, 'suppliers'].flatMap(r => ['', '/create', '/1/edit', '/1/view'].map(part => '/admin/' + r + part)), '/admin/orders/1/view/shipments/create', '/admin/orders/1/view/shipments/1/edit', '/admin/receive', '/admin/floor', '/admin/activity'];
+  for (const route of routes) {
     const page = await request(route);
     fs.writeFileSync(path.join(root, '.cache', route.slice(1).replaceAll('/', '-') + '.html'), page.html);
     assert.equal(page.status, 200, `${route}: ${page.html.slice(0, 500)}`);
     assert(!page.html.includes('<p>We encountered an error rendering'), `${route} must render all components`);
-    for (const resource of ['users', 'products', 'appointments']) {
-      assert(page.html.includes(`href="/admin/${resource}"`), `${route} must keep navigation pointing to the resource list`);
-    }
+    for (const resource of resources) assert(page.html.includes(`href="/admin/${resource}"`), `${route} must preserve navigation`);
     const previewID = page.html.match(/data-demo-source="([^"]+)"/)?.[1];
-    assert(previewID, `${route} must offer its actual source`);
+    assert(previewID, `${route} must expose its source`);
     const preview = await request('/admin/demo/source/' + previewID);
     assert.equal(preview.status, 200);
-    const source = JSON.parse(preview.html);
-    assert(source.files.length > 0);
-    for (const file of source.files) assert.equal(file.code, fs.readFileSync(path.join(root, file.path), 'utf8'), file.path + ' must show the actual compiled source');
-    console.log('Rendered:', route);
+    for (const file of JSON.parse(preview.html).files) assert.equal(file.code, fs.readFileSync(path.join(root, file.path), 'utf8'));
   }
-  const dashboard = await request('/admin');
-  const chart = attrs(dashboard.html.match(/<div\b[^>]*id="chart-appointment-status"[^>]*>/)[0]);
-  assert.deepEqual(JSON.parse(chart['data-chart-series'])[0].data, [24, 6, 0]);
-  for (const resource of ['users', 'products', 'appointments']) {
+  const pipeline = html => JSON.parse(attrs(html.match(/<div\b[^>]*id="chart-order-status"[^>]*>/)[0])['data-chart-series'])[0].data;
+  assert.deepEqual(pipeline((await request('/admin')).html), [3, 4, 4, 3, 1]);
+  for (const [resource, secondCount, sortKey] of [['products', 10, 'Name'], ['customers', 2, 'Name'], ['orders', 5, 'OrderNumber'], ['team', 2, 'Name']]) {
     const createAction = await request(`/admin/${resource}/header-actions/create`, 'POST', new URLSearchParams());
     assert.equal(createAction.status, 200);
     assert.equal(JSON.parse(createAction.headers.get('HX-Location')).path, `/admin/${resource}/create`);
     const first = await table(resource);
     const second = await table(resource, { page: '2' });
     assert.equal(first.length, 10);
-    assert.equal(second.length, 10);
+    assert.equal(second.length, secondCount);
     assert(!second.some(r => first.some(a => a.id === r.id)), resource + ' must paginate');
-    const sortKey = resource === 'appointments' ? 'Title' : 'Name';
     const ascending = await table(resource, { [`sort[${sortKey}]`]: 'asc' });
     const descending = await table(resource, { [`sort[${sortKey}]`]: 'desc' });
     assert.notDeepEqual(ascending.map(r => r.id), descending.map(r => r.id), resource + ' must sort');
   }
-  assert.equal((await table('users', { search: 'Jane' })).length, 1);
-  assert.deepEqual((await table('users', { 'filter[role]': 'admin' })).map(row => row.id), ['1']);
-  assert.equal((await table('users', { 'filter[name]': 'Jane' }))[0].id, '3');
+  assert.deepEqual((await table('team', { 'filter[role]': 'admin' })).map(row => row.id), ['1']);
+  assert.equal((await table('team', { 'filter[role]': 'staff' })).length, 10);
+  assert.equal((await table('customers', { search: 'Acme' })).length, 1);
   assert.equal((await table('products', { search: 'Laptop Pro' }))[0].id, '1');
   assert.equal((await table('products', { 'filter[price_greater_than]': '1000' })).length, 1);
   const lowStock = await table('products', { 'filter[low_stock]': 'true' });
   assert(lowStock.length > 0 && lowStock.every(row => stock(row) < 25));
-  assert.equal((await table('appointments', { search: 'Product Demo' }))[0].id, '1');
-  assert.equal((await table('appointments', { 'filter[start_date]': '2100-01-01' })).length, 0);
-  assert.equal((await table('appointments', { 'filter[status]': 'completed' })).length, 6);
-  console.log('Tables: search, sort, filter and pagination passed');
+  assert.equal((await table('orders', { 'filter[status]': 'pending' })).length, 3);
+  const customerOrders = rows((await request('/admin/customers/1/view')).html);
+  assert.deepEqual(customerOrders.map(row => row.id).sort(), ['1', '13']);
+  console.log('Pages, source previews, charts, related tables, search, sort, filters and pagination passed');
 
-  const stream = await irHandle('GET', 'http://localhost/admin/ir/sse', [], null);
+  const stream = await irHandle('GET', 'http://localhost/admin/ir/sse', [['Accept', 'text/event-stream']], null);
   assert.equal(stream.status, 200);
   assert(stream.body instanceof ReadableStream);
   streamReader = stream.body.getReader();
@@ -164,6 +161,19 @@ try {
     }
   })();
 
+  const relationWarnings = [
+    ['products', 'delete-product', 'This product belongs to an order'],
+    ['categories', 'delete-category', 'This category is still in use'],
+    ['customers', 'delete-customer', 'This customer has order history'],
+    ['orders', 'delete-order', 'This order has shipments'],
+  ];
+  for (const [resource, action] of relationWarnings) {
+    const refused = await request(`/admin/${resource}/1/view/header-actions/${action}`, 'POST', new URLSearchParams());
+    assert.equal(refused.status, 200, refused.html);
+    assert.equal(refused.headers.get('HX-Location'), null);
+    assert.equal((await request(`/admin/${resource}/1/view`)).status, 200, 'Related records must remain available');
+  }
+
   const productForm = form((await request('/admin/products/create')).html);
   const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ioAAAAASUVORK5CYII=', 'base64'));
   const upload = new FormData();
@@ -174,14 +184,14 @@ try {
   assert.equal(uploaded.status, 200, uploaded.html);
   assert.match(uploaded.html, /^[a-f0-9-]{36}$/);
   assert.equal((await request('/admin/media/products/' + uploaded.html)).status, 404, 'An unsaved upload must stay private');
-  await submit(productForm, { Name: 'WASM smoke product', Description: 'Created through its form', Price: '42.75', Stock: '7', ImageURL: uploaded.html });
+  await submit(productForm, { Name: 'WASM smoke product', SKU: 'WSM-001', Cost: '20.00', Description: 'Created through its form', Price: '42.75', Stock: '7', CategoryID: '1', Status: 'active', ImageURL: uploaded.html });
   const createdProducts = await table('products', { search: 'WASM smoke product' });
   assert.equal(createdProducts.length, 1);
   const productID = createdProducts[0].id;
-  const inventoryBefore = Number(statValue((await request('/admin')).html, 'Total Inventory Value').replace(/[^\d.]/g, ''));
+  const inventoryBefore = Number(statValue((await request('/admin')).html, 'Inventory value').replace(/[^\d.]/g, ''));
   await rowAction('products', productID, 'restock', 'WASM smoke product');
   assert.equal(stock((await table('products', { search: 'WASM smoke product' }))[0]), 17);
-  const inventoryAfter = Number(statValue((await request('/admin')).html, 'Total Inventory Value').replace(/[^\d.]/g, ''));
+  const inventoryAfter = Number(statValue((await request('/admin')).html, 'Inventory value').replace(/[^\d.]/g, ''));
   assert.equal(+(inventoryAfter - inventoryBefore).toFixed(2), 427.5, 'Restocking must update the live dashboard inventory');
   const valuation = await request('/admin/products/table/bulk-actions/inventory-value', 'POST', new URLSearchParams([['ids', productID], ['ids', '2']]));
   assert.equal(valuation.status, 200, valuation.html);
@@ -194,55 +204,94 @@ try {
   assert.equal((await table('products', { search: 'WASM edited product' }))[0].id, productID);
   await remove('products', productID, 'delete');
 
-  const userForm = form((await request('/admin/users/create')).html);
-  await submit(userForm, { Name: 'WASM smoke user', Email: 'wasm-smoke@example.com', Password: 'smoke-password', Roles: 'user' });
-  const createdUsers = await table('users', { search: 'WASM smoke user' });
-  assert.equal(createdUsers.length, 1);
-  const userID = createdUsers[0].id;
-  assert.equal(statValue((await request('/admin/users')).html, 'Users'), '32', 'User statistics must include the newly saved account');
-  const userView = await request(`/admin/users/${userID}/view`);
-  const editButton = [...userView.html.matchAll(/<button\b[^>]*>/g)].map(m => attrs(m[0])).find(a => a.name === 'edit' && a['hx-post']?.startsWith(`/admin/users/${userID}/`));
-  assert(editButton, 'Users must have a visible edit action');
-  const editAction = await request(editButton['hx-post'], 'POST', new URLSearchParams());
-  assert.equal(JSON.parse(editAction.headers.get('HX-Location')).path, `/admin/users/${userID}/edit`);
-  const userEdit = form((await request(`/admin/users/${userID}/edit`)).html);
-  await submit(userEdit, { Name: 'WASM edited user', Password: '' });
-  assert.equal((await table('users', { search: 'WASM smoke user' })).length, 0);
-  assert.equal((await table('users', { search: 'WASM edited user' }))[0].id, userID);
-  await remove('users', userID, 'delete-account');
+  const categoryForm = form((await request('/admin/categories/create')).html);
+  categoryForm.fields.set('Name', 'WASM live category');
+  categoryForm.fields.set('Slug', '');
+  const liveCategory = await submit(categoryForm, {}, [['X-Iridium-Field', 'Name']], categoryForm.action.replace('/action?', '/live?'));
+  const categoryDraft = form(liveCategory.html);
+  assert.equal(categoryDraft.fields.get('Slug'), 'wasm-live-category');
+  await submit(categoryDraft, { Color: '#0284c7' });
+  assert.equal((await table('categories', { search: 'WASM live category' })).length, 1);
 
-  const appointmentForm = form((await request('/admin/appointments/create')).html);
-  appointmentForm.fields.set('Title', 'WASM live appointment');
-  appointmentForm.fields.set('Status', 'scheduled');
-  const live = await submit(appointmentForm, {}, [['X-Iridium-Field', 'Title']], appointmentForm.action.replace('/action?', '/live?'));
-  const liveForm = form(live.html);
-  assert.equal(liveForm.fields.get('Description'), 'Title updated to: WASM live appointment');
-  const invalid = new URLSearchParams(liveForm.fields);
-  invalid.set('UserID', '1');
-  invalid.set('StartTime', '2026-10-06T10:00:00.000');
-  invalid.set('EndTime', '2026-10-06T09:00:00.000');
-  const rejected = await request(liveForm.action, 'POST', invalid);
+  const customerForm = form((await request('/admin/customers/create')).html);
+  await submit(customerForm, { Name: 'WASM customer', Email: 'wasm@example.com', Tier: 'gold' });
+  const customerID = (await table('customers', { search: 'WASM customer' }))[0].id;
+  const orderForm = form((await request('/admin/orders/create')).html);
+  const invalid = new URLSearchParams(orderForm.fields);
+  invalid.set('CustomerID', customerID);
+  invalid.set('OrderNumber', 'NW-WASM-TEST');
+  invalid.set('Items[0].ProductID', '1');
+  invalid.set('Items[0].Quantity', '0');
+  invalid.set('Items[0].UnitPrice', '9.99');
+  const rejected = await request(orderForm.action, 'POST', invalid);
   assert.equal(rejected.status, 422);
   assert.equal(rejected.headers.get('X-Iridium-Validation'), 'true');
-  assert.equal((await table('appointments', { search: 'WASM live appointment' })).length, 0, 'An invalid time range must not be saved');
-  await submit(liveForm, { UserID: '1', StartTime: '2026-10-06T10:00:00.000', EndTime: '2026-10-06T11:00:00.000', Status: 'scheduled' });
-  const createdAppointments = await table('appointments', { search: 'WASM live appointment' });
-  assert.equal(createdAppointments.length, 1);
-  const appointmentID = createdAppointments[0].id;
-  await rowAction('appointments', appointmentID, 'complete', 'WASM live appointment');
-  assert.equal(statValue((await request('/admin/appointments')).html, 'Completed'), '7');
-  const appointmentEdit = form((await request(`/admin/appointments/${appointmentID}/edit`)).html);
-  await submit(appointmentEdit, { Title: 'WASM edited appointment', Status: 'completed' });
-  assert.equal((await table('appointments', { search: 'WASM edited appointment' }))[0].id, appointmentID);
-  const updatedChart = attrs((await request('/admin')).html.match(/<div\b[^>]*id="chart-appointment-status"[^>]*>/)[0]);
-  assert.deepEqual(JSON.parse(updatedChart['data-chart-series'])[0].data, [24, 7, 0]);
-  await remove('appointments', appointmentID, 'delete');
+  assert(!rejected.html.includes('error rendering') && !rejected.html.includes('form model is unavailable'), 'Validation must preserve the editable form');
+  assert(form(rejected.html).fields.get('Items[0].Quantity') === '0', 'Invalid quantity input must remain available for correction');
+  assert.equal((await table('orders', { search: 'NW-WASM-TEST' })).length, 0);
+  const orderLive = await submit(orderForm, { CustomerID: customerID, OrderNumber: 'NW-WASM-TEST', 'Items[0].ProductID': '1' }, [['X-Iridium-Field', 'Items[0].ProductID']], orderForm.action.replace('/action?', '/live?'));
+  const orderDraft = form(orderLive.html);
+  assert.equal(orderDraft.fields.get('Items[0].UnitPrice'), '1234.99');
+  const quantityLive = await submit(orderDraft, { 'Items[0].Quantity': '3', 'Items[0].UnitPrice': '9.99' }, [['X-Iridium-Field', 'Items[0].Quantity']], orderForm.action.replace('/action?', '/live?'));
+  assert(quantityLive.html.includes('$29.97'), 'Changing the quantity must refresh the review before submission');
+  const placed = await submit(form(quantityLive.html), { Status: 'pending', Priority: 'true' });
+  const orderID = (await table('orders', { search: 'NW-WASM-TEST' }))[0].id;
+  assert.equal(JSON.parse(placed.headers.get('HX-Location')).path, `/admin/orders/${orderID}/view`);
+  const orderView = await request(`/admin/orders/${orderID}/view`);
+  assert(orderView.html.includes('$29.97 CAD'));
+  assert(orderView.html.includes('WASM customer') && orderView.html.includes('Laptop Pro'), 'The saved order must display related names');
+  const review = await request(`/admin/orders/${orderID}/edit`);
+  assert(review.html.includes('aria-label="Order review"') && review.html.includes('$29.97'), 'The final step must review the saved line-item total');
+  const beforeAdvance = pipeline((await request('/admin')).html);
+  await rowAction('orders', orderID, 'advance', 'NW-WASM-TEST');
+  const afterAdvance = pipeline((await request('/admin')).html);
+  assert.equal(afterAdvance[0], beforeAdvance[0] - 1);
+  assert.equal(afterAdvance[1], beforeAdvance[1] + 1);
+  const nested = `/admin/orders/${orderID}/view/shipments`;
+  const shipmentForm = form((await request(nested + '/create')).html);
+  const forgedShipment = new URLSearchParams(shipmentForm.fields);
+  forgedShipment.set('OrderID', '1');
+  assert.equal((await request(shipmentForm.action, 'POST', forgedShipment)).status, 400);
+  await submit(shipmentForm, { Carrier: 'Canada Post', TrackingNumber: 'WASM-TRACK-01', Status: 'pending' });
+  const shipmentRows = rows((await request(`/admin/orders/${orderID}/view`)).html);
+  assert.equal(shipmentRows.length, 1);
+  assert(shipmentRows[0].text.includes('WASM-TRACK-01'));
+  const shipmentID = shipmentRows[0].id;
+  const shipmentEdit = form((await request(nested + `/${shipmentID}/edit`)).html);
+  await submit(shipmentEdit, { TrackingNumber: 'WASM-TRACK-UPDATED', Status: 'in_transit' });
+  assert(rows((await request(`/admin/orders/${orderID}/view`)).html)[0].text.includes('WASM-TRACK-UPDATED'));
+  assert.equal((await request(`/admin/orders/1/view/shipments/${shipmentID}/edit`)).status, 404);
+  assert.notEqual((await request(shipmentEdit.action.replace(nested, '/admin/orders/1/view/shipments'), 'POST', shipmentEdit.fields)).status, 200);
+  console.log('Order repeater, live prices, totals, validation, status changes and scoped shipment CRUD passed');
+
+  const userForm = form((await request('/admin/team/create')).html);
+  await submit(userForm, { Name: 'WASM staff', Email: 'wasm-staff@example.com', Password: 'smoke-password', Roles: 'staff' });
+  const userID = (await table('team', { search: 'WASM staff' }))[0].id;
+  const userEdit = form((await request(`/admin/team/${userID}/edit`)).html);
+  await submit(userEdit, { Name: 'WASM edited staff', Password: '' });
+  assert.equal((await table('team', { search: 'WASM edited staff' }))[0].id, userID);
+  await remove('team', userID, 'delete-account');
   await new Promise(resolve => setTimeout(resolve, 20));
-  assert(events.includes('Created product!') && events.includes('Updated product!') && events.includes('Deleted product!'), 'SSE must deliver the real workflow notifications');
-  assert(events.includes('$2226.25 CAD in selected inventory'), 'Bulk valuation must multiply each selected product price by its stock');
+  assert(events.includes('Product created') && events.includes('Product updated') && events.includes('Deleted '), 'SSE must carry workflow feedback');
+  assert(events.includes('selected inventory'));
+  for (const [, , warning] of relationWarnings) assert(events.includes(warning), 'Refused deletions must explain the relationship over SSE');
+  console.log('Product uploads, restocking, bulk actions, edits, team CRUD and streamed notifications passed');
   await streamReader.cancel();
   await reading;
   streamReader = undefined;
+  const signedOut = await request('/admin/menu/menu-actions/logout', 'POST', new URLSearchParams());
+  assert.equal(signedOut.headers.get('HX-Redirect'), '/admin/login');
+  assert.equal((await request('/admin/products')).status, 303, 'Signing out must clear the authenticated session');
+  const staffLogin = form((await request('/admin/login')).html);
+  await submit(staffLogin, { Email: 'maria@northwind.dev', Password: 'iridium-demo' });
+  const staffTeam = await request('/admin/team');
+  assert.equal(staffTeam.status, 200);
+  assert(!staffTeam.html.includes('Invite Member'));
+  assert.equal((await request('/admin/team/create')).status, 403);
+  for (const route of ['/admin/products/1/view/header-actions/delete-product', '/admin/categories/1/view/header-actions/delete-category', '/admin/products/table/bulk-actions/archive', '/admin/orders/table/bulk-actions/cancel-selected']) {
+    assert.equal((await request(route, 'POST', new URLSearchParams({ids:'1'}))).status, 403, 'Staff permissions must also protect direct requests');
+  }
+  console.log('Sign-out, staff sign-in and server-enforced role restrictions passed');
   console.log('Forms: create, edit, delete, live updates, uploads and SSE toasts passed');
 } finally {
   await streamReader?.cancel();

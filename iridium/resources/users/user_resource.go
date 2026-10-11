@@ -21,10 +21,10 @@ import (
 
 func NewUserResource() UserResource {
 	driver := gormdriver.Get[databaseModels.User]()
-	r := Resource("Users").
+	r := Resource("Team").
 		Driver(driver).
-		NavigationIcon(icons.User).
-		NavigationGroup("Demo").
+		NavigationIcon(icons.UsersRound).
+		NavigationGroup("Administration").
 		NavigationOrder(1)
 	r.Pages(
 		listPage(),
@@ -39,7 +39,7 @@ func UserResourceTable() *UserTable {
 	tableDriver := gormdriver.Get[databaseModels.User]().
 		WithFilter("role", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			switch filter.Get() {
-			case "admin", "user":
+			case "admin", "staff":
 				return query.Where("roles LIKE ?", `%"`+filter.Get()+`"%`)
 			default:
 				return query.Where("1 = 0")
@@ -69,20 +69,23 @@ func UserResourceTable() *UserTable {
 				}),
 		).
 		ClickURLFn(func(ctx *ctxDriver.TableRow[databaseModels.User]) string {
-			return fmt.Sprintf("/admin/users/%d/view", ctx.Model.ID)
+			return fmt.Sprintf("/admin/team/%d/view", ctx.Model.ID)
 		}).
 		Filters(
 			TabFilter("role").AboveTable().Tabs([]collections.Pair[string, string]{
 				{Key: "admin", Value: "Administrators"},
-				{Key: "user", Value: "Users"},
+				{Key: "staff", Value: "Staff"},
 			}),
 			TextFilter("name").Label("Name contains"),
 			TimeFilter("created_before").Label("Created before"),
 		).
 		RowActions(
 			RowAction("edit").Label("Edit").Icon(icons.Pencil).
+				Can(func(ctx *ctxTable.TableRowAction[databaseModels.User]) bool {
+					return databaseModels.IsAdminContext(ctx)
+				}).
 				Callback(func(ctx *ctxTable.TableRowAction[databaseModels.User]) error {
-					ctx.HXRedirect(fmt.Sprintf("/users/%d/edit", ctx.Model.ID))
+					ctx.HXRedirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 		)
@@ -120,7 +123,7 @@ func userResourceForm() *UserForm {
 						Multiple().
 						Searchable().
 						Options([]collections.Pair[string, string]{
-							{Key: "admin", Value: "Admin"}, {Key: "user", Value: "User"}}).
+							{Key: "admin", Value: "Administrator"}, {Key: "staff", Value: "Staff"}}).
 						ColumnSpanFixed(1),
 					FormInput("Password").Password().Label("Password").
 						Description("Leave blank when editing to keep the current password.").

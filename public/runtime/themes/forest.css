@@ -1,0 +1,39 @@
+/* Forest: green on warm, slightly tinted surfaces with softer corners. */
+:root {
+  --demo-accent: #15803d;
+  --demo-soft: #f0fdf4;
+  --radius: 0.8rem;
+  --background: oklch(0.99 0.004 140);
+  --card: oklch(1 0 0);
+  --muted: oklch(0.96 0.01 140);
+  --secondary: oklch(0.96 0.012 140);
+  --accent: oklch(0.95 0.02 140);
+  --border: oklch(0.89 0.015 140);
+  --input: oklch(0.87 0.015 140);
+  --primary: oklch(0.52 0.14 150);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.62 0.14 150);
+  --chart-1: oklch(0.6 0.15 150);
+  --chart-2: oklch(0.72 0.13 120);
+  --sidebar: oklch(0.97 0.012 140);
+  --sidebar-primary: oklch(0.52 0.14 150);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.62 0.14 150);
+}
+.dark {
+  --demo-accent: #86efac;
+  --demo-soft: #15241a;
+  --background: oklch(0.17 0.015 150);
+  --card: oklch(0.21 0.02 150);
+  --muted: oklch(0.26 0.02 150);
+  --secondary: oklch(0.26 0.02 150);
+  --accent: oklch(0.3 0.03 150);
+  --sidebar: oklch(0.2 0.02 150);
+  --primary: oklch(0.74 0.15 150);
+  --primary-foreground: oklch(0.2 0.04 150);
+  --ring: oklch(0.74 0.15 150);
+  --chart-1: oklch(0.74 0.15 150);
+  --sidebar-primary: oklch(0.74 0.15 150);
+  --sidebar-primary-foreground: oklch(0.2 0.04 150);
+  --sidebar-ring: oklch(0.74 0.15 150);
+}

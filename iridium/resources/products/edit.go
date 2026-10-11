@@ -16,7 +16,8 @@ func NewEditPage() panelPage.IPanelPage {
 		if _, err := ctx.Save(); err != nil {
 			return err
 		}
-		notification.New("Updated product!").
+		notification.New("Product updated").
+			Type(notification.Success).
 			Send(ctx)
 		return nil
 	})
@@ -29,5 +30,5 @@ func NewEditPage() panelPage.IPanelPage {
 		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.Product]) bool {
 			return true
 		}).
-		ContentSize(enum.PageSize12Xl)
+		ContentSize(enum.PageSize10Xl)
 }
