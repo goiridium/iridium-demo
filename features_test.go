@@ -387,3 +387,49 @@ func TestThemesGiveEveryTokenADarkValue(t *testing.T) {
 		}
 	}
 }
+
+// Customers and products are created and edited in modals over their tables;
+// saving refreshes the table and the dedicated pages stay reachable.
+func TestModalCreateAndEdit(t *testing.T) {
+	s := signIn(t, database.DemoEmail)
+	_, form := s.get("/admin/customers/header-actions/create/modal/form")
+	action, values := browserForm(t, form)
+	setField(t, values, "Name", "Modal Customer")
+	setField(t, values, "Email", "modal@example.com")
+	values.Set("Tier", "silver")
+	res, body := s.post(action, values)
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("HX-Trigger"), "refresh-table") {
+		t.Fatalf("creating in the modal did not refresh the table: %d %s", res.StatusCode, body)
+	}
+	var created database.Customer
+	if err := database.DB.Where("email = ?", "modal@example.com").First(&created).Error; err != nil || created.Tier != "silver" {
+		t.Fatalf("the modal did not create the customer: %+v %v", created, err)
+	}
+
+	_, form = s.get("/admin/customers/actions/table/actions/" + stringID(created.ID) + "/edit/modal/form")
+	action, values = browserForm(t, form)
+	if values.Get("Name") != "Modal Customer" {
+		t.Fatal("the edit modal did not load the row's record")
+	}
+	setField(t, values, "Name", "Modal Customer Renamed")
+	if res, body = s.post(action, values); res.StatusCode != 200 || !strings.Contains(res.Header.Get("HX-Trigger"), "refresh-table") {
+		t.Fatalf("editing in the modal failed: %d %s", res.StatusCode, body)
+	}
+	database.DB.First(&created, created.ID)
+	if created.Name != "Modal Customer Renamed" {
+		t.Fatalf("the edit modal did not save: %q", created.Name)
+	}
+
+	_, form = s.get("/admin/products/actions/table/actions/2/edit/modal/form")
+	if !strings.Contains(form, "MARGIN") || !strings.Contains(form, `name="SKU"`) {
+		t.Fatal("the product edit modal is not the full form")
+	}
+	for _, route := range []string{"/admin/customers/create", "/admin/products/create"} {
+		if res, _ := s.get(route); res.StatusCode != 200 {
+			t.Fatalf("the dedicated page %s is gone: %d", route, res.StatusCode)
+		}
+	}
+	if _, page := s.get("/admin/products"); strings.Contains(page, `href="/admin/products/create"`) {
+		t.Fatal("the create page still appears in the navigation")
+	}
+}

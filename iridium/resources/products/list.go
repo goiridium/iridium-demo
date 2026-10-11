@@ -17,9 +17,18 @@ func NewListPage() panelPage.IPanelPage {
 		Description("Catalogue, stock and pricing. Inline-edit a status, filter by category, restock and archive.").
 		HeaderWidgets(widgets.NewProductStats()).
 		HeaderActions(
+			// Create in a modal over the table; the icon beside it opens the full page.
 			Action("create").
-				Label("Create Product").
+				Label("New Product").
 				Icon(icons.Plus).
+				ModalTitle("New product").
+				ModalDescription("The margin panel and SKU check work here just as on the full page.").
+				ModalXL().
+				ModalForm(productModalForm("created")),
+			Action("create-page").
+				Label("").Tooltip("Open the full-page form").Outline().
+				Attributes(map[string]any{"aria-label": "Open the full-page form"}).
+				Icon(icons.Maximize2).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
 					ctx.HXRedirect("/products/create")
 					return nil

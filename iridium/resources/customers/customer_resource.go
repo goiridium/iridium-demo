@@ -10,7 +10,6 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
@@ -74,11 +73,11 @@ func GetCustomerTable() *CustomerTable {
 				}),
 		).
 		RowActions(
+			// Edit in a modal over the table; the customer's page links to the full edit page.
 			RowAction("edit").Label("Edit").Icon(icons.Pencil).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Customer]) error {
-					ctx.HXRedirect(fmt.Sprintf("/customers/%d/edit", ctx.Model.ID))
-					return nil
-				}),
+				ModalTitle("Edit customer").
+				ModalLG().
+				ModalForm(customerModalForm("updated")),
 		)
 }
 

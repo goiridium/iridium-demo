@@ -210,9 +210,10 @@ func TestLoginAndResourceWorkflow(t *testing.T) {
 	}
 
 	// Header actions navigate to the matching create pages.
-	for _, resource := range []string{"customers", "products", "categories", "orders"} {
-		res, _ = request("POST", "/admin/"+resource+"/header-actions/create", url.Values{}, true)
-		assertNavigation(t, res, "/admin/"+resource+"/create")
+	// Customers and products create in a modal; their icon action opens the full page.
+	for _, action := range []string{"customers/header-actions/create-page", "products/header-actions/create-page", "categories/header-actions/create", "orders/header-actions/create"} {
+		res, _ = request("POST", "/admin/"+action, url.Values{}, true)
+		assertNavigation(t, res, "/admin/"+strings.Split(action, "/")[0]+"/create")
 	}
 
 	// Categories: the live name field fills in an empty slug.

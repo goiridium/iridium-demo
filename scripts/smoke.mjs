@@ -124,7 +124,9 @@ try {
   const pipeline = html => JSON.parse(attrs(html.match(/<div\b[^>]*id="chart-order-status"[^>]*>/)[0])['data-chart-series'])[0].data;
   assert.deepEqual(pipeline((await request('/admin')).html), [3, 4, 4, 3, 1]);
   for (const [resource, secondCount, sortKey] of [['products', 10, 'Name'], ['customers', 2, 'Name'], ['orders', 5, 'OrderNumber'], ['team', 2, 'Name']]) {
-    const createAction = await request(`/admin/${resource}/header-actions/create`, 'POST', new URLSearchParams());
+    // Customers and products create in a modal; their icon action opens the full page.
+    const createRoute = ['customers', 'products'].includes(resource) ? 'create-page' : 'create';
+    const createAction = await request(`/admin/${resource}/header-actions/${createRoute}`, 'POST', new URLSearchParams());
     assert.equal(createAction.status, 200);
     assert.equal(JSON.parse(createAction.headers.get('HX-Location')).path, `/admin/${resource}/create`);
     const first = await table(resource);

@@ -189,11 +189,11 @@ func GetProductTable() *ProductTable {
 					notification.New(ctx.Model.Name + " is now " + state).Type(notification.Info).Send(ctx)
 					return nil
 				}),
+			// The full form in a modal over the table; quick edit above is the short version.
 			RowAction("edit").Label("").Tooltip("Edit").Ghost().Attributes(templ.Attributes{"aria-label": "Edit"}).Icon(icons.Pencil).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
-					ctx.HXRedirect(fmt.Sprintf("/products/%d/edit", ctx.Model.ID))
-					return nil
-				}),
+				ModalTitle("Edit product").
+				ModalXL().
+				ModalForm(productModalForm("updated")),
 		).
 		BulkActions(
 			BulkAction("inventory-value").Label("Selected inventory value").Icon(icons.DollarSign).

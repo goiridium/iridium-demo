@@ -25,6 +25,8 @@ func NewCreatePage() panelPage.IPanelPage {
 		return nil
 	})
 	return PanelFormPage("create", f).
+		// Reached from the list page's header action, so it stays out of the sidebar.
+		NavigationHidden().
 		HeaderComponents(preview.Button("products-create")).
 		Operation(enum.FormOperationCreate.String()).
 		Title("Create Product").

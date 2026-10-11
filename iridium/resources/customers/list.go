@@ -17,9 +17,18 @@ func NewListPage() panelPage.IPanelPage {
 		Description("Search the customer base, filter by tier and open a customer to see their orders.").
 		HeaderWidgets(widgets.NewCustomerStats()).
 		HeaderActions(
+			// Create in a modal over the table; the icon beside it opens the full page.
 			Action("create").
-				Label("Create Customer").
+				Label("New Customer").
 				Icon(icons.Plus).
+				ModalTitle("New customer").
+				ModalDescription("Saved customers appear in the table straight away.").
+				ModalLG().
+				ModalForm(customerModalForm("created")),
+			Action("create-page").
+				Label("").Tooltip("Open the full-page form").Outline().
+				Attributes(map[string]any{"aria-label": "Open the full-page form"}).
+				Icon(icons.Maximize2).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
 					ctx.HXRedirect("/customers/create")
 					return nil
