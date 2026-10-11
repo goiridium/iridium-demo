@@ -32,4 +32,6 @@
   --sidebar-primary: oklch(0.92 0.005 255);
   --sidebar-primary-foreground: oklch(0.18 0.01 255);
   --sidebar-ring: oklch(0.7 0.01 255);
+  --border: oklch(0.3 0.008 255);
+  --input: oklch(0.34 0.008 255);
 }

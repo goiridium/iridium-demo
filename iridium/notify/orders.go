@@ -18,7 +18,9 @@ import (
 var ViewOrder = notification.Register[uint](
 	notification.NewAction[uint]("view-order",
 		func(ctx *ctxNotification.Action[uint]) error {
-			ctx.HXRedirect(fmt.Sprintf("/admin/orders/%d/view", ctx.Payload))
+			// Notification actions run inside the panel, so HXRedirect would add
+			// the panel path a second time; this path is already absolute.
+			ctx.HXRedirectRaw(fmt.Sprintf("/admin/orders/%d/view", ctx.Payload))
 			ctx.CloseNotificationPanel()
 			return nil
 		}).

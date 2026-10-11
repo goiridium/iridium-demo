@@ -12,6 +12,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -22,6 +23,7 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving/preview"
+	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/network/sse"
 )
 
@@ -338,4 +340,50 @@ func TestSupplierValidationAndProductLinks(t *testing.T) {
 
 func htmlUnescape(s string) string {
 	return strings.NewReplacer("&amp;", "&", "&#34;", `"`, "&quot;", `"`).Replace(s)
+}
+
+// Notification buttons run inside the panel; View order must land on the
+// order itself, not under a doubled panel path.
+func TestNotificationButtonsOpenTheirOrder(t *testing.T) {
+	s := signIn(t, database.DemoEmail)
+	var admin database.User
+	database.DB.Where("email = ?", database.DemoEmail).First(&admin)
+	if err := notification.New("Check order").Actions(notification.Invoke(notify.ViewOrder, uint(3))).Persist(&admin); err != nil {
+		t.Fatal(err)
+	}
+	_, inbox := s.get("/admin/ir/notifications")
+	button := regexp.MustCompile(`hx-post="([^"]*view-order/invoke[^"]*)"`).FindStringSubmatch(inbox)
+	if len(button) != 2 {
+		t.Fatal("the inbox did not render the View order button")
+	}
+	res, _ := s.post(htmlUnescape(button[1]), url.Values{})
+	var location struct{ Path string }
+	if err := json.Unmarshal([]byte(res.Header.Get("HX-Location")), &location); err != nil || location.Path != "/admin/orders/3/view" {
+		t.Fatalf("View order navigated to %q (%v)", location.Path, err)
+	}
+}
+
+// A theme stylesheet loads after Iridium's, so a token it sets only in :root
+// would override Iridium's dark value: every such token needs a .dark value.
+func TestThemesGiveEveryTokenADarkValue(t *testing.T) {
+	property := regexp.MustCompile(`(--[\w-]+)\s*:`)
+	for _, theme := range []string{"ocean", "forest", "graphite", "rose"} {
+		css, err := os.ReadFile("public/runtime/themes/" + theme + ".css")
+		if err != nil {
+			t.Fatal(err)
+		}
+		root, dark, ok := strings.Cut(string(css), ".dark {")
+		if !ok {
+			t.Fatalf("%s has no dark block", theme)
+		}
+		inDark := map[string]bool{}
+		for _, m := range property.FindAllStringSubmatch(dark, -1) {
+			inDark[m[1]] = true
+		}
+		for _, m := range property.FindAllStringSubmatch(root, -1) {
+			if m[1] != "--radius" && !inDark[m[1]] {
+				t.Errorf("%s sets %s for light mode only", theme, m[1])
+			}
+		}
+	}
 }

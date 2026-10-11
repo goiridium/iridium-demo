@@ -35,4 +35,7 @@
   --sidebar-primary: oklch(0.75 0.15 355);
   --sidebar-primary-foreground: oklch(0.2 0.05 355);
   --sidebar-ring: oklch(0.75 0.15 355);
+  --border: oklch(0.34 0.035 350 / 70%);
+  --input: oklch(0.38 0.035 350 / 70%);
+  --chart-2: oklch(0.74 0.13 320);
 }
