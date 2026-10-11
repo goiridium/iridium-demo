@@ -4,10 +4,8 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/activity"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/fulfilment"
-	"github.com/iridiumgo/iridium-demo/iridium/pages/logs"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/warehouse"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/categories"
@@ -44,10 +42,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		users.NewUserResource(),
 		NewShowcase(),
 	}
-	// Log files exist only on the native server.
-	if applog.Dir() != "" {
-		items = append(items, logs.NewLogsPage())
-	}
+	items = append(items, nativeItems()...)
 	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").

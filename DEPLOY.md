@@ -31,7 +31,7 @@ npm run preview
 ```
 
 - `npm run build` runs the Go tests, compiles the WASM and writes the deployable site to `dist/`. That is about 66 files and 24 MB.
-- The build stops if the compressed WASM would exceed Pages' 25 MiB per-file limit; today it is about 22 MiB.
+- The build stops if the compressed WASM would exceed Pages' 25 MiB per-file limit. Today it is about 23.6 MiB, and each new form or table model type adds roughly half a MiB, so watch the build's size line.
 - `npm run preview` serves `dist/` at http://localhost:8791/admin, the same way Pages will. Click **Download & launch** and sign in with the prefilled credentials.
 
 ## 4. Upload to Pages

@@ -108,7 +108,7 @@ try {
   assert.equal(signedIn.status, 200, signedIn.html);
   assert.equal(signedIn.headers.get('HX-Redirect'), '/admin');
   const resources = ['customers', 'products', 'categories', 'orders', 'team'];
-  const routes = ['/admin', '/admin/showcase', ...[...resources, 'suppliers'].flatMap(r => ['', '/create', '/1/edit', '/1/view'].map(part => '/admin/' + r + part)), '/admin/orders/1/view/shipments/create', '/admin/orders/1/view/shipments/1/edit', '/admin/receive', '/admin/floor', '/admin/activity'];
+  const routes = ['/admin', '/admin/showcase', ...[...resources, 'suppliers'].flatMap(r => ['', '/create', '/1/edit', '/1/view'].map(part => '/admin/' + r + part)), '/admin/orders/1/view/shipments/create', '/admin/orders/1/view/shipments/1/edit', '/admin/receive', '/admin/floor', '/admin/activity', '/admin/control-room', '/admin/warehouse/halls/1/aisles/1'];
   for (const route of routes) {
     const page = await request(route);
     fs.writeFileSync(path.join(root, '.cache', route.slice(1).replaceAll('/', '-') + '.html'), page.html);
