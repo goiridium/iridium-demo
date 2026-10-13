@@ -21,9 +21,7 @@ import (
 )
 
 func GetCategoryResource() CategoryResource {
-	driver := gormdriver.Get[database.Category]()
 	r := Resource("Categories").
-		Driver(driver).
 		NavigationIcon(icons.Tags).
 		NavigationGroup("Store").
 		NavigationOrder(3)
@@ -88,7 +86,7 @@ func GetCategoryForm() *CategoryForm {
 		Schema(
 			FormCard("details").
 				Label("Category").
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					FormInput("Name").
 						ColumnSpanFixed(1).

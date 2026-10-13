@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
@@ -17,9 +18,7 @@ import (
 )
 
 func GetCustomerResource() CustomerResource {
-	driver := gormdriver.Get[database.Customer]()
 	r := Resource("Customers").
-		Driver(driver).
 		NavigationIcon(icons.Contact).
 		NavigationGroup("Store").
 		NavigationOrder(1)
@@ -41,9 +40,11 @@ func GetCustomerTable() *CustomerTable {
 			return query.Where("tier = ?", filter.Get())
 		})
 	return Table(tableDriver).PerPage([]uint{10, 25, 50}).
-		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Customer]) string {
-			return fmt.Sprintf("/admin/customers/%d/view", ctx.Model.ID)
-		}).
+		// A row click edits in a modal over the table; View opens the customer's
+		// page, which links to the full edit page.
+		ClickModalTitle("Edit customer").
+		ClickModalLG().
+		ClickModalForm(customerModalForm("updated")).
 		Columns(
 			ImageColumn("AvatarURL").Label("").Rounded().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Customer]) string {
@@ -73,11 +74,11 @@ func GetCustomerTable() *CustomerTable {
 				}),
 		).
 		RowActions(
-			// Edit in a modal over the table; the customer's page links to the full edit page.
-			RowAction("edit").Label("Edit").Icon(icons.Pencil).
-				ModalTitle("Edit customer").
-				ModalLG().
-				ModalForm(customerModalForm("updated")),
+			RowAction("view").Label("View").Icon(icons.Eye).
+				Callback(func(ctx *ctxTable.TableRowAction[database.Customer]) error {
+					ctx.HXRedirect(fmt.Sprintf("/customers/%d/view", ctx.Model.ID))
+					return nil
+				}),
 		)
 }
 
@@ -87,7 +88,7 @@ func GetCustomerForm() *CustomerForm {
 		Schema(
 			FormCard("profile").
 				Label("Profile").
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					FormInput("Name").
 						ColumnSpanFixed(1).

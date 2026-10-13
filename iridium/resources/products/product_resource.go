@@ -30,9 +30,7 @@ import (
 )
 
 func GetProductResource() ProductResource {
-	driver := gormdriver.Get[database.Product]()
 	r := Resource("Products").
-		Driver(driver).
 		NavigationIcon(icons.Package).
 		NavigationGroup("Store").
 		NavigationOrder(2)
@@ -77,9 +75,11 @@ func GetProductTable() *ProductTable {
 			}
 		})
 	return Table(tableDriver).PerPage([]uint{10, 25, 50}).ActiveSortingLabels().
-		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
-			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
-		}).
+		// A row click opens the full form in a modal over the table; View opens
+		// the product's page, which links to the full edit page.
+		ClickModalTitle("Edit product").
+		ClickModalXL().
+		ClickModalForm(productModalForm("updated")).
 		Columns(
 			ImageColumn("ImageURL").Label("Photo").
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
@@ -191,11 +191,11 @@ func GetProductTable() *ProductTable {
 					notification.New(ctx.Model.Name + " is now " + state).Type(notification.Info).Send(ctx)
 					return nil
 				}),
-			// The full form in a modal over the table; quick edit above is the short version.
-			RowAction("edit").Label("").Tooltip("Edit").Ghost().Attributes(templ.Attributes{"aria-label": "Edit"}).Icon(icons.Pencil).
-				ModalTitle("Edit product").
-				ModalXL().
-				ModalForm(productModalForm("updated")),
+			RowAction("view").Label("").Tooltip("View").Ghost().Attributes(templ.Attributes{"aria-label": "View"}).Icon(icons.Eye).
+				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+					ctx.HXRedirect(fmt.Sprintf("/products/%d/view", ctx.Model.ID))
+					return nil
+				}),
 		).
 		BulkActions(
 			BulkAction("inventory-value").Label("Selected inventory value").Icon(icons.DollarSign).
@@ -262,7 +262,7 @@ func GetProductForm() *ProductForm {
 			FormCard("details").
 				Label("Product details").
 				Description("The catalogue entry a customer sees.").
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					FormInput("Name").
 						ColumnSpanFixed(1).
@@ -322,17 +322,17 @@ func GetProductForm() *ProductForm {
 			FormCard("pricing").
 				Label("Pricing & stock").
 				Description("The margin panel updates as you type.").
-				SchemaColumnsFixed(3).
+				SchemaColumns(map[string]int{"xs": 1, "md": 3}).
 				Schema(
 					FormInput("Price").
 						ColumnSpanFixed(1).
-						Number().ModeDecimal().Required().MinValue(0).
+						Float().ModeDecimal().Required().MinValue(0).
 						Label("Price (CAD)").
 						Live().DebounceMs(250).
 						PrefixIcon(icons.DollarSign),
 					FormInput("Cost").
 						ColumnSpanFixed(1).
-						Number().ModeDecimal().MinValue(0).
+						Float().ModeDecimal().MinValue(0).
 						Label("Unit cost (CAD)").
 						Description("Set by deliveries.").
 						Live().DebounceMs(250).
@@ -365,7 +365,7 @@ func GetProductForm() *ProductForm {
 				),
 			FormCard("presentation").
 				Label("Presentation").
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					FormColorPicker("Color").
 						ColumnSpanFixed(1).
@@ -454,9 +454,9 @@ func categoryChip(ctx context.Context, categoryID uint) templ.Component {
 
 // The modal shares the product driver and saves only its declared fields.
 func QuickProductForm() *ProductForm {
-	return Form(gormdriver.Get[database.Product]()).SchemaColumnsFixed(2).Schema(
+	return Form(gormdriver.Get[database.Product]()).SchemaColumns(map[string]int{"xs": 1, "sm": 2}).Schema(
 		FormInput("Name").Required().MaxLength(128).ColumnSpanFull(),
-		FormInput("Price").Label("Price (CAD)").Number().ModeDecimal().Required().MinValue(0),
+		FormInput("Price").Label("Price (CAD)").Float().ModeDecimal().Required().MinValue(0),
 		FormInput("Stock").Number().ModeNumeric().Required().MinValue(0),
 	).Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
 		if _, err := ctx.Save(); err != nil {

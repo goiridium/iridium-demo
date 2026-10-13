@@ -23,7 +23,6 @@ import (
 // shows them. Each belongs to a supplier.
 func GetDeliveryResource() DeliveryResource {
 	r := Resource("Deliveries").
-		Driver(gormdriver.Get[database.Delivery]()).
 		NavigationIcon(icons.Boxes).
 		NavigationGroup("Inventory").
 		NavigationOrder(3)
@@ -133,7 +132,7 @@ func SupplierDeliveriesTable() *DeliveryTable {
 func GetDeliveryForm() *DeliveryForm {
 	return Form(gormdriver.Get[database.Delivery]()).
 		Schema(
-			FormCard("delivery").Label("Delivery").SchemaColumnsFixed(3).
+			FormCard("delivery").Label("Delivery").SchemaColumns(map[string]int{"xs": 1, "md": 3}).
 				Schema(
 					FormInput("Reference").ColumnSpanFixed(1),
 					FormSelect("SupplierID").Label("Supplier").ColumnSpanFixed(1).
@@ -145,12 +144,12 @@ func GetDeliveryForm() *DeliveryForm {
 				),
 			FormCard("lines").Label("Received lines").
 				Schema(
-					FormRepeater("Lines").Label("").SchemaColumnsFixed(4).
+					FormRepeater("Lines").Label("").SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
 						Schema(
 							FormInput("SKU").ColumnSpanFixed(1),
 							FormInput("Name").Label("Product").ColumnSpanFixed(1),
 							FormInput("Quantity").Label("Qty").Number().ColumnSpanFixed(1),
-							FormInput("UnitCost").Label("Unit cost (CAD)").Number().ModeDecimal().ColumnSpanFixed(1),
+							FormInput("UnitCost").Label("Unit cost (CAD)").Float().ModeDecimal().ColumnSpanFixed(1),
 						),
 				),
 		)

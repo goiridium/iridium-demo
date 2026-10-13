@@ -46,9 +46,7 @@ func AdvanceOrderStatus(status string) string {
 }
 
 func GetOrderResource() OrderResource {
-	driver := gormdriver.Get[database.Order]()
 	r := Resource("Orders").
-		Driver(driver).
 		NavigationIcon(icons.ShoppingCart).
 		NavigationGroup("Store").
 		NavigationOrder(4)
@@ -438,7 +436,7 @@ func GetOrderForm() *OrderForm {
 						Label("Customer").
 						Icon(icons.Contact).
 						Description("Who is placing the order?").
-						SchemaColumnsFixed(2).
+						SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 						Schema(
 							FormSelect("CustomerID").
 								ColumnSpanFixed(1).
@@ -479,7 +477,7 @@ func GetOrderForm() *OrderForm {
 								Label("Line items").
 								Deletable().Duplicable().Reorderable().Collapsible().
 								MinCount(1).
-								SchemaColumnsFixed(4).
+								SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
 								Schema(
 									FormSelect("ProductID").
 										ColumnSpanFixed(2).
@@ -508,7 +506,7 @@ func GetOrderForm() *OrderForm {
 									FormInput("UnitPrice").
 										ColumnSpanFixed(1).
 										Label("Unit price (CAD)").
-										Number().ModeDecimal().
+										Float().ModeDecimal().
 										Live().DebounceMs(150).
 										Required().MinValue(0),
 								),
@@ -517,7 +515,7 @@ func GetOrderForm() *OrderForm {
 						Label("Fulfilment").
 						Icon(icons.Truck).
 						Description("Priority and notes for the warehouse.").
-						SchemaColumnsFixed(2).
+						SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 						Schema(
 							components.NewCustomResolvable[database.Order]("order-review").
 								ReadOnly().ColumnSpanFull().ComponentFn(orderReview),
@@ -580,7 +578,7 @@ func GetOrderViewForm() *OrderForm {
 		Schema(
 			FormCard("summary").
 				Label("Order").
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					FormInput("OrderNumber").
 						ColumnSpanFixed(1).
@@ -609,7 +607,7 @@ func GetOrderViewForm() *OrderForm {
 				Schema(
 					FormRepeater("Items").
 						Label("Line items").
-						SchemaColumnsFixed(4).
+						SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
 						Schema(
 							FormSelect("ProductID").
 								ColumnSpanFixed(2).
@@ -624,7 +622,7 @@ func GetOrderViewForm() *OrderForm {
 							FormInput("UnitPrice").
 								ColumnSpanFixed(1).
 								Label("Unit price (CAD)").
-								Number().ModeDecimal(),
+								Float().ModeDecimal(),
 						),
 				),
 		)

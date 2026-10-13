@@ -79,7 +79,7 @@ func ShipmentFormForOrder() *ShipmentForm {
 		Schema(
 			FormCard("shipment").
 				Label("Shipment").
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					FormSelect("Carrier").
 						ColumnSpanFixed(1).

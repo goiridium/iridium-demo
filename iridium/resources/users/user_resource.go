@@ -20,9 +20,7 @@ import (
 )
 
 func NewUserResource() UserResource {
-	driver := gormdriver.Get[databaseModels.User]()
 	r := Resource("Team").
-		Driver(driver).
 		NavigationIcon(icons.UsersRound).
 		NavigationGroup("Administration").
 		NavigationOrder(1)
@@ -103,7 +101,7 @@ func userResourceForm() *UserForm {
 					}
 					return fmt.Sprintf("This is the personal information for %s", ctx.Model.Name)
 				}).
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Aside().
 				Schema(
 					FormInput("Name").

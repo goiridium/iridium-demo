@@ -155,8 +155,12 @@ func FormTab(name string) *tabs.TabResolvable[database.Category] {
 // Set accepts the current Fn's context, a path, and a typed value.
 // Use Set to set the value of another form field by providing its path.
 // Example: Set[int](ctx, "other_integer_field", 24)
+// The value is written as the target writes its values (a time in the target's
+// zone). Set returns an error, and changes nothing, when the target can't hold
+// the value ("abc" for an Integer() input). It runs the target's
+// AfterStateUpdated but not its rules: they run when the form is validated.
 func Set[T types.Value](ctx *ctxForm.Field[database.Category], path string, values T) error {
-	return ctx.SetArr(path, types.ToStringArr[T](values))
+	return ctxForm.SetTyped(ctx, path, values)
 }
 
 // Get reads a typed value from the form's data tree at the given path.
@@ -221,8 +225,8 @@ func ImageColumn(name string) *tableComponents.ImageColumnResolvable[database.Ca
 	return tableComponents.NewImageColumnResolvable[database.Category](name)
 }
 
-// BadgeColumn will render a new icon column in your table.
-// BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
+// IconColumn will render a new icon column in your table.
+// IconColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
 func IconColumn(name string) *tableComponents.IconColumnResolvable[database.Category] {
 	return tableComponents.NewIconColumnResolvable[database.Category](name)
@@ -265,8 +269,9 @@ func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAct
 	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[database.Category], database.Category](name)
 }
 
-// HeaderAction is an action placed within the table header.
-// It will receive the current table's state in it's action callback.
+// HeaderAction is an action placed within the table header. Its callback
+// receives the table's current state: search, filters, sort, page and the
+// table's front-end id (ctx.TableRequest, ctx.TableFEID).
 func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[database.Category], *ctxTable.Table[database.Category], database.Category] {
 	return action.NewHeaderActionResolvable[database.Category](name)
 }
@@ -309,9 +314,9 @@ func SelectFilter(name string) *filter.SelectFilterResolvable[database.Category]
 type CategoryResource = resource.IResource[database.Category]
 
 // Resource constructs the top-level admin section for database.Category.
-// Chain .Driver(...), .Pages(...), and .Navigation*(...) to wire up the
-// data source, the pages users navigate (List/Create/Edit/View), and the
-// sidebar entry.  See core/resource/resource.go for the full setter list.
+// Chain .Pages(...) and .Navigation*(...) to wire up the pages users navigate
+// (List/Create/Edit/View) and the sidebar entry; each page's table or form
+// takes the driver. See core/resource/resource.go for the full setter list.
 func Resource(name string) *resource.BaseResource[database.Category] {
 	return resource.NewResource[database.Category](name)
 }
@@ -350,34 +355,19 @@ func ViewPage(f *form.FormDefinitionResolvable[database.Category]) *panel.PanelF
 		Description("View Category details.")
 }
 
-// CreatePage is a preconfigured "Create" page for a new record. Without an
-// Action on f, its own copy of f saves the record.
+// CreatePage is a preconfigured "Create" page for a new record, on its own
+// copy of f. A form saves its record unless you give it another Action.
 func CreatePage(f *form.FormDefinitionResolvable[database.Category]) *panel.PanelFormPage[database.Category] {
-	f = f.Copy()
-	if f.FormHooksArr.Action == nil {
-		f.Action(func(ctx *ctxForm.FormSubmit[database.Category]) error {
-			_, err := ctx.Save()
-			return err
-		})
-	}
-	return PanelFormPage("Create", f).
+	return PanelFormPage("Create", f.Copy()).
 		Title("Create Category").
 		Operation(enum.FormOperationCreate.String()).
 		Description("Define a new Category.")
-
 }
 
-// EditPage is a preconfigured "Edit" page for a single record. Without an
-// Action on f, its own copy of f saves the record.
+// EditPage is a preconfigured "Edit" page for a single record, on its own
+// copy of f. A form saves its record unless you give it another Action.
 func EditPage(f *form.FormDefinitionResolvable[database.Category]) *panel.PanelFormRecordPage[database.Category] {
-	f = f.Copy()
-	if f.FormHooksArr.Action == nil {
-		f.Action(func(ctx *ctxForm.FormSubmit[database.Category]) error {
-			_, err := ctx.Save()
-			return err
-		})
-	}
-	return PanelFormRecordPage("Edit", f).
+	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit Category").
 		PageTabHidden().
 		Operation(enum.FormOperationEdit.String()).
@@ -449,7 +439,7 @@ func TableWidget(slug string, t *table.TableDefinition[database.Category]) *widg
 	return widgetTable.NewTableWidgetResolvable(slug, t)
 }
 
-// StatWidget creates a new basic staticitics widget. You can provide a list of Stats via the Stats
+// StatWidget creates a new basic statistics widget. You can provide a list of Stats via the Stats
 // method.
 func StatWidget(slug string) *stats.StatsWidgetResolvable {
 	return stats.NewStatsWidgetResolvable(slug)

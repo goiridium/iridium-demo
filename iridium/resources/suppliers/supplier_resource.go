@@ -28,7 +28,6 @@ import (
 
 func GetSupplierResource() SupplierResource {
 	r := Resource("Suppliers").
-		Driver(gormdriver.Get[database.Supplier]()).
 		NavigationIcon(icons.Factory).
 		NavigationGroup("Inventory").
 		NavigationOrder(2)
@@ -164,7 +163,7 @@ func GetSupplierForm() *SupplierForm {
 			FormCard("profile").
 				Label("Supplier").
 				Description("Who we buy from, and how to reach them.").
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					FormInput("Name").ColumnSpanFixed(1).
 						Required().MaxLength(80).
@@ -212,7 +211,7 @@ func GetSupplierForm() *SupplierForm {
 				),
 			FormCard("relationship").
 				Label("Relationship").
-				SchemaColumnsFixed(2).
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					FormRange("Rating").ColumnSpanFixed(1).
 						Label("Rating").Min(1).Max(5).Step(1).

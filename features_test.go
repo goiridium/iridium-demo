@@ -408,7 +408,7 @@ func TestModalCreateAndEdit(t *testing.T) {
 		t.Fatalf("the modal did not create the customer: %+v %v", created, err)
 	}
 
-	_, form = s.get("/admin/customers/actions/table/actions/" + stringID(created.ID) + "/edit/modal/form")
+	_, form = s.get("/admin/customers/table/actions/" + stringID(created.ID) + "/row-click/modal/form")
 	action, values = browserForm(t, form)
 	if values.Get("Name") != "Modal Customer" {
 		t.Fatal("the edit modal did not load the row's record")
@@ -422,9 +422,21 @@ func TestModalCreateAndEdit(t *testing.T) {
 		t.Fatalf("the edit modal did not save: %q", created.Name)
 	}
 
-	_, form = s.get("/admin/products/actions/table/actions/2/edit/modal/form")
+	_, form = s.get("/admin/products/table/actions/2/row-click/modal/form")
 	if !strings.Contains(form, "MARGIN") || !strings.Contains(form, `name="SKU"`) {
 		t.Fatal("the product edit modal is not the full form")
+	}
+	// Forms stack to one column on phones.
+	if !strings.Contains(form, "grid-cols-1 sm:grid-cols-2") || strings.Contains(form, `"grid grid-cols-2`) {
+		t.Fatal("the product form does not collapse to one column on phones")
+	}
+	// The View row action opens the record page, which links to the full edit page.
+	for _, resource := range []string{"customers", "products"} {
+		res, _ := s.post("/admin/"+resource+"/actions/table/actions/2/view", url.Values{})
+		var location struct{ Path string }
+		if err := json.Unmarshal([]byte(res.Header.Get("HX-Location")), &location); err != nil || location.Path != "/admin/"+resource+"/2/view" {
+			t.Fatalf("the %s View action did not open the record page: %q", resource, res.Header.Get("HX-Location"))
+		}
 	}
 	for _, route := range []string{"/admin/customers/create", "/admin/products/create"} {
 		if res, _ := s.get(route); res.StatusCode != 200 {

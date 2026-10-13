@@ -120,7 +120,7 @@ func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferen
 			return &prefs, nil
 		}).
 		Schema(
-			layout.NewCardResolvable[database.TablePreferences]("layout").Label("Layout").SchemaColumnsFixed(2).Schema(
+			layout.NewCardResolvable[database.TablePreferences]("layout").Label("Layout").SchemaColumns(map[string]int{"xs": 1, "sm": 2}).Schema(
 				components.NewSelectResolvable[database.TablePreferences, string]("Density").Label("Row density").
 					Options([]collections.Pair[string, string]{{Key: "comfortable", Value: "Comfortable"}, {Key: "compact", Value: "Compact"}, {Key: "mini", Value: "Mini"}}),
 				components.NewSelectResolvable[database.TablePreferences, string]("HiddenColumns").Label("Hide columns").
@@ -136,7 +136,7 @@ func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferen
 				toggle("RowColours", "Colour rows by status", "Tint each row with its status colour."),
 				toggle("Reorderable", "Reorder columns", "Drag column headers to rearrange them."),
 			),
-			layout.NewCardResolvable[database.TablePreferences]("behaviour").Label("Behaviour").SchemaColumnsFixed(2).Schema(
+			layout.NewCardResolvable[database.TablePreferences]("behaviour").Label("Behaviour").SchemaColumns(map[string]int{"xs": 1, "sm": 2}).Schema(
 				toggle("Live", "Live updates", "Refresh over SSE as soon as rows change."),
 				toggle("Persist", "Remember filters", "Restore search, filters and sorting when you come back."),
 				toggle("MultiSort", "Sort by several columns", "Each sorted column adds to the order."),

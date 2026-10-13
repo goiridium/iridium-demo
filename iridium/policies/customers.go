@@ -3,37 +3,14 @@ package policies
 import (
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium/bootstrap/auth/policy"
-	"github.com/iridiumgo/iridium/core/context"
 )
 
-// CustomerPolicy: signed-in staff manage customers; deletions are admin-only.
-type CustomerPolicy struct{}
-
-func (p *CustomerPolicy) View(ctx context.CustomContext, model *database.Customer) bool {
-	_, ok := ctx.User()
-	return ok
-}
-
-func (p *CustomerPolicy) ViewAll(ctx context.CustomContext) bool {
-	_, ok := ctx.User()
-	return ok
-}
-
-func (p *CustomerPolicy) Edit(ctx context.CustomContext, model *database.Customer) bool {
-	_, ok := ctx.User()
-	return ok
-}
-
-func (p *CustomerPolicy) Create(ctx context.CustomContext) bool {
-	_, ok := ctx.User()
-	return ok
-}
-
-func (p *CustomerPolicy) Delete(ctx context.CustomContext, model *database.Customer) bool {
-	iu, ok := ctx.User()
-	return ok && database.IsAdmin(iu)
-}
-
+// Customers: signed-in staff manage customers; deletions are admin-only.
 func init() {
-	policy.RegisterTypedPolicy[database.Customer](&CustomerPolicy{})
+	policy.RegisterTypedPolicy[database.Customer](policy.For[database.Customer]().
+		Ability("view", signedIn[database.Customer]).
+		Ability("viewAll", signedIn[database.Customer]).
+		Ability("edit", signedIn[database.Customer]).
+		Ability("create", signedIn[database.Customer]).
+		Ability("delete", adminOnly[database.Customer]))
 }
