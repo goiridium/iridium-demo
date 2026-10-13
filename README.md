@@ -1,6 +1,6 @@
 # Iridium Demo
 
-Northwind Store is a working showcase of Iridium v0.1.0-alpha.8. It runs either as a native Go server or entirely in a browser service worker. The browser build uses pure-Go SQLite through ncruces/go-sqlite3 and gormlite, keeping the same GORM resources, forms, authentication, background work and SSE updates.
+Northwind Store is a working showcase of Iridium v0.1.0-alpha.9. It runs either as a native Go server or entirely in a browser service worker. The browser build uses pure-Go SQLite through ncruces/go-sqlite3 and gormlite, keeping the same GORM resources, forms, authentication, background work and SSE updates.
 
 To publish it, see [DEPLOY.md](DEPLOY.md).
 
