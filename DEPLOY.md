@@ -4,7 +4,7 @@ The demo is published as static files on Cloudflare Pages. Each visitor download
 
 ## 1. Check the Iridium version
 
-`go.mod` requires `github.com/iridiumgo/iridium v0.1.0-alpha.6`. That release carries the fixes the demo relies on: the spacing below header widgets, and the date filter's per-request defaults and display. Keep `go.mod` free of `replace` lines when you deploy. A local replacement builds on your machine but nowhere else. `dist/runtime/manifest.json` records the Iridium version each build used.
+`go.mod` requires `github.com/iridiumgo/iridium v0.1.0-alpha.8`. Its breaking changes are listed in the core's `AUDIT_MIGRATION.md`; check that list when moving to a newer tag. Keep `go.mod` free of `replace` lines when you deploy. A local replacement builds on your machine but nowhere else. `dist/runtime/manifest.json` records the Iridium version each build used.
 
 ## 2. Tools and access
 
