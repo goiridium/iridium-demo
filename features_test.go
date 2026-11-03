@@ -529,7 +529,7 @@ func TestControlRoomStartsFromTheDefaultLayout(t *testing.T) {
 	if res.StatusCode != 200 || strings.Contains(page, "<p>We encountered an error rendering") {
 		t.Fatalf("the control room failed to render: %d", res.StatusCode)
 	}
-	for _, want := range []string{"Packing benches", "NEEDS ATTENTION", "Low stock", "Latest activity"} {
+	for _, want := range []string{"Packing benches", "Needs attention", "Low stock", "Latest activity"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("the default layout is missing %q", want)
 		}
