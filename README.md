@@ -1,6 +1,6 @@
 # Iridium Demo
 
-Northwind Store is a working showcase of Iridium v0.1.0-alpha.9. It runs either as a native Go server or entirely in a browser service worker. The browser build uses pure-Go SQLite through ncruces/go-sqlite3 and gormlite, keeping the same GORM resources, forms, authentication, background work and SSE updates.
+Northwind Store is a working showcase of Iridium v0.1.0-alpha.18. It runs either as a native Go server or entirely in a browser service worker. The browser build uses pure-Go SQLite through ncruces/go-sqlite3 and gormlite, keeping the same GORM resources, forms, authentication, background work and SSE updates.
 
 To publish it, see [DEPLOY.md](DEPLOY.md).
 
@@ -18,7 +18,7 @@ npm run test:source
 npm run preview
 ```
 
-The build runs native `go test ./...` with its standard vet checks, then compiles WASM. These steps run sequentially, using Go's normal core count. It writes `dist/`, including a hashed, gzipped WASM file, the matching `wasm_exec.js`, Iridium assets, catalogue illustrations, the loader, service worker, manifest, and Pages configuration. The uncompressed binary stays in `.cache/`; it is not deployed. The build stops if the compressed WASM exceeds Cloudflare Pages' 25 MiB file limit. It is about 23.6 MiB; each new form or table model type adds roughly half a MiB, so watch the build's size line. Set `GOPROXY=off` to build entirely from the module cache.
+The build runs native `go test ./...` with its standard vet checks, then compiles WASM. These steps run sequentially, using Go's normal core count. It writes `dist/`, including a hashed, gzipped WASM file, the matching `wasm_exec.js`, Iridium assets, catalogue illustrations, the loader, service worker, manifest, and Pages configuration. The uncompressed binary stays in `.cache/`; it is not deployed. The build stops if the compressed WASM exceeds Cloudflare Pages' 25 MiB file limit. It is about 17.8 MiB; each new form or table model type adds roughly half a MiB, so watch the build's size line. Set `GOPROXY=off` to build entirely from the module cache.
 
 The preview is a plain static server at `http://localhost:8791/admin`. It has no Go backend. Any static server with an SPA fallback to `index.html` can serve `dist/`; service workers require HTTPS or localhost.
 
