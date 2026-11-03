@@ -40,7 +40,7 @@ func ShipmentTableForOrder() *ShipmentTable {
 					case "in_transit":
 						return badgeConfig.BadgeSecondary
 					default:
-						return badgeConfig.BadgeDefault
+						return badgeConfig.BadgeOutline
 					}
 				}),
 			TextColumn("ShippedAt").Label("Shipped").Sortable().

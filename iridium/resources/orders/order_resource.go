@@ -103,18 +103,7 @@ func GetOrderTable() *OrderTable {
 					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID)
 				}),
 			BadgeColumn("Status").
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Order]) badgeConfig.BadgeVariant {
-					switch ctx.Value {
-					case "completed":
-						return badgeConfig.BadgePrimary
-					case "cancelled":
-						return badgeConfig.BadgeDestructive
-					case "shipped":
-						return badgeConfig.BadgeSecondary
-					default:
-						return badgeConfig.BadgeDefault
-					}
-				}),
+				CustomColorFn(statusBadgeColour),
 			TextColumn("Total").Label("Total (CAD)").Sortable().
 				ExcludeFn(OrderTableSettings.Hidden("Total")).
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Order]) string {
@@ -277,6 +266,20 @@ var statusTints = map[string]string{
 	"cancelled":  "color-mix(in oklab, #64748b 14%, transparent)",
 }
 
+// statusColours give each status badge the solid colour of its row tint.
+// Iridium's badge variants have one accent, so Default and Primary look alike.
+var statusColours = map[string]string{
+	"pending":    "#d97706",
+	"processing": "#2563eb",
+	"shipped":    "#0d9488",
+	"completed":  "#16a34a",
+	"cancelled":  "#64748b",
+}
+
+func statusBadgeColour(ctx *ctxDriver.TableCell[database.Order]) string {
+	return statusColours[ctx.Model.Status]
+}
+
 // orderMenu is each row's grouped actions: a menu the table settings can move
 // beside the checkboxes or open with a right click.
 func orderMenu() *TableGroupedActions {
@@ -354,18 +357,7 @@ func CustomerOrdersTable() *OrderTable {
 		Columns(
 			TextColumn("OrderNumber").Label("Order"),
 			BadgeColumn("Status").
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Order]) badgeConfig.BadgeVariant {
-					switch ctx.Value {
-					case "completed":
-						return badgeConfig.BadgePrimary
-					case "cancelled":
-						return badgeConfig.BadgeDestructive
-					case "shipped":
-						return badgeConfig.BadgeSecondary
-					default:
-						return badgeConfig.BadgeDefault
-					}
-				}),
+				CustomColorFn(statusBadgeColour),
 			TextColumn("Total").Label("Total (CAD)").
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Order]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Total)
@@ -394,18 +386,7 @@ func RecentOrdersTable() *OrderTable {
 					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID)
 				}),
 			BadgeColumn("Status").
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Order]) badgeConfig.BadgeVariant {
-					switch ctx.Value {
-					case "completed":
-						return badgeConfig.BadgePrimary
-					case "cancelled":
-						return badgeConfig.BadgeDestructive
-					case "shipped":
-						return badgeConfig.BadgeSecondary
-					default:
-						return badgeConfig.BadgeDefault
-					}
-				}),
+				CustomColorFn(statusBadgeColour),
 			TextColumn("Total").Label("Total (CAD)").
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Order]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Total)

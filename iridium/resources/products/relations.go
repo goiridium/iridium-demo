@@ -178,7 +178,7 @@ func stockBadge() *tableComponents.BadgeColumnResolvable[database.Product] {
 			if ctx.Model.Stock < database.LowStockThreshold {
 				return badgeConfig.BadgeDestructive
 			}
-			return badgeConfig.BadgeDefault
+			return badgeConfig.BadgeOutline
 		}).
 		StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
 			if ctx.Model.Stock < database.LowStockThreshold {

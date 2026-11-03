@@ -61,7 +61,7 @@ func GetCustomerTable() *CustomerTable {
 					case "silver":
 						return badgeConfig.BadgeSecondary
 					default:
-						return badgeConfig.BadgeDefault
+						return badgeConfig.BadgeOutline
 					}
 				}),
 		).
