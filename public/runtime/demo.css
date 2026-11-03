@@ -5,10 +5,6 @@ html[data-iridium-starting]::after { content: attr(data-iridium-starting); posit
 /* Demo content follows the active theme's tokens; each theme sets its own accent. */
 :root { --demo-accent: #b45309; --demo-soft: #fffbeb; --demo-border: var(--border); --demo-muted: var(--muted-foreground); --demo-surface: var(--card); --demo-text: var(--foreground); }
 .dark { --demo-accent: #fbbf24; --demo-soft: #27241b; }
-/* Iridium's built-in dark palette keeps an indigo --chart-1, which paints stat
-   icons and the first chart series blue beside the orange primary. Match it to
-   the primary; each other theme sets its own --chart-1 after this file. */
-.dark { --chart-1: oklch(0.72 0.17 45); }
 html { scroll-behavior: smooth; }
 .demo-overview, .demo-showcase { color: var(--demo-text); }
 .demo-overview { margin-top: 1.25rem; }
@@ -100,7 +96,3 @@ html { scroll-behavior: smooth; }
 .demo-progress-label { margin-left: .5rem; font-size: .72rem; color: var(--demo-muted); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .demo-progress > span { transition: none; } }
 .demo-inline-link { color: var(--demo-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-/* The demo's row tints are translucent color-mix() values. Iridium picks a
-   contrasting text colour only for hex colours and falls back to black for
-   anything else, which is unreadable in dark mode; keep the theme's text. */
-tr[data-row-colored] { color: var(--foreground) !important; }
