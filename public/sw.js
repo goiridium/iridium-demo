@@ -133,7 +133,8 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
-  if (url.pathname === '/sw.js' || url.pathname.startsWith(RT) || url.pathname.startsWith('/static/assets/')) return;
+  // Cloudflare serves /cdn-cgi/ itself, such as the bot-detection script it adds to the launch page.
+  if (url.pathname === '/sw.js' || url.pathname.startsWith(RT) || url.pathname.startsWith('/static/assets/') || url.pathname.startsWith('/cdn-cgi/')) return;
   event.respondWith(handle(event.request));
 });
 

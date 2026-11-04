@@ -61,7 +61,7 @@ try {
     assert(received.every((p, i) => p.total === gzip.length && (i === 0 || p.loaded >= received[i-1].loaded)));
     assert.equal(boot.progress.at(-1).phase, 'starting', 'Download completion must move to Go startup');
   }
-  for (const route of ['/sw.js', '/runtime/manifest.json', '/runtime/launch.html', '/runtime/launch.css', '/runtime/source.js', '/runtime/source.css', '/static/assets/example.js']) {
+  for (const route of ['/sw.js', '/runtime/manifest.json', '/runtime/launch.html', '/runtime/launch.css', '/runtime/source.js', '/runtime/source.css', '/static/assets/example.js', '/cdn-cgi/challenge-platform/scripts/jsd/main.js']) {
     assert.equal(request(route), undefined, route + ' must bypass Go');
   }
   const login = await request('/admin/login');
