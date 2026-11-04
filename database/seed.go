@@ -8,6 +8,26 @@ import (
 	"gorm.io/gorm"
 )
 
+// staffSeed is the staff accounts (the panel's users), with an admin and a
+// non-admin role so the role-based policies are visible.
+var staffSeed = []User{
+	{Email: DemoEmail, Name: "Demo Admin", Roles: []string{"admin"}},
+	{Email: "maria@northwind.dev", Name: "Maria Ochoa", Roles: []string{"staff"}},
+	{Email: "james@northwind.dev", Name: "James Park", Roles: []string{"staff"}},
+	{Email: "priya@northwind.dev", Name: "Priya Nair", Roles: []string{"staff"}},
+	{Email: "tom@northwind.dev", Name: "Tom Becker", Roles: []string{"staff"}},
+	{Email: "aya@northwind.dev", Name: "Aya Hassan", Roles: []string{"staff"}},
+	{Email: "liam@northwind.dev", Name: "Liam Doyle", Roles: []string{"staff"}},
+	{Email: "sofia@northwind.dev", Name: "Sofia Ricci", Roles: []string{"staff"}},
+	{Email: "noah@northwind.dev", Name: "Noah Kim", Roles: []string{"staff"}},
+	{Email: "emma@northwind.dev", Name: "Emma Larsen", Roles: []string{"staff"}},
+	{Email: "omar@northwind.dev", Name: "Omar Farouk", Roles: []string{"staff"}},
+	{Email: "ines@northwind.dev", Name: "Ines Costa", Roles: []string{"staff"}},
+}
+
+// staffArtwork is the bundled initials avatar of staffSeed[i].
+func staffArtwork(i int) string { return fmt.Sprintf("/runtime/catalogue/team-%d.svg", i+1) }
+
 func seedData(db *gorm.DB) error {
 	// Check if data already exists
 	var userCount int64
@@ -28,21 +48,11 @@ func seedData(db *gorm.DB) error {
 	}
 	password := string(passwordHash)
 
-	// Staff accounts (the panel's users) with an admin and a non-admin role so
-	// the role-based policies are visible.
-	staff := []User{
-		{Email: DemoEmail, Name: "Demo Admin", PasswordHash: password, Roles: []string{"admin"}},
-		{Email: "maria@northwind.dev", Name: "Maria Ochoa", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "james@northwind.dev", Name: "James Park", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "priya@northwind.dev", Name: "Priya Nair", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "tom@northwind.dev", Name: "Tom Becker", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "aya@northwind.dev", Name: "Aya Hassan", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "liam@northwind.dev", Name: "Liam Doyle", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "sofia@northwind.dev", Name: "Sofia Ricci", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "noah@northwind.dev", Name: "Noah Kim", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "emma@northwind.dev", Name: "Emma Larsen", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "omar@northwind.dev", Name: "Omar Farouk", PasswordHash: password, Roles: []string{"staff"}},
-		{Email: "ines@northwind.dev", Name: "Ines Costa", PasswordHash: password, Roles: []string{"staff"}},
+	staff := make([]User, len(staffSeed))
+	for i, member := range staffSeed {
+		staff[i] = member
+		staff[i].PasswordHash = password
+		staff[i].Artwork = staffArtwork(i)
 	}
 	for i := range staff {
 		if err := db.Where("email = ?", staff[i].Email).FirstOrCreate(&staff[i]).Error; err != nil {
@@ -131,7 +141,7 @@ func seedData(db *gorm.DB) error {
 			Description: sp.Description,
 			Price:       sp.Price,
 			Stock:       sp.Stock,
-			ImageURL:    sp.Image,
+			Artwork:     sp.Image,
 			CategoryID:  catByName(sp.Category),
 			Color:       sp.Color,
 			Featured:    sp.Featured,
@@ -164,12 +174,12 @@ func seedData(db *gorm.DB) error {
 	customers := make([]Customer, 0, len(customerSeed))
 	for i, c := range customerSeed {
 		customers = append(customers, Customer{
-			Name:      c.Name,
-			Email:     c.Email,
-			Phone:     c.Phone,
-			Company:   c.Company,
-			Tier:      c.Tier,
-			AvatarURL: fmt.Sprintf("/runtime/catalogue/customer-%d.svg", i+1),
+			Name:    c.Name,
+			Email:   c.Email,
+			Phone:   c.Phone,
+			Company: c.Company,
+			Tier:    c.Tier,
+			Artwork: fmt.Sprintf("/runtime/catalogue/customer-%d.svg", i+1),
 		})
 	}
 	if err := db.Create(&customers).Error; err != nil {

@@ -21,3 +21,12 @@ func URL(directory, value string) string {
 	}
 	return "/admin/media/" + url.PathEscape(directory) + "/" + value
 }
+
+// Image is the picture to show for a record: its upload when it has one, or
+// else its bundled artwork.
+func Image(directory, uploaded, artwork string) string {
+	if u := URL(directory, uploaded); u != "" {
+		return u
+	}
+	return URL(directory, artwork)
+}

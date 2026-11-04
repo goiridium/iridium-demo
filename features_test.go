@@ -392,6 +392,61 @@ func TestThemesGiveEveryTokenADarkValue(t *testing.T) {
 
 // Customers and products are created and edited in modals over their tables;
 // saving refreshes the table and the dedicated pages stay reachable.
+// Seeded records show bundled artwork but keep their upload fields empty, so
+// Iridium accepts their saves; an upload field only ever holds upload IDs.
+func TestSeededRecordsSaveAndShowTheirArtwork(t *testing.T) {
+	s := signIn(t, database.DemoEmail)
+	for _, route := range []string{"/admin/products/17/edit", "/admin/customers/1/edit", "/admin/team/2/edit"} {
+		_, page := s.get(route)
+		action, values := browserForm(t, page)
+		if res, body := s.post(action, values); res.StatusCode != 200 {
+			t.Fatalf("saving %s unchanged failed: %d %s", route, res.StatusCode, body)
+		}
+	}
+	for route, artwork := range map[string]string{
+		"/admin/products":  "/runtime/catalogue/accessory.svg",
+		"/admin/customers": "/runtime/catalogue/customer-1.svg",
+		"/admin/team":      "/runtime/catalogue/team-2.svg",
+	} {
+		if _, page := s.get(route); !strings.Contains(page, `src="`+artwork+`"`) {
+			t.Fatalf("%s does not show the seeded artwork %s", route, artwork)
+		}
+	}
+}
+
+// A database seeded before Artwork existed has the bundled pictures in its
+// upload fields; opening it moves them out.
+func TestOldDatabasesMoveArtworkOutOfUploads(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "demo.db")
+	db, err := database.InitDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// AutoMigrate leaves the new column NULL on existing rows.
+	db.Exec("UPDATE products SET image_url = artwork, artwork = NULL")
+	db.Exec("UPDATE customers SET avatar_url = artwork, artwork = NULL")
+	db.Exec("UPDATE users SET artwork = NULL")
+	pool, _ := db.DB()
+	pool.Close()
+	if db, err = database.InitDB(path); err != nil {
+		t.Fatal(err)
+	}
+	pool, _ = db.DB()
+	t.Cleanup(func() { pool.Close() })
+	var product database.Product
+	var customer database.Customer
+	var user database.User
+	db.First(&product, 17)
+	db.First(&customer, 1)
+	db.Where("email = ?", database.DemoEmail).First(&user)
+	if product.ImageURL != "" || product.Artwork != "/runtime/catalogue/accessory.svg" ||
+		customer.AvatarURL != "" || customer.Artwork != "/runtime/catalogue/customer-1.svg" ||
+		user.Artwork != "/runtime/catalogue/team-1.svg" {
+		t.Fatalf("the artwork was not moved: product %q/%q, customer %q/%q, user %q",
+			product.ImageURL, product.Artwork, customer.AvatarURL, customer.Artwork, user.Artwork)
+	}
+}
+
 func TestModalCreateAndEdit(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
 	_, form := s.get("/admin/customers/header-actions/create/modal/form")

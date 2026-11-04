@@ -22,6 +22,9 @@ type User struct {
 	Password          string   `gorm:"-" json:"-"`
 	Roles             []string `gorm:"serializer:json" json:"roles"`
 	ProfilePictureURL string   `json:"profile_picture_url"`
+	// Artwork is the bundled picture shown until a photo is uploaded. It is
+	// not an upload, so form state leaves it out.
+	Artwork string `json:"artwork" form:"-"`
 	// TablePrefs holds each table's settings for this user, keyed by table.
 	// Forms never edit it directly, so form state leaves it out.
 	TablePrefs map[string]TablePreferences `gorm:"serializer:json" json:"-" form:"-"`
@@ -126,6 +129,7 @@ type Product struct {
 	Cost        float64    `gorm:"default:0" json:"cost"`
 	Stock       int        `gorm:"default:0" json:"stock"`
 	ImageURL    string     `json:"image_url"`
+	Artwork     string     `json:"artwork" form:"-"` // bundled picture shown until an image is uploaded
 	CategoryID  uint       `gorm:"index" json:"category_id"`
 	Category    Category   `gorm:"foreignKey:CategoryID" json:"category"`
 	Suppliers   []Supplier `gorm:"many2many:supplier_products" json:"-" form:"-"`
@@ -249,6 +253,7 @@ type Customer struct {
 	Phone     string    `json:"phone"`
 	Company   string    `json:"company"`
 	AvatarURL string    `json:"avatar_url"`
+	Artwork   string    `json:"artwork" form:"-"` // bundled picture shown until an avatar is uploaded
 	Tier      string    `gorm:"default:'bronze'" json:"tier"`
 	Notes     string    `json:"notes"`
 	CreatedAt time.Time `json:"created_at"`
@@ -368,9 +373,35 @@ func InitDB(dbPath string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	err = moveArtworkOutOfUploads(db)
+	if err != nil {
+		return nil, err
+	}
 	DB = db
 
 	return db, nil
+}
+
+// moveArtworkOutOfUploads updates databases seeded before Artwork existed,
+// which kept the bundled pictures in the upload fields. Iridium accepts only
+// upload IDs there, so those records could not be saved.
+func moveArtworkOutOfUploads(db *gorm.DB) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		for _, move := range []struct{ table, upload string }{{"products", "image_url"}, {"customers", "avatar_url"}} {
+			err := tx.Exec("UPDATE " + move.table + " SET artwork = " + move.upload + ", " + move.upload + " = '' WHERE " + move.upload + " LIKE '/runtime/catalogue/%'").Error
+			if err != nil {
+				return err
+			}
+		}
+		for i, member := range staffSeed {
+			err := tx.Model(&User{}).Where("email = ? AND (artwork IS NULL OR artwork = '')", member.Email).
+				UpdateColumn("artwork", staffArtwork(i)).Error
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // SeedData initialises the demo once and rolls back a partially failed seed.

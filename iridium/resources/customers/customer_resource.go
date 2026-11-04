@@ -48,7 +48,7 @@ func GetCustomerTable() *CustomerTable {
 		Columns(
 			ImageColumn("AvatarURL").Label("").Rounded().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Customer]) string {
-					return uploads.URL("customers", value)
+					return uploads.Image("customers", value, ctx.Model.Artwork)
 				}),
 			TextColumn("Name").Searchable().Sortable(),
 			TextColumn("Email").Searchable().ClickToCopy(),

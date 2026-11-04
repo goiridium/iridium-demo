@@ -83,7 +83,7 @@ func GetProductTable() *ProductTable {
 		Columns(
 			ImageColumn("ImageURL").Label("Photo").
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
-					return uploads.URL("products", value)
+					return uploads.Image("products", value, ctx.Model.Artwork)
 				}),
 			TextColumn("SKU").Searchable().Sortable().Toggleable(),
 			TextColumn("Name").Searchable().Sortable().Resizable(),

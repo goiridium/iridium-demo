@@ -53,7 +53,7 @@ func UserResourceTable() *UserTable {
 		Columns(
 			ImageColumn("ProfilePictureURL").Label("Photo").Rounded().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
-					return uploads.URL("users", value)
+					return uploads.Image("users", value, ctx.Model.Artwork)
 				}),
 			TextColumn("Name").Searchable().Sortable(),
 			TextColumn("Email").Searchable().Sortable().ClickToCopy(),
