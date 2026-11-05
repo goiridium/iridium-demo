@@ -17,14 +17,20 @@ import (
 
 func NewViewPage() panelPage.IPanelPage {
 	driver := gormdriver.Get[database.Customer]()
-	f := GetCustomerForm()
-	return PanelFormRecordPage("view", f.Disabled()).
+	return PanelFormRecordPage("view", CustomerDetails()).
 		HeaderComponents(preview.Button("customers-view")).
 		RecordParam("customer").
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) string {
 			return ctx.Model.Name
 		}).
+		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) string {
+			if ctx.Model.Company != "" {
+				return ctx.Model.Company + " · " + ctx.Model.Email
+			}
+			return ctx.Model.Email
+		}).
+		HeaderWidgets(CustomerMetrics()).
 		FooterWidgets(
 			orders.TableWidget("orders", orders.CustomerOrdersTable().ClickRecordPage(orders.NewViewPage())).
 				Label("Orders"),

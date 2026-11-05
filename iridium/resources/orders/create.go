@@ -35,6 +35,8 @@ func NewCreatePage() panelPage.IPanelPage {
 			notification.New("New order "+model.OrderNumber).Description("Ready for the order queue.").Type(notification.Info).
 				Actions(notification.Invoke(notify.ViewOrder, model.ID), notification.Invoke(notify.MarkProcessing, model.ID)).Persist(iu)
 		}
+		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", fmt.Sprintf("Created order %s ($%.2f)", model.OrderNumber, model.Total), fmt.Sprintf("/admin/orders/%d/view", model.ID))
+		notify.OrdersChanged()
 		ctx.HXRedirect(fmt.Sprintf("/orders/%d/view", model.ID))
 		return nil
 	})

@@ -21,17 +21,6 @@ html { scroll-behavior: smooth; }
 .demo-welcome-art svg { width: 180px; height: 180px; position: relative; }
 .demo-art-orbit { position: absolute; width: 195px; height: 195px; border: 1px solid currentColor; border-radius: 50%; opacity: .13; top: -6px; }
 .demo-art-caption { margin-top: 1rem; font: .55rem ui-monospace, monospace; letter-spacing: .13em; }
-.demo-attention { margin: 1.75rem 0 .4rem; }
-.demo-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
-.demo-section-heading h3 { font-size: .95rem; font-weight: 600; }
-.demo-section-heading > span { color: var(--demo-muted); font-size: .72rem; }
-.demo-attention-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
-.demo-attention-grid > a { display: flex; align-items: center; gap: .8rem; border: 1px solid var(--demo-border); border-radius: .75rem; padding: 1rem; background: var(--demo-surface); transition: border-color .15s; }
-.demo-attention-grid > a:hover { border-color: var(--demo-accent); }
-.demo-attention-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .5rem; flex-shrink: 0; background: var(--demo-soft); color: var(--demo-accent); font-size: 1.1rem; }
-.demo-attention-grid strong { display: block; font-size: .8rem; font-weight: 600; }
-.demo-attention-grid div > span { display: block; color: var(--demo-muted); font-size: .72rem; margin-top: .3rem; line-height: 1.5; }
-.demo-attention-arrow { margin-left: auto; color: var(--demo-muted); }
 .demo-tour-intro { padding: 2.25rem; background: var(--demo-soft); border: 1px solid var(--demo-border); border-radius: 1rem; }
 .demo-tour-steps { display: flex; align-items: center; flex-wrap: wrap; gap: .9rem; margin: 1.5rem 0; font-size: .8rem; }
 .demo-tour-steps span { display: inline-flex; align-items: center; gap: .5rem; }
@@ -63,7 +52,7 @@ html { scroll-behavior: smooth; }
 [data-login-subtitle] { line-height: 1.65; }
 [data-demo-credentials] { text-align: left; background: var(--demo-soft); border: 1px solid var(--demo-border); border-radius: .5rem; padding: .7rem .9rem; margin-top: 1rem; color: var(--demo-text); font-size: .75rem; line-height: 1.7; }
 [data-demo-credentials] span { color: var(--demo-muted); display: inline-block; min-width: 5rem; }
-@media (max-width: 1100px) { .demo-attention-grid { grid-template-columns: 1fr; } .demo-welcome { grid-template-columns: minmax(0,1fr) 160px; padding: 1.5rem; } .demo-welcome-art svg { width: 140px; height: 140px; } .demo-art-orbit { width: 155px; height: 155px; } }
+@media (max-width: 1100px) { .demo-welcome { grid-template-columns: minmax(0,1fr) 160px; padding: 1.5rem; } .demo-welcome-art svg { width: 140px; height: 140px; } .demo-art-orbit { width: 155px; height: 155px; } }
 @media (max-width: 640px) { .demo-welcome { grid-template-columns: 1fr; gap: 0; } .demo-welcome-art { display: none; } .demo-feature-grid { grid-template-columns: 1fr; } .demo-tour-intro { padding: 1.5rem; } .demo-tour-steps { gap: .7rem; } .demo-tour-steps > span[aria-hidden] { display: none; } .demo-feature-card { padding: 1.25rem; } .demo-personalise { flex-direction: column; align-items: start; padding: 1.25rem; } .demo-role-note { padding: 1.25rem; } .demo-section-heading > span { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .demo-order-review { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.4rem; border: 1px solid var(--demo-border); border-radius: .8rem; background: var(--demo-surface); }
@@ -77,6 +66,7 @@ html { scroll-behavior: smooth; }
 .demo-category-chip strong { font-weight: 600; }
 .demo-stars { color: #f59e0b; letter-spacing: .08em; white-space: nowrap; }
 .demo-stars span { color: var(--demo-border); }
+.demo-stars-text { color: #f59e0b; letter-spacing: .08em; }
 .demo-sample { display: flex; flex-direction: column; justify-content: end; gap: .35rem; height: 100%; padding-bottom: .2rem; font-size: .8rem; color: var(--demo-muted); }
 .demo-sample a { font-weight: 600; color: var(--demo-accent); text-decoration: underline; text-underline-offset: 3px; }
 .demo-callout { display: grid; align-content: start; gap: .65rem; height: 100%; padding: 1.25rem; border: 1px solid var(--demo-border); border-radius: .75rem; background: var(--demo-soft); color: var(--demo-text); font-size: .82rem; line-height: 1.6; }

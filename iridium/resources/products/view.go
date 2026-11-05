@@ -17,8 +17,7 @@ import (
 
 func NewViewPage() panelPage.IPanelPage {
 	driver := gormdriver.Get[database.Product]()
-	f := GetProductForm()
-	return PanelFormRecordPage("view", f.Disabled()).
+	return PanelFormRecordPage("view", ProductDetails()).
 		HeaderComponents(preview.Button("products-view")).
 		// Named, because the suppliers table's own routes use {id}.
 		RecordParam("product").

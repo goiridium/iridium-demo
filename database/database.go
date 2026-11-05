@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/iridiumgo/iridium/core/collections"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -137,8 +138,11 @@ type Product struct {
 	Featured    bool       `gorm:"default:false" json:"featured"`
 	DiscountPct float64    `gorm:"default:0" json:"discount_pct"`
 	Status      string     `gorm:"default:'active'" json:"status"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
+	// Specs are the product's specifications (material, weight, warranty) as
+	// ordered pairs, edited with a key-value field and stored as JSON.
+	Specs     []collections.Pair[string, string] `gorm:"serializer:json" json:"specs"`
+	CreatedAt time.Time                          `json:"created_at"`
+	UpdatedAt time.Time                          `json:"updated_at"`
 }
 
 // SalePrice is the price after the product's discount.
@@ -158,19 +162,22 @@ func (p Product) MarginPct() float64 {
 // Supplier provides stock. Products is a many-to-many relationship through the
 // supplier_products join table, and Deliveries a has-many.
 type Supplier struct {
-	ID           uint       `gorm:"primaryKey" json:"id"`
-	Name         string     `gorm:"not null" json:"name"`
-	Email        string     `json:"email"`
-	Country      string     `json:"country"`
-	LeadTimeDays int        `gorm:"default:7" json:"lead_time_days"`
-	Rating       int        `gorm:"default:3" json:"rating"`
-	Color        string     `json:"color"`
-	Preferred    bool       `gorm:"default:false" json:"preferred"`
-	Notes        string     `json:"notes"`
-	Products     []Product  `gorm:"many2many:supplier_products" json:"-" form:"-"`
-	Deliveries   []Delivery `gorm:"foreignKey:SupplierID" json:"-" form:"-"`
-	CreatedAt    time.Time  `json:"created_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	ID           uint   `gorm:"primaryKey" json:"id"`
+	Name         string `gorm:"not null" json:"name"`
+	Email        string `json:"email"`
+	Country      string `json:"country"`
+	LeadTimeDays int    `gorm:"default:7" json:"lead_time_days"`
+	Rating       int    `gorm:"default:3" json:"rating"`
+	Color        string `json:"color"`
+	Preferred    bool   `gorm:"default:false" json:"preferred"`
+	Notes        string `json:"notes"`
+	// Terms are the trading terms agreed with the supplier (payment, shipping,
+	// minimum order), edited with a key-value field and stored as JSON.
+	Terms      []collections.Pair[string, string] `gorm:"serializer:json" json:"terms"`
+	Products   []Product                          `gorm:"many2many:supplier_products" json:"-" form:"-"`
+	Deliveries []Delivery                         `gorm:"foreignKey:SupplierID" json:"-" form:"-"`
+	CreatedAt  time.Time                          `json:"created_at"`
+	UpdatedAt  time.Time                          `json:"updated_at"`
 }
 
 // DeliveryLine is one received line of a supplier delivery.

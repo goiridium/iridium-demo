@@ -381,6 +381,21 @@ func GetProductForm() *ProductForm {
 						Label("Image").
 						ColumnSpanFull(),
 				),
+			// A key-value field: ordered pairs saved as JSON in one column.
+			// Every row needs a key, and a key can't repeat.
+			FormCard("specs").
+				Label("Specifications").
+				Description("Shown on the product page as a table. Drag a row to reorder.").
+				Schema(
+					FormKeyValue("Specs").Label("").
+						KeyLabel("Specification").ValueLabel("Detail").
+						KeyPlaceholder("e.g. Weight").ValuePlaceholder("e.g. 1.6 kg").
+						AddLabel("Add a specification").
+						Reorderable().
+						MaxCount(12).
+						KeyRules(rules.MaxLength(40)).
+						ValueRules(rules.MaxLength(120)),
+				),
 		)
 }
 

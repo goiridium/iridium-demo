@@ -16,8 +16,7 @@ import (
 
 func NewViewPage() panelPage.IPanelPage {
 	driver := gormdriver.Get[database.Category]()
-	f := GetCategoryForm()
-	return PanelFormRecordPage("view", f.Disabled()).
+	return PanelFormRecordPage("view", CategoryDetails()).
 		HeaderComponents(preview.Button("categories-view")).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Category]) string {

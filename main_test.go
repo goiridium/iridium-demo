@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	gallery "github.com/goiridium/iridium-widget-gallery"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium/network/sse"
 	"golang.org/x/crypto/bcrypt"
@@ -283,7 +284,7 @@ func TestLoginAndResourceWorkflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, page = request("GET", "/admin", nil, false)
-	if got := statValue(t, page, "Inventory value"); got != fmt.Sprintf("$%.2f CAD", inventory) {
+	if got := metricValue(t, page, "Inventory value"); got != "$"+gallery.FormatNumber(inventory, 2) {
 		t.Fatalf("the dashboard kept stale inventory after restocking: %s", got)
 	}
 	_, page = request("GET", "/admin/products/"+stringID(product.ID)+"/edit", nil, false)
@@ -598,13 +599,16 @@ func rowAction(t *testing.T, page, id, name string) string {
 	return ""
 }
 
-func statValue(t *testing.T, page, title string) string {
+// metricValue reads a KPI tile from the widget gallery's Metrics widget.
+func metricValue(t *testing.T, page, label string) string {
 	t.Helper()
-	stat := regexp.MustCompile(`<p class="ir-stat-widget-title">` + regexp.QuoteMeta(title) + `</p>\s*<p\b[^>]*>`).FindString(page)
-	if value := attributes(stat)["data-count-to"]; value != "" {
-		return value
+	tile := regexp.MustCompile(`<span class="irwg-metric-label">` + regexp.QuoteMeta(label) + `</span>[\s\S]*?(<div class="irwg-metric-value"[^>]*>)`).FindStringSubmatch(page)
+	if len(tile) == 2 {
+		if value := attributes(tile[1])["data-count-to"]; value != "" {
+			return value
+		}
 	}
-	t.Fatalf("statistic %s is absent", title)
+	t.Fatalf("metric %s is absent", label)
 	return ""
 }
 

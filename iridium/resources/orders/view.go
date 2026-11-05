@@ -17,7 +17,6 @@ import (
 
 func NewViewPage() *panel.PanelFormRecordPage[database.Order] {
 	driver := gormdriver.Get[database.Order]()
-	f := GetOrderViewForm()
 
 	shipmentEdit := shipments.NewShipmentEditPage()
 	shipmentCreate := shipments.NewShipmentCreatePage()
@@ -34,7 +33,7 @@ func NewViewPage() *panel.PanelFormRecordPage[database.Order] {
 			return nil
 		})
 
-	return PanelFormRecordPage("view", f.Disabled()).
+	return PanelFormRecordPage("view", OrderDetails()).
 		HeaderComponents(preview.Button("orders-view")).
 		RecordParam("order").
 		Operation(enum.FormOperationView.String()).
@@ -79,6 +78,7 @@ func NewViewPage() *panel.PanelFormRecordPage[database.Order] {
 					return nil
 				}),
 		).
+		HeaderWidgets(OrderJourney()).
 		FooterWidgets(
 			shipments.TableWidget("shipments", shipments.ShipmentTableForOrder().ClickRecordPage(shipmentEdit)).
 				Label("Shipments"),

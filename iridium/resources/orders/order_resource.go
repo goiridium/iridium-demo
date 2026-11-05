@@ -550,65 +550,6 @@ func orderReview(field *ctxForm.Field[database.Order]) templ.Component {
 	})
 }
 
-// GetOrderViewForm is the read-only summary used by the order view page: the
-// same fields as the wizard, laid out flat and disabled.
-func GetOrderViewForm() *OrderForm {
-	driver := gormdriver.Get[database.Order]()
-	return Form(driver).
-		SchemaColumnsFixed(1).
-		Schema(
-			FormCard("summary").
-				Label("Order").
-				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
-				Schema(
-					FormInput("OrderNumber").
-						ColumnSpanFixed(1).
-						Label("Order number"),
-					FormSelect("CustomerID").
-						ColumnSpanFixed(1).
-						Label("Customer").
-						OptionsFn(func(ctx *ctxForm.Field[database.Order]) []collections.Pair[string, string] {
-							return database.CustomerPairs(ctx.Request.Context())
-						}),
-					FormRadio("Status").
-						ColumnSpanFull().
-						Label("Status").Options(orderStatuses()),
-					FormSwitch("Priority").
-						ColumnSpanFixed(1).
-						Label("Priority order"),
-					FormColorPicker("TagColor").
-						ColumnSpanFixed(1).
-						Label("Tag colour"),
-					FormTextArea("Notes").
-						ColumnSpanFull().
-						Label("Notes"),
-				),
-			FormCard("items").
-				Label("Line items").
-				Schema(
-					FormRepeater("Items").
-						Label("Line items").
-						SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
-						Schema(
-							FormSelect("ProductID").
-								ColumnSpanFixed(2).
-								Label("Product").
-								OptionsFn(func(ctx *ctxForm.Field[database.Order]) []collections.Pair[string, string] {
-									return database.ProductPairs(ctx.Request.Context())
-								}),
-							FormInput("Quantity").
-								ColumnSpanFixed(1).
-								Label("Qty").
-								Number().ModeNumeric(),
-							FormInput("UnitPrice").
-								ColumnSpanFixed(1).
-								Label("Unit price (CAD)").
-								Float().ModeDecimal(),
-						),
-				),
-		)
-}
-
 func customerLabelFromValue(ctx *ctxForm.Field[database.Order], value string) (string, error) {
 	if value == "" {
 		return "", nil

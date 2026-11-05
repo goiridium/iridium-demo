@@ -22,6 +22,9 @@ func seedInventory(db *gorm.DB) error {
 	if err := seedSuppliers(db); err != nil {
 		return err
 	}
+	if err := backfillSpecs(db); err != nil {
+		return err
+	}
 	return seedActivity(db)
 }
 

@@ -81,9 +81,9 @@ func sourceCatalogue() map[string]sourcePage {
 		}
 		pages[id] = page
 	}
-	add("dashboard", "Dashboard", "A panel page composed from Iridium's statistics, chart and table widgets. The order and activity tables at the foot of the page are Live and refresh over SSE.",
-		"The overview and task shortcuts are custom templ content, attached through CustomPanelPage.Content. The surrounding page, navigation, actions and widgets use Iridium. A small Alpine initialisation hook gives each chart a single component scope and keeps its theme listener tied to the page lifecycle.",
-		"iridium/panels/dashboard.go", "iridium/widgets/stat_widgets.go", "iridium/panels/chart_widget.go", "iridium/panels/guide.go", "iridium/pages/activity/activity.go", "public/runtime/interactions.js")
+	add("dashboard", "Overview", "A dashboard built from the iridium-widget-gallery plugin: KPI tiles, a status board, gauges, a category bar, a timeline, a bar list, meters, a tracker, a checklist, a heatmap, a callout and quick links. Each reads the store on every request; several poll to stay current, and their buttons run Go callbacks that refresh other widgets, show toasts or hide their own widget. Iridium's own charts and a Live order table sit beneath them.",
+		"The gallery is a separate plugin package, not part of Iridium core; its widgets are ordinary Iridium widgets in FooterWidgets. The welcome banner is custom templ content attached through CustomPanelPage.Content. A small Alpine initialisation hook gives each chart a single component scope and keeps its theme listener tied to the page lifecycle.",
+		"iridium/panels/dashboard.go", "iridium/panels/overview_widgets.go", "iridium/floor/floor.go", "iridium/panels/chart_widget.go", "iridium/panels/guide.go", "public/runtime/interactions.js")
 	add("showcase", "Explore Iridium", "A guided tour links to working examples of native forms, tables, actions and relationships.",
 		"The tour cards and palette buttons are custom page content. Themes are stylesheets registered with asset.CSS(...).Theme(key); the Appearance menu switches them with the iridium:theme trigger, the palette buttons with Iridium's $store.theme. A small interaction script keeps inbox opener clicks separate from outside-click dismissal and ensures each native chart initialises once.",
 		"iridium/panels/showcase.go", "iridium/panels/appearance.go", "iridium/panels/admin.go", "source_preview.go", "public/runtime/themes/forest.css", "public/runtime/themes/graphite.css", "public/runtime/demo.css", "public/runtime/interactions.js")
@@ -120,9 +120,12 @@ func sourceCatalogue() map[string]sourcePage {
 				"list":   "The resource defines a GORM-backed table with native columns, search, sorting, filters, pagination and actions.",
 				"create": "A native panel form validates the draft and persists it with FormSubmit.Save. The schema is shared with the edit and view pages.",
 				"edit":   "A native record form loads the selected model, validates changes and saves them through Iridium's driver.",
-				"view":   "The shared form is disabled for reading. Native record actions open the edit page or delete the record with confirmation.",
+				"view":   "The record page is a form of display fields: text, money and dates, badges, icons, colour swatches, images, key-value tables and repeaters, laid out in cards. Nothing on it can be saved. Native record actions open the edit page or delete the record with confirmation.",
 			}[operation]
 			paths := []string{directory + operation + ".go", directory + definition}
+			if operation == "view" && resource != "categories" && resource != "shipments" {
+				paths = append(paths, directory+"details.go")
+			}
 			if operation == "list" {
 				statsFile := map[string]string{
 					"users": "user_stats.go", "products": "product_stats.go",
@@ -140,18 +143,18 @@ func sourceCatalogue() map[string]sourcePage {
 				custom = "The gear opens per-user table settings. Each maps to a per-request table option (DensityFn, InfiniteScrollFn, LiveFn, PersistFn, ExcludeFn and others), so one definition renders differently for each user. The table is Live by default: the fulfilment floor and other users change orders, and every change pushes a refresh to tables whose FEID starts with \"orders\"."
 				paths = append(paths, "iridium/tablesettings/tablesettings.go")
 			case "orders-view":
-				custom = "NestedPages mounts the shipment pages beneath this order, and a TableWidget lists them. The shipment table's request-scoped driver limits it to this order."
+				custom = "The journey is a Stepper from the iridium-widget-gallery plugin. It polls, so it follows the order across the fulfilment floor, and a pending order's floor step has a Release button that runs a Go callback. NestedPages mounts the shipment pages beneath this order, and a TableWidget lists them. The shipment table's request-scoped driver limits it to this order."
 			case "customers-view":
-				custom = "A TableWidget of this customer's orders sits in the page footer. Its request-scoped driver scopes the table to the customer named in the route."
+				custom = "The KPI tiles are a Metrics widget from the iridium-widget-gallery plugin, reading the customer named in the route. A TableWidget of this customer's orders sits in the page footer. Its request-scoped driver scopes the table to the customer named in the route."
 			case "products-create", "products-edit":
-				custom = "The margin panel is a FormCustom component computed from the live draft. The SKU uses live pattern and uniqueness validation, the stock hint is a DescriptionFn, and saving below cost asks for confirmation through RequiresConfirmationFn."
+				custom = "The margin panel is a FormCustom component computed from the live draft. The SKU uses live pattern and uniqueness validation, the stock hint is a DescriptionFn, and saving below cost asks for confirmation through RequiresConfirmationFn. Specifications are a FormKeyValue field: rows of keys and values saved as JSON in one column."
 			case "products-view":
 				custom = "The Supplied by table is the product side of a many-to-many relationship, built with Iridium's generic table builders."
 				paths = append(paths, directory+"relations.go")
 			case "suppliers-create", "suppliers-edit":
-				custom = "Live validation: the email is checked for duplicates as you type, the lead time and rating describe their consequences, and Preferred is validated against the rating beside it."
+				custom = "Live validation: the email is checked for duplicates as you type, the lead time and rating describe their consequences, and Preferred is validated against the rating beside it. Trading terms are a FormKeyValue field with draggable rows."
 			case "suppliers-view":
-				custom = "Both relationships sit beneath the record: linked products (many-to-many, with link and unlink actions) and deliveries (has-many)."
+				custom = "Both relationships sit beneath the record: linked products (many-to-many, with link and unlink actions) and deliveries (has-many). The KPI tiles above are a Metrics widget from the iridium-widget-gallery plugin."
 				paths = append(paths, "iridium/resources/products/relations.go", "iridium/resources/deliveries/delivery_resource.go")
 			}
 			add(resource+"-"+operation, resource+" / "+operation, description, custom, paths...)

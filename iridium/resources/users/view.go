@@ -16,8 +16,7 @@ import (
 
 func viewPage() panelPage.IPanelPage {
 	driver := gormdriver.Get[database.User]()
-	f := userResourceForm()
-	return PanelFormRecordPage("view", f.Disabled()).
+	return PanelFormRecordPage("view", userDetails()).
 		HeaderComponents(preview.Button("users-view")).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {

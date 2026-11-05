@@ -14,6 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/field/display"
 	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
@@ -62,7 +63,7 @@ func NewListPage() panelPage.IPanelPage {
 }
 
 func NewViewPage() panelPage.IPanelPage {
-	return PanelFormRecordPage("view", GetDeliveryForm().Disabled()).
+	return PanelFormRecordPage("view", DeliveryDetails()).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Delivery]) string {
 			return "Delivery " + ctx.Model.Reference
@@ -129,27 +130,51 @@ func SupplierDeliveriesTable() *DeliveryTable {
 		})
 }
 
-func GetDeliveryForm() *DeliveryForm {
+// DeliveryDetails is a delivery's read-only record: display fields, with the
+// supplier through a dotted name and the received lines in a display
+// repeater. A delivery is history, so it has no edit page.
+func DeliveryDetails() *DeliveryForm {
 	return Form(gormdriver.Get[database.Delivery]()).
 		Schema(
-			FormCard("delivery").Label("Delivery").SchemaColumns(map[string]int{"xs": 1, "md": 3}).
+			FormCard("delivery").Label("Delivery").SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
 				Schema(
-					FormInput("Reference").ColumnSpanFixed(1),
-					FormSelect("SupplierID").Label("Supplier").ColumnSpanFixed(1).
-						OptionsFn(func(ctx *ctxForm.Field[database.Delivery]) []collections.Pair[string, string] {
-							return database.SupplierPairs(ctx.Request.Context())
+					DisplayText("Reference").Copyable(),
+					DisplayText("Supplier.Name").Label("Supplier").
+						URL(func(_ string, ctx *ctxForm.Field[database.Delivery]) string {
+							d, err := ctx.Record()
+							if err != nil || d == nil {
+								return ""
+							}
+							return fmt.Sprintf("/admin/suppliers/%d/view", d.SupplierID)
 						}),
-					FormInput("FileName").Label("Uploaded file").ColumnSpanFixed(1),
-					FormTextArea("Notes").ColumnSpanFull(),
+					DisplayText("ReceivedBy").Label("Received by"),
+					DisplayText("CreatedAt").Label("Received").DateTime("2 Jan 2006, 15:04"),
+					DisplayText("Units").Label("Units received").Numeric(),
+					DisplayText("Value").Money("CAD"),
+					DisplayBadge("Skipped").Label("Lines skipped").
+						Format(func(value string, _ *ctxForm.Field[database.Delivery]) string {
+							if value == "0" {
+								return "None"
+							}
+							return value
+						}).
+						VariantFn(func(value string, _ *ctxForm.Field[database.Delivery]) display.BadgeVariant {
+							if value != "0" {
+								return display.BadgeDestructive
+							}
+							return display.BadgeSecondary
+						}),
+					DisplayText("FileName").Label("Delivery note").Placeholder("Entered by hand"),
+					DisplayText("Notes").ColumnSpanFull().Placeholder("No notes."),
 				),
 			FormCard("lines").Label("Received lines").
 				Schema(
-					FormRepeater("Lines").Label("").SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
+					DisplayRepeater("Lines").Label("").SchemaColumns(map[string]int{"xs": 2, "lg": 4}).
 						Schema(
-							FormInput("SKU").ColumnSpanFixed(1),
-							FormInput("Name").Label("Product").ColumnSpanFixed(1),
-							FormInput("Quantity").Label("Qty").Number().ColumnSpanFixed(1),
-							FormInput("UnitCost").Label("Unit cost (CAD)").Float().ModeDecimal().ColumnSpanFixed(1),
+							DisplayText("SKU").Copyable(),
+							DisplayText("Name").Label("Product"),
+							DisplayText("Quantity").Label("Qty").Numeric(),
+							DisplayText("UnitCost").Label("Unit cost").Money("CAD"),
 						),
 				),
 		)

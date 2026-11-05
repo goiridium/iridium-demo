@@ -1,6 +1,8 @@
 package products
 
 import (
+	"fmt"
+
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -13,12 +15,14 @@ import (
 func NewEditPage() panelPage.IPanelPage {
 	f := GetProductForm()
 	f.Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
-		if _, err := ctx.Save(); err != nil {
+		product, err := ctx.Save()
+		if err != nil {
 			return err
 		}
 		notification.New("Product updated").
 			Type(notification.Success).
 			Send(ctx)
+		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "catalogue", "Product "+product.Name+" updated", fmt.Sprintf("/admin/products/%d/view", product.ID))
 		return nil
 	})
 	return PanelFormRecordPage("edit", f).

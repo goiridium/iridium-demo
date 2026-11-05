@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/display"
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
@@ -105,6 +106,45 @@ func FormCustom(name string) *components.CustomResolvable[database.Order] {
 	return components.NewCustomResolvable[database.Order](name)
 }
 
+// Display fields: a record's values shown in place of inputs. They sit in
+// a form's schema like fields; a view page is a form of display fields.
+
+// DisplayText shows a value as text: numbers, money, dates, links, lists.
+func DisplayText(name string) *display.TextResolvable[database.Order] {
+	return display.NewTextResolvable[database.Order](name)
+}
+
+// DisplayBadge shows each value as a badge whose style can follow the value.
+func DisplayBadge(name string) *display.BadgeResolvable[database.Order] {
+	return display.NewBadgeResolvable[database.Order](name)
+}
+
+// DisplayIcon shows each value as an icon; a bool shows as a check or a cross.
+func DisplayIcon(name string) *display.IconResolvable[database.Order] {
+	return display.NewIconResolvable[database.Order](name)
+}
+
+// DisplayImage shows each value as an image.
+func DisplayImage(name string) *display.ImageResolvable[database.Order] {
+	return display.NewImageResolvable[database.Order](name)
+}
+
+// DisplayColor shows each value as a colour swatch beside its text.
+func DisplayColor(name string) *display.ColorResolvable[database.Order] {
+	return display.NewColorResolvable[database.Order](name)
+}
+
+// DisplayKeyValue shows a []Pair field as a table of keys and values.
+func DisplayKeyValue(name string) *display.KeyValueResolvable[database.Order] {
+	return display.NewKeyValueResolvable[database.Order](name)
+}
+
+// DisplayRepeater shows each item of a slice field with the display fields
+// in its .Schema().
+func DisplayRepeater(name string) *display.RepeaterResolvable[database.Order] {
+	return display.NewRepeaterResolvable[database.Order](name)
+}
+
 // Form Layouts //
 
 // FormGrid is an invisible <div> element that group form elements together.
@@ -130,6 +170,14 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[database.Order] {
 // package for full configuration.
 func FormRepeater(name string) *repeater.RepeaterResolvable[database.Order] {
 	return repeater.NewRepeaterResolvable[database.Order](name)
+}
+
+// FormKeyValue edits an ordered list of string pairs as rows of key and value
+// inputs, saved into a []Pair on the model (GORM's json serializer stores it
+// in one column). Rows can be added and deleted; .Reorderable() lets the user
+// drag them. Every row needs a key, and keys must be distinct.
+func FormKeyValue(name string) *repeater.KeyValueResolvable[database.Order] {
+	return repeater.NewKeyValueResolvable[database.Order](name)
 }
 
 // FormTabs is a tab strip. Pass a list of FormTab to its .Schema() method

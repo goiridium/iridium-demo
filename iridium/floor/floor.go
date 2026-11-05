@@ -202,7 +202,7 @@ func (f *Floor) Step(ctx context.Context) {
 	}
 	if now.Sub(f.lastArrival) >= arrivalEvery {
 		f.lastArrival = now
-		ordersChanged = f.arrive(ctx) || ordersChanged
+		ordersChanged = arrive(ctx, f.rng, false) || ordersChanged
 	}
 	ordersChanged = deliver(ctx) || ordersChanged
 
@@ -300,11 +300,23 @@ func release(ctx context.Context) bool {
 	return true
 }
 
-// arrive takes in a new web order while the pending queue is short.
-func (f *Floor) arrive(ctx context.Context) bool {
+// PlaceWebOrder takes in a web order now, as if a customer had just checked
+// out, however long the pending queue is. It reports whether one was placed.
+func PlaceWebOrder(ctx context.Context) bool {
+	placed := arrive(ctx, rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 3)), true)
+	if placed {
+		notify.OrdersChanged()
+	}
+	return placed
+}
+
+// arrive takes in a new web order while the pending queue is short, or
+// always when forced. The floor's loop passes its own generator; a request
+// passes a fresh one, since the loop's isn't safe to share.
+func arrive(ctx context.Context, rng *rand.Rand, force bool) bool {
 	var pending int64
 	database.DB.WithContext(ctx).Model(&database.Order{}).Where("status = ?", "pending").Count(&pending)
-	if pending >= maxPending {
+	if pending >= maxPending && !force {
 		return false
 	}
 	var customers []database.Customer
@@ -314,17 +326,17 @@ func (f *Floor) arrive(ctx context.Context) bool {
 	if len(customers) == 0 || len(products) == 0 {
 		return false
 	}
-	customer := customers[f.rng.IntN(len(customers))]
+	customer := customers[rng.IntN(len(customers))]
 	order := database.Order{
-		OrderNumber: fmt.Sprintf("NW-%s-%04d", time.Now().Format("0102"), f.rng.IntN(10000)),
+		OrderNumber: fmt.Sprintf("NW-%s-%04d", time.Now().Format("0102"), rng.IntN(10000)),
 		CustomerID:  customer.ID,
 		Status:      "pending",
-		Priority:    f.rng.IntN(5) == 0,
+		Priority:    rng.IntN(5) == 0,
 		Notes:       "Placed on the web store.",
 	}
-	for _, i := range f.rng.Perm(len(products))[:1+f.rng.IntN(min(3, len(products)))] {
+	for _, i := range rng.Perm(len(products))[:1+rng.IntN(min(3, len(products)))] {
 		p := products[i]
-		order.Items = append(order.Items, database.OrderLineItem{ProductID: p.ID, Quantity: 1 + f.rng.IntN(4), UnitPrice: p.SalePrice()})
+		order.Items = append(order.Items, database.OrderLineItem{ProductID: p.ID, Quantity: 1 + rng.IntN(4), UnitPrice: p.SalePrice()})
 	}
 	if database.DB.WithContext(ctx).Create(&order).Error != nil {
 		return false

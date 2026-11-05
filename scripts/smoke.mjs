@@ -50,10 +50,11 @@ async function request(route, method = 'GET', data, extra = []) {
   return { status: result.status, headers: responseHeaders, body, html: new TextDecoder().decode(body) };
 }
 const rows = html => [...html.matchAll(/<tr\b([^>]*data-row-id="\d+"[^>]*)>([\s\S]*?)<\/tr>/g)].map(m => ({ id: attrs(m[1])['data-row-id'], html: m[2], text: decode(m[2].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')) }));
-const statValue = (html, title) => {
-  const stat = html.match(new RegExp('<p class="ir-stat-widget-title">' + title + '</p>\\s*<p\\b[^>]*>'));
-  assert(stat, `Statistic ${title} must render`);
-  return attrs(stat[0])['data-count-to'];
+// A KPI tile from the widget gallery's Metrics widget on the overview.
+const metricValue = (html, label) => {
+  const tile = html.match(new RegExp('<span class="irwg-metric-label">' + label + '</span>[\\s\\S]*?(<div class="irwg-metric-value"[^>]*>)'));
+  assert(tile, `Metric ${label} must render`);
+  return attrs(tile[1])['data-count-to'];
 };
 const stock = row => Number(decode(row.html.match(/data-col-key="Stock"[^>]*>([\s\S]*?)<\/td>/)[1]).replace(/<[^>]*>/g, '').match(/\d+/)[0]);
 async function rowAction(resource, id, name, search) {
@@ -121,7 +122,8 @@ try {
     assert.equal(preview.status, 200);
     for (const file of JSON.parse(preview.html).files) assert.equal(file.code, fs.readFileSync(path.join(root, file.path), 'utf8'));
   }
-  const pipeline = html => JSON.parse(attrs(html.match(/<div\b[^>]*id="chart-order-status"[^>]*>/)[0])['data-chart-series'])[0].data;
+  // The gallery's category bar lists each status's count in its legend.
+  const pipeline = html => [...html.slice(html.indexOf('id="irwg-pipeline"')).matchAll(/irwg-legend-value">(\d+)</g)].slice(0, 5).map(m => Number(m[1]));
   assert.deepEqual(pipeline((await request('/admin')).html), [3, 4, 4, 3, 1]);
   for (const [resource, secondCount, sortKey] of [['products', 10, 'Name'], ['customers', 2, 'Name'], ['orders', 5, 'OrderNumber'], ['team', 2, 'Name']]) {
     // Customers and products create in a modal; their icon action opens the full page.
@@ -190,10 +192,10 @@ try {
   const createdProducts = await table('products', { search: 'WASM smoke product' });
   assert.equal(createdProducts.length, 1);
   const productID = createdProducts[0].id;
-  const inventoryBefore = Number(statValue((await request('/admin')).html, 'Inventory value').replace(/[^\d.]/g, ''));
+  const inventoryBefore = Number(metricValue((await request('/admin')).html, 'Inventory value').replace(/[^\d.]/g, ''));
   await rowAction('products', productID, 'restock', 'WASM smoke product');
   assert.equal(stock((await table('products', { search: 'WASM smoke product' }))[0]), 17);
-  const inventoryAfter = Number(statValue((await request('/admin')).html, 'Inventory value').replace(/[^\d.]/g, ''));
+  const inventoryAfter = Number(metricValue((await request('/admin')).html, 'Inventory value').replace(/[^\d.]/g, ''));
   assert.equal(+(inventoryAfter - inventoryBefore).toFixed(2), 427.5, 'Restocking must update the live dashboard inventory');
   const valuation = await request('/admin/products/table/bulk-actions/inventory-value', 'POST', new URLSearchParams([['ids', productID], ['ids', '2']]));
   assert.equal(valuation.status, 200, valuation.html);

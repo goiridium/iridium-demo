@@ -20,7 +20,7 @@ import (
 // products it is linked to (many-to-many) and its deliveries (has-many).
 func NewViewPage() panelPage.IPanelPage {
 	driver := gormdriver.Get[database.Supplier]()
-	return PanelFormRecordPage("view", GetSupplierForm().Disabled()).
+	return PanelFormRecordPage("view", SupplierDetails()).
 		HeaderComponents(preview.Button("suppliers-view")).
 		RecordParam("supplier").
 		Operation(enum.FormOperationView.String()).
@@ -30,6 +30,7 @@ func NewViewPage() panelPage.IPanelPage {
 		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) string {
 			return fmt.Sprintf("%s · %d-day lead time · %s", ctx.Model.Country, ctx.Model.LeadTimeDays, ctx.Model.Email)
 		}).
+		HeaderWidgets(SupplierMetrics()).
 		FooterWidgets(
 			products.TableWidget("products", products.SuppliedProductsTable()).Label("Products supplied"),
 			deliveries.TableWidget("deliveries", deliveries.SupplierDeliveriesTable()).Label("Deliveries"),

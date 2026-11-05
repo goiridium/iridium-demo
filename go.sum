@@ -10,6 +10,8 @@ github.com/asosick/iridium_layout_manager v0.0.0-20261016175445-e5c8e114a2de h1:
 github.com/asosick/iridium_layout_manager v0.0.0-20261016175445-e5c8e114a2de/go.mod h1:d8MOkGYYAPPwYsx2KdykCsNm7cicE4kDmNR+KnqfHyo=
 github.com/go-playground/form v3.1.4+incompatible h1:lvKiHVxE2WvzDIoyMnWcjyiBxKt2+uFJyZcPYWsLnjI=
 github.com/go-playground/form v3.1.4+incompatible/go.mod h1:lhcKXfTuhRtIZCIKUeJ0b5F207aeQCPbZU09ScKjwWg=
+github.com/goiridium/iridium-widget-gallery v0.0.0-20261105174434-978fa79d632f h1:5HuDmyW3/JhEHkGRpiALMwNP5Smxl8KBwnyErggORRc=
+github.com/goiridium/iridium-widget-gallery v0.0.0-20261105174434-978fa79d632f/go.mod h1:WzbbYNRDrsH1daHc1QRvMEzDSHS8abbDipNQgxtBD2s=
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
 github.com/google/gofuzz v1.2.0 h1:xRy4A+RhZaiKjJ1bPfwQ8sedCA+YS2YcCHW6ec7JMi0=
@@ -20,8 +22,8 @@ github.com/gorilla/securecookie v1.1.2 h1:YCIWL56dvtr73r6715mJs5ZvhtnY73hBvEF8kX
 github.com/gorilla/securecookie v1.1.2/go.mod h1:NfCASbcHqRSY+3a8tlWJwsQap2VX5pwzwo4h3eOamfo=
 github.com/gorilla/sessions v1.4.0 h1:kpIYOp/oi6MG/p5PgxApU8srsSw9tuFbt46Lt7auzqQ=
 github.com/gorilla/sessions v1.4.0/go.mod h1:FLWm50oby91+hl7p/wRxDth9bWSuk0qVL2emc7lT5ik=
-github.com/iridiumgo/iridium v0.1.0-alpha.19 h1:eIeRGlxEy6VNPRV64RePgwNQs2XIeFkMhFEA/e4FPFI=
-github.com/iridiumgo/iridium v0.1.0-alpha.19/go.mod h1:frHjfLmxey+FYBHWuPLvEk6Gql7+PpD6zVQdDAfU7xg=
+github.com/iridiumgo/iridium v0.1.0-alpha.19.0.20261105155516-6b5344c68221 h1:ddRrm95Ac9JDoiao6vJrmf6N53LyQNCqa5B5bRxUUS4=
+github.com/iridiumgo/iridium v0.1.0-alpha.19.0.20261105155516-6b5344c68221/go.mod h1:frHjfLmxey+FYBHWuPLvEk6Gql7+PpD6zVQdDAfU7xg=
 github.com/iridiumgo/iridium-icons v1.0.9 h1:Vmcmil79XPkUCNPVeroFphzcdd4h0RT22MnR3zVIB0M=
 github.com/iridiumgo/iridium-icons v1.0.9/go.mod h1:FTXD2M+3gIbsYDsh/ddWQvjEClO7B2rgB+EHwH03mFY=
 github.com/jackc/pgpassfile v1.0.0 h1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=

@@ -244,6 +244,21 @@ func GetSupplierForm() *SupplierForm {
 					FormTextArea("Notes").ColumnSpanFull().
 						Resizable(),
 				),
+			// A key-value field: ordered pairs saved as JSON in one column.
+			// Every row needs a key, and a key can't repeat.
+			FormCard("terms").
+				Label("Trading terms").
+				Description("Account number, payment, shipping: whatever was agreed. Drag a row to reorder.").
+				Schema(
+					FormKeyValue("Terms").Label("").
+						KeyLabel("Term").ValueLabel("Agreed").
+						KeyPlaceholder("e.g. Payment").ValuePlaceholder("e.g. Net 30").
+						AddLabel("Add a term").
+						Reorderable().
+						MaxCount(12).
+						KeyRules(rules.MaxLength(40)).
+						ValueRules(rules.MaxLength(120)),
+				),
 		)
 }
 

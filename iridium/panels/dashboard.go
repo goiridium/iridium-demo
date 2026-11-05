@@ -1,10 +1,8 @@
 package panels
 
 import (
-	"github.com/iridiumgo/iridium-demo/iridium/pages/activity"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
-	"github.com/iridiumgo/iridium-demo/iridium/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -31,19 +29,15 @@ func NewDashboard() panelPage.IPanelPage {
 		HeaderActions(createAction).
 		HeaderComponents(preview.Button("dashboard")).
 		Content(storeOverview()).ContentSize(enum.PageSize12Xl).
-		HeaderWidgets(
-			widgets.NewStatWidget(),
-		).
-		FooterColumns(map[string]int{"xs": 1, "lg": 2}).
-		FooterWidgets(
-			NewOrderStatusChart(),
+		// The dashboard below the welcome: widgets from the widget gallery
+		// plugin, with Iridium's own charts and a live table.
+		FooterColumns(map[string]int{"xs": 1, "md": 2, "xl": 3}).
+		FooterWidgets(append(overviewWidgets(),
 			NewCategoryChart(),
 			NewOrdersTrendChart().SpanFull(),
+			storeShortcuts(),
 			orders.TableWidget("recent-orders", orders.RecentOrdersTable()).
 				Label("Recent orders · live").
 				SpanFull(),
-			activity.TableWidget("latest-activity", activity.LatestTable()).
-				Label("Latest activity · live").
-				SpanFull(),
-		)
+		)...)
 }
