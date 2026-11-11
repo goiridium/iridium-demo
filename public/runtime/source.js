@@ -140,7 +140,15 @@
     open(trigger);
   });
   // Closing before a page swap keeps the preview attached to the page that opened it.
-  document.addEventListener('htmx:before:swap', () => {
-    if (dialog?.open) dialog.close();
+  // Widgets poll and live tables refresh with swaps of their own; those leave the
+  // page in place, so only a swap that replaces the body, the drawer or its
+  // opener closes it.
+  document.addEventListener('htmx:before:swap', event => {
+    if (!dialog?.open) return;
+    const detail = event.detail || {};
+    let target = detail.ctx?.target || detail.target || event.target;
+    if (typeof target === 'string') target = document.querySelector(target);
+    if (typeof target?.contains !== 'function') return;
+    if (target === document.body || target === document.documentElement || target.contains(dialog) || (opener && target.contains(opener))) dialog.close();
   });
 })();

@@ -16,6 +16,7 @@ class Element {
   set textContent(value) { this.text = String(value); this.children = []; }
   set innerHTML(_) { throw new Error('Source must never be inserted as HTML'); }
   get parentElement() { return this.parent; }
+  contains(node) { for (let current = node; current; current = current.parent) if (current === this) return true; return false; }
   get isConnected() { return this.root || this.parent?.isConnected || false; }
   append(...nodes) { for (const node of nodes) { node.parent = this; this.children.push(node); } }
   replaceChildren(...nodes) { this.text = ''; this.children = []; this.append(...nodes); }
@@ -89,7 +90,11 @@ assert.equal(files.children[0].attributes.get('aria-current'), 'false');
 await find('demo-source-toolbar').children[1].emit('click');
 assert.equal(clipboard, page.files[1].code, 'Copy must follow the selected file');
 
-await document.emit('htmx:before:swap');
+const widget = new Element('div');
+document.body.append(widget);
+await document.emit('htmx:before:swap', { detail: { ctx: { target: widget } } });
+assert(find('demo-source-drawer').open, 'A polling widget swap must not close the drawer');
+await document.emit('htmx:before:swap', { detail: { ctx: { target: document.body } } });
 assert(!find('demo-source-drawer').open && !classes.has('demo-source-open'));
 assert(first.focused, 'Closing must return focus to the page button');
 await click(first);
