@@ -1,6 +1,6 @@
 module github.com/iridiumgo/iridium-demo
 
-go 1.27.0
+go 1.27.2
 
 require (
 	github.com/a-h/templ v0.3.1020
@@ -8,10 +8,10 @@ require (
 	github.com/asosick/iridium_layout_manager v0.0.0-20261016175445-e5c8e114a2de
 	github.com/goiridium/iridium-widget-gallery v0.0.0-20261105174434-978fa79d632f
 	github.com/google/uuid v1.6.0
-	github.com/iridiumgo/iridium v0.1.0-alpha.19.0.20261105155516-6b5344c68221
+	github.com/iridiumgo/iridium v0.1.0-alpha.23
 	github.com/iridiumgo/iridium-icons v1.0.9
 	github.com/ncruces/go-sqlite3/gormlite v0.34.0
-	golang.org/x/crypto v0.57.0
+	golang.org/x/crypto v0.58.0
 	gorm.io/driver/sqlite v1.6.0
 	gorm.io/gorm v1.31.2
 )
@@ -26,6 +26,6 @@ require (
 	github.com/ncruces/go-sqlite3 v0.35.6 // indirect
 	github.com/ncruces/go-sqlite3-wasm/v6 v6.3.35304 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
-	golang.org/x/text v0.42.0 // indirect
+	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/text v0.43.0 // indirect
 )
