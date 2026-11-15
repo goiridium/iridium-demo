@@ -98,13 +98,14 @@ func newAislePage() *panel.PanelFormRecordPage[warehouse.Aisle] {
 		ContentSize(enum.PageSize10Xl)
 
 	// Previous and Next walk the hall's aisles by rewriting the route's aisle.
+	// The page's URL is relative to the panel, so HXRedirect adds its prefix.
 	step := func(offset int) func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) error {
 		return func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) error {
 			url, err := page.URL(ctx.Request, routes.Set("aisle", int(ctx.Model.ID)+offset))
 			if err != nil {
 				return err
 			}
-			ctx.HXRedirectRaw(url)
+			ctx.HXRedirect(url)
 			return nil
 		}
 	}

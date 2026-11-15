@@ -559,6 +559,11 @@ func TestWarehouseAislesAndBins(t *testing.T) {
 	if strings.Contains(page, "Previous aisle") {
 		t.Fatal("the first aisle offered a previous aisle")
 	}
+	// Next and Previous stay inside the panel.
+	res, _ := s.post("/admin/warehouse/halls/3/aisles/1/header-actions/next", url.Values{})
+	assertNavigation(t, res, "/admin/warehouse/halls/3/aisles/2")
+	res, _ = s.post("/admin/warehouse/halls/3/aisles/2/header-actions/previous", url.Values{})
+	assertNavigation(t, res, "/admin/warehouse/halls/3/aisles/1")
 	before := strings.Count(page, `data-row-id=`)
 
 	action, values := browserForm(t, page)
