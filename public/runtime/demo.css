@@ -69,14 +69,19 @@ html { scroll-behavior: smooth; }
 .demo-stars-text { color: #f59e0b; letter-spacing: .08em; }
 .demo-sample { display: flex; flex-direction: column; justify-content: end; gap: .35rem; height: 100%; padding-bottom: .2rem; font-size: .8rem; color: var(--demo-muted); }
 .demo-sample a { font-weight: 600; color: var(--demo-accent); text-decoration: underline; text-underline-offset: 3px; }
-.demo-callout { display: grid; align-content: start; gap: .65rem; height: 100%; padding: 1.25rem; border: 1px solid var(--demo-border); border-radius: .75rem; background: var(--demo-soft); color: var(--demo-text); font-size: .82rem; line-height: 1.6; }
+.demo-callout { container-type: inline-size; display: grid; align-content: start; gap: .65rem; height: 100%; padding: 1.25rem; border: 1px solid var(--demo-border); border-radius: .75rem; background: var(--demo-soft); color: var(--demo-text); font-size: .82rem; line-height: 1.6; }
 .demo-callout p:not(.demo-eyebrow) { color: var(--demo-muted); }
 .demo-callout ul { display: grid; gap: .3rem; padding-left: 1rem; list-style: disc; color: var(--demo-muted); }
 .demo-callout strong { font-size: 1.05rem; line-height: 1.35; }
-.demo-callout dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.demo-callout dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .demo-callout dl div { padding: .5rem .6rem; border-radius: .5rem; background: var(--demo-surface); border: 1px solid var(--demo-border); }
 .demo-callout dt { font-size: .68rem; color: var(--demo-muted); }
 .demo-callout dd { font-size: 1.1rem; font-weight: 650; }
+/* In a narrow column, such as a one-column block in the control room, the figures become rows of label and value. */
+@container (max-width: 17.5rem) { .demo-callout dl { grid-template-columns: minmax(0, 1fr); gap: .35rem; } .demo-callout dl div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; } .demo-callout dt { font-size: .75rem; } .demo-callout dd { font-size: 1rem; } }
+/* The control room's layout grid keeps its columns at every width. When it is too narrow for them, on a phone or beside the sidebar on a tablet, each block takes a full row. */
+.lm-grid[data-lm-grid] { container-type: inline-size; }
+@container (max-width: 40rem) { .lm-grid[data-lm-grid] > .lm-block { grid-column: 1 / -1; } }
 .demo-callout-ok { border-color: color-mix(in oklab, #16a34a 45%, var(--demo-border)); }
 .demo-callout-warn { border-color: color-mix(in oklab, #d97706 60%, var(--demo-border)); background: color-mix(in oklab, #f59e0b 9%, var(--demo-surface)); }
 .demo-callout-bad { border-color: color-mix(in oklab, #dc2626 55%, var(--demo-border)); background: color-mix(in oklab, #ef4444 8%, var(--demo-surface)); }
