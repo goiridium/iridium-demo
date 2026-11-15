@@ -107,7 +107,9 @@ await settle();
 assert(!find('demo-source-drawer').open, 'A delayed request must not reopen a closed drawer');
 
 const next = trigger('orders-edit');
+find('demo-source-drawer').scrollTop = 900;
 await click(next);
+assert.equal(find('demo-source-drawer').scrollTop, 0, 'On a phone the whole drawer scrolls; another page must start at the top');
 assert.equal(pending[2].url, '/admin/demo/source/orders-edit');
 respond(pending[2], { ...page, title: 'Orders / edit', custom: 'Custom extension explained here' });
 await settle();

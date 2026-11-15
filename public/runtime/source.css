@@ -37,6 +37,14 @@ html.demo-source-open { overflow: hidden; }
 .demo-source-drawer button:focus-visible, .demo-source-code:focus-visible { outline: 2px solid var(--source-blue); outline-offset: 3px; }
 @keyframes demo-source-enter { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 @media (max-width: 640px) { .demo-source-header, .demo-source-toolbar { padding: 1rem; } .demo-source-description, .demo-source-files, .demo-source-code { padding-inline: 1rem; } .demo-source-custom { margin-inline: 1rem; } }
+/* On a phone or in a short window, the description and file list can fill the screen, so the whole drawer scrolls and its title bar stays in view. */
+@media (max-width: 640px), (max-height: 680px) {
+  .demo-source-drawer[open] { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .demo-source-header { position: sticky; top: 0; z-index: 1; background: var(--source-bg); }
+  .demo-source-code { overflow-y: hidden; }
+  .demo-source-status { position: sticky; bottom: 0; background: var(--source-bg); }
+  .demo-source-status:empty { min-height: 0; padding-block: 0; border-top-width: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .demo-source-drawer[open] { animation: none; } }
 .demo-login-source { display: flex; justify-content: center; margin-top: 1.25rem; }
 .demo-color-dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 9999px; border: 1px solid rgba(0, 0, 0, .18); vertical-align: -1px; }

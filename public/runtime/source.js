@@ -108,6 +108,8 @@
     status.textContent = '';
     dialog.setAttribute('aria-busy', 'true');
     if (!dialog.open) dialog.showModal();
+    // On a phone the whole drawer scrolls; each page's source starts at the top.
+    dialog.scrollTop = 0;
     document.documentElement.classList.add('demo-source-open');
     try {
       const response = await fetch('/admin/demo/source/' + encodeURIComponent(trigger.dataset.demoSource), { signal: pending.signal });
