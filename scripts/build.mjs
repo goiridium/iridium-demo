@@ -31,7 +31,7 @@ fs.copyFileSync(path.join(dist, 'index.html'), path.join(rt, 'launch.html'));
 fs.writeFileSync(path.join(rt, name), gz);
 const goroot = go(['env', 'GOROOT']).trim();
 fs.copyFileSync(path.join(goroot, 'lib/wasm/wasm_exec.js'), path.join(rt, 'wasm_exec.js'));
-const [irDir, irVersion] = go(['list', '-m', '-f', '{{.Dir}}\n{{.Version}}', 'github.com/iridiumgo/iridium']).trim().split('\n');
+const [irDir, irVersion] = go(['list', '-m', '-f', '{{.Dir}}\n{{.Version}}', 'github.com/goiridium/iridium']).trim().split('\n');
 const assets = path.join(dist, 'static/assets');
 fs.cpSync(path.join(irDir, 'static/assets'), assets, { recursive: true, filter: src => !/\.(br|gz)$/.test(src) });
 for (const [p, directory] of walk(assets)) fs.chmodSync(p, directory ? 0o755 : 0o644);
