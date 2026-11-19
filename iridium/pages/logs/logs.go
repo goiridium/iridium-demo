@@ -35,9 +35,12 @@ func NewLogsPage() pages.IPanelPage {
 		panic(err)
 	}
 	return PanelFormPage("logs", logsForm()).
-		Title("System logs").NavLabel("System logs").
+		Title("System logs").
+		NavLabel("System logs").
 		Description("The server's own log files, streamed live by the iridium-logger plugin.").
-		NavGroup("Administration").NavIcon(icons.Logs).NavOrder(2).
+		NavGroup("Administration").
+		NavIcon(icons.Logs).
+		NavOrder(2).
 		HeaderComponents(preview.Button("logs")).
 		CanAccess(func(ctx *ctxPanel.PanelPage) bool { return database.IsAdminContext(ctx) }).
 		CustomRoutes(func(mux wrapper.IMux) {

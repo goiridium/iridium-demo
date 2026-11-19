@@ -30,7 +30,8 @@ func NewViewPage() pages.IPanelPage {
 		}).
 		// The other side of the supplier relationship.
 		FooterWidgets(
-			tablewidget.New("suppliers", ProductSuppliersTable()).Label("Supplied by"),
+			tablewidget.New("suppliers", ProductSuppliersTable()).
+				Label("Supplied by"),
 		).
 		HeaderActions(
 			RecordAction("edit", driver).
@@ -45,19 +46,25 @@ func NewViewPage() pages.IPanelPage {
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Product").
-				RequiresConfirmation().ConfirmationTitle("Delete Product").
+				RequiresConfirmation().
+				ConfirmationTitle("Delete Product").
 				ConfirmationMessage("This permanently removes the product from the catalogue.").
 				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Product]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Product]) error {
 					var orders int64
-					if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Order{}).
-						Where("EXISTS (SELECT 1 FROM json_each(orders.items) AS item WHERE json_extract(item.value, '$.product_id') = ?)", ctx.Model.ID).Count(&orders).Error; err != nil {
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&database.Order{}).
+						Where("EXISTS (SELECT 1 FROM json_each(orders.items) AS item WHERE json_extract(item.value, '$.product_id') = ?)", ctx.Model.ID).
+						Count(&orders).Error; err != nil {
 						return err
 					}
 					if orders > 0 {
-						notification.New("This product belongs to an order").Description("Archive it instead to preserve the order history.").Type(notification.Warning).Send(ctx)
+						notification.New("This product belongs to an order").
+							Description("Archive it instead to preserve the order history.").
+							Type(notification.Warning).
+							Send(ctx)
 						return nil
 					}
 					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {

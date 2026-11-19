@@ -50,7 +50,8 @@ func viewPage() pages.IPanelPage {
 				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
-				RequiresConfirmation().ConfirmationTitle("Delete Account").
+				RequiresConfirmation().
+				ConfirmationTitle("Delete Account").
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.User]) error {
 					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {
 						return err

@@ -27,13 +27,15 @@ func NewDashboard() pages.IPanelPage {
 		NavIcon(icons.LayoutDashboard).
 		HeaderActions(createAction).
 		HeaderComponents(preview.Button("dashboard")).
-		Content(storeOverview()).ContentSize(enum.PageSize12Xl).
+		Content(storeOverview()).
+		ContentSize(enum.PageSize12Xl).
 		// The dashboard below the welcome: widgets from the widget gallery
 		// plugin, with Iridium's own charts and a live table.
 		FooterColumns(map[string]int{"xs": 1, "md": 2, "xl": 3}).
 		FooterWidgets(append(overviewWidgets(),
 			NewCategoryChart(),
-			NewOrdersTrendChart().SpanFull(),
+			NewOrdersTrendChart().
+				SpanFull(),
 			storeShortcuts(),
 			orders.TableWidget("recent-orders", orders.RecentOrdersTable()).
 				Label("Recent orders · live").

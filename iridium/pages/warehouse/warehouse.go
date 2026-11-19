@@ -93,7 +93,8 @@ func newAislePage() *pages.PanelFormRecordPage[warehouse.Aisle] {
 		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) string {
 			return "The layout is kept in memory, like a configuration file. Bins below show live stock."
 		}).
-		FooterWidgets(bins.TableWidget("bins", bins.AisleBins()).Label("Bins")).
+		FooterWidgets(bins.TableWidget("bins", bins.AisleBins()).
+			Label("Bins")).
 		ContentSize(enum.PageSize10Xl)
 
 	// Previous and Next walk the hall's aisles by rewriting the route's aisle.
@@ -114,10 +115,20 @@ func newAislePage() *pages.PanelFormRecordPage[warehouse.Aisle] {
 			return ctx.Model == nil || !aisleExists(hall, int(ctx.Model.ID)+offset)
 		}
 	}
-	previous := RecordAction("previous").DriverFn(resolveDriver).Label("Previous aisle").Ghost().Icon(icons.ArrowLeft).
-		HiddenFn(hidden(-1)).Callback(step(-1))
-	next := RecordAction("next").DriverFn(resolveDriver).Label("Next aisle").Ghost().Icon(icons.ArrowRight).
-		HiddenFn(hidden(1)).Callback(step(1))
+	previous := RecordAction("previous").
+		DriverFn(resolveDriver).
+		Label("Previous aisle").
+		Ghost().
+		Icon(icons.ArrowLeft).
+		HiddenFn(hidden(-1)).
+		Callback(step(-1))
+	next := RecordAction("next").
+		DriverFn(resolveDriver).
+		Label("Next aisle").
+		Ghost().
+		Icon(icons.ArrowRight).
+		HiddenFn(hidden(1)).
+		Callback(step(1))
 	page.HeaderActions(previous, next)
 	return page
 }
@@ -144,28 +155,49 @@ func aisleForm() *AisleForm {
 		SubmitLabel("Save aisle").
 		SchemaColumns(map[string]int{"xs": 1, "md": 3}).
 		Schema(
-			FormInput("Name").ColumnSpan(map[string]int{"xs": 1, "md": 2}).Required().MaxLength(60),
-			FormInput("Code").ReadOnly().Description("Fixed by the racking."),
-			FormSelect("Temperature").Required().
+			FormInput("Name").
+				ColumnSpan(map[string]int{"xs": 1, "md": 2}).
+				Required().
+				MaxLength(60),
+			FormInput("Code").
+				ReadOnly().
+				Description("Fixed by the racking."),
+			FormSelect("Temperature").
+				Required().
 				Options([]collections.Pair[string, string]{{Key: "ambient", Value: "Ambient"}, {Key: "cool", Value: "Cool"}, {Key: "secure", Value: "Secure cage"}}),
-			FormRange("PickPriority").Label("Pick priority").Min(1).Max(5).Step(1).
+			FormRange("PickPriority").
+				Label("Pick priority").
+				Min(1).
+				Max(5).
+				Step(1).
 				Description("Pickers visit higher priorities first."),
-			FormInput("BinCapacity").Label("Units per bin").Number().ModeNumeric().Required().MinValue(1).MaxValue(500),
-			FormSwitch("Closed").Label("Closed for picking").Live().
+			FormInput("BinCapacity").
+				Label("Units per bin").
+				Number().
+				ModeNumeric().
+				Required().
+				MinValue(1).
+				MaxValue(500),
+			FormSwitch("Closed").
+				Label("Closed for picking").
+				Live().
 				DescriptionFn(func(ctx *ctxForm.Field[warehouse.Aisle]) string {
 					if closed, _ := ctx.GetAs[bool]("Closed"); closed {
 						return "⚠ Its products move to the hall's other aisles."
 					}
 					return "Open: pickers use this aisle."
 				}),
-			FormTextArea("Notes").ColumnSpanFull(),
+			FormTextArea("Notes").
+				ColumnSpanFull(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[warehouse.Aisle]) error {
 			aisle, err := ctx.Save()
 			if err != nil {
 				return err
 			}
-			notification.New("Aisle " + aisle.Code + " saved").Success().Send(ctx)
+			notification.New("Aisle " + aisle.Code + " saved").
+				Success().
+				Send(ctx)
 			database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Updated aisle %s (%s)", aisle.Code, aisle.Name), "")
 			// The navigation shows aisle names and the bins move when an aisle closes.
 			ctx.RefreshNavigation()

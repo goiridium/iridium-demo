@@ -57,30 +57,40 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Order").
-				RequiresConfirmation().ConfirmationTitle("Delete Order").
+				RequiresConfirmation().
+				ConfirmationTitle("Delete Order").
 				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Order]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Order]) error {
 					var shipments int64
-					if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Shipment{}).Where("order_id = ?", ctx.Model.ID).Count(&shipments).Error; err != nil {
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&database.Shipment{}).
+						Where("order_id = ?", ctx.Model.ID).
+						Count(&shipments).Error; err != nil {
 						return err
 					}
 					if shipments > 0 {
-						notification.New("This order has shipments").Description("Keep the order to preserve its fulfilment history.").Type(notification.Warning).Send(ctx)
+						notification.New("This order has shipments").
+							Description("Keep the order to preserve its fulfilment history.").
+							Type(notification.Warning).
+							Send(ctx)
 						return nil
 					}
 					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
-					notification.New("Deleted " + ctx.Model.OrderNumber).Type(notification.Success).Send(ctx)
+					notification.New("Deleted " + ctx.Model.OrderNumber).
+						Type(notification.Success).
+						Send(ctx)
 					ctx.Redirect("/orders")
 					return nil
 				}),
 		).
 		HeaderWidgets(OrderJourney()).
 		FooterWidgets(
-			shipments.TableWidget("shipments", shipments.ShipmentTableForOrder().ClickRecordPage(shipmentEdit)).
+			shipments.TableWidget("shipments", shipments.ShipmentTableForOrder().
+				ClickRecordPage(shipmentEdit)).
 				Label("Shipments"),
 		).
 		NestedPages("shipments", shipmentEdit, shipmentCreate).

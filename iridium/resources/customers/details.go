@@ -26,12 +26,16 @@ func CustomerDetails() *CustomerForm {
 				ColumnSpan(map[string]int{"xs": 1, "lg": 2}).
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
-					DisplayText("Email").Copyable().
+					DisplayText("Email").
+						Copyable().
 						URLFn(func(value string, _ *ctxForm.Field[database.Customer]) string { return "mailto:" + value }),
-					DisplayText("Phone").Placeholder("No phone number").
+					DisplayText("Phone").
+						Placeholder("No phone number").
 						URLFn(func(value string, _ *ctxForm.Field[database.Customer]) string { return "tel:" + value }),
-					DisplayText("Company").Placeholder("Personal account"),
-					DisplayBadge("Tier").Label("Loyalty tier").
+					DisplayText("Company").
+						Placeholder("Personal account"),
+					DisplayBadge("Tier").
+						Label("Loyalty tier").
 						FormatFn(func(value string, _ *ctxForm.Field[database.Customer]) string {
 							return map[string]string{"bronze": "Bronze", "silver": "Silver", "gold": "Gold"}[value]
 						}).
@@ -39,13 +43,20 @@ func CustomerDetails() *CustomerForm {
 							return orders.TierColours[value]
 						}).
 						Icon(icons.Award),
-					DisplayText("CreatedAt").Label("Customer since").Date(),
-					DisplayText("Notes").ColumnSpanFull().Placeholder("No notes."),
+					DisplayText("CreatedAt").
+						Label("Customer since").
+						Date(),
+					DisplayText("Notes").
+						ColumnSpanFull().
+						Placeholder("No notes."),
 				),
 			FormCard("avatar").
 				Label("Avatar").
 				Schema(
-					DisplayImage("AvatarURL").Label("").Size("xl").Circular().
+					DisplayImage("AvatarURL").
+						Label("").
+						Size("xl").
+						Circular().
 						StateFn(func(ctx *ctxForm.Field[database.Customer]) string {
 							c := customerOf(ctx)
 							return uploads.Image("customers", c.AvatarURL, c.Artwork)
@@ -77,7 +88,8 @@ func CustomerMetrics() *gallery.Metrics {
 			var placed []database.Order
 			database.DB.WithContext(ctx.Request.Context()).
 				Where("customer_id = ? AND status <> ?", id, "cancelled").
-				Order("created_at ASC").Find(&placed)
+				Order("created_at ASC").
+				Find(&placed)
 			var spent float64
 			trend := make([]float64, 0, len(placed))
 			for _, o := range placed {
@@ -96,14 +108,20 @@ func CustomerMetrics() *gallery.Metrics {
 					last = fmt.Sprintf("%d days ago", days)
 				}
 			}
-			lastMetric := gallery.NewMetric("Last order", last).WithIcon(icons.CalendarClock)
+			lastMetric := gallery.NewMetric("Last order", last).
+				WithIcon(icons.CalendarClock)
 			if n := len(placed); n > 0 {
 				lastMetric = lastMetric.WithLink(fmt.Sprintf("/admin/orders/%d/view", placed[n-1].ID))
 			}
 			return []gallery.Metric{
-				gallery.NewMetric("Lifetime spend", "$"+gallery.FormatNumber(spent, 2)).WithIcon(icons.Wallet).WithTrend(cumulative(trend)...),
-				gallery.NewMetric("Orders", gallery.FormatNumber(float64(len(placed)), 0)).WithIcon(icons.ShoppingBag),
-				gallery.NewMetric("Average order", "$"+gallery.FormatNumber(average, 2)).WithIcon(icons.Receipt).WithTrend(trend...),
+				gallery.NewMetric("Lifetime spend", "$"+gallery.FormatNumber(spent, 2)).
+					WithIcon(icons.Wallet).
+					WithTrend(cumulative(trend)...),
+				gallery.NewMetric("Orders", gallery.FormatNumber(float64(len(placed)), 0)).
+					WithIcon(icons.ShoppingBag),
+				gallery.NewMetric("Average order", "$"+gallery.FormatNumber(average, 2)).
+					WithIcon(icons.Receipt).
+					WithTrend(trend...),
 				lastMetric,
 			}
 		}).

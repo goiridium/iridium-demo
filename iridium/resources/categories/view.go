@@ -35,26 +35,38 @@ func NewViewPage() pages.IPanelPage {
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Category").
-				RequiresConfirmation().ConfirmationTitle("Delete Category").
+				RequiresConfirmation().
+				ConfirmationTitle("Delete Category").
 				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Category]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Category]) error {
 					var products, children int64
-					if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Product{}).Where("category_id = ?", ctx.Model.ID).Count(&products).Error; err != nil {
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&database.Product{}).
+						Where("category_id = ?", ctx.Model.ID).
+						Count(&products).Error; err != nil {
 						return err
 					}
-					if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Category{}).Where("parent_id = ?", ctx.Model.ID).Count(&children).Error; err != nil {
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&database.Category{}).
+						Where("parent_id = ?", ctx.Model.ID).
+						Count(&children).Error; err != nil {
 						return err
 					}
 					if products+children > 0 {
-						notification.New("This category is still in use").Description("Move its products and child categories before deleting it.").Type(notification.Warning).Send(ctx)
+						notification.New("This category is still in use").
+							Description("Move its products and child categories before deleting it.").
+							Type(notification.Warning).
+							Send(ctx)
 						return nil
 					}
 					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
-					notification.New("Deleted " + ctx.Model.Name).Type(notification.Success).Send(ctx)
+					notification.New("Deleted " + ctx.Model.Name).
+						Type(notification.Success).
+						Send(ctx)
 					ctx.Redirect("/categories")
 					return nil
 				}),

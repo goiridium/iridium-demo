@@ -54,35 +54,53 @@ func SuppliedProductsTable() *ProductTable {
 			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
 		}).
 		Columns(
-			TextColumn("SKU").Searchable().Sortable(),
-			TextColumn("Name").Searchable().Sortable(),
+			TextColumn("SKU").
+				Searchable().
+				Sortable(),
+			TextColumn("Name").
+				Searchable().
+				Sortable(),
 			stockBadge(),
-			TextColumn("Cost").Label("Unit cost").Sortable().
+			TextColumn("Cost").
+				Label("Unit cost").
+				Sortable().
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Product]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Cost)
 				}),
 		).
 		HeaderActions(
-			HeaderAction("link-products").Label("Link products").Icon(icons.Link).
+			HeaderAction("link-products").
+				Label("Link products").
+				Icon(icons.Link).
 				ModalTitle("Link products").
 				ModalDescription("Choose the products this supplier can provide.").
 				ModalSubmitLabel("Link").
 				ModalForm(linkProductsForm()),
 		).
 		RowActions(
-			RowAction("unlink").Label("").Tooltip("Unlink").Ghost().Attributes(templ.Attributes{"aria-label": "Unlink product"}).Icon(icons.Unlink).
-				RequiresConfirmation().ConfirmationTitle("Unlink this product?").
+			RowAction("unlink").
+				Label("").
+				Tooltip("Unlink").
+				Ghost().
+				Attributes(templ.Attributes{"aria-label": "Unlink product"}).
+				Icon(icons.Unlink).
+				RequiresConfirmation().
+				ConfirmationTitle("Unlink this product?").
 				ConfirmationMessage("The product stays in the catalogue. Only the link to this supplier is removed.").
 				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
 					supplier, err := routeSupplier(ctx.Param("supplier"))
 					if err != nil {
 						return err
 					}
-					if err := database.DB.Model(&supplier).Association("Products").Delete(ctx.Model); err != nil {
+					if err := database.DB.Model(&supplier).
+						Association("Products").
+						Delete(ctx.Model); err != nil {
 						return err
 					}
 					ctx.RefreshTable()
-					notification.New(fmt.Sprintf("Unlinked %s from %s", ctx.Model.Name, supplier.Name)).Success().Send(ctx)
+					notification.New(fmt.Sprintf("Unlinked %s from %s", ctx.Model.Name, supplier.Name)).
+						Success().
+						Send(ctx)
 					database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Unlinked %s from %s", ctx.Model.Name, supplier.Name), fmt.Sprintf("/admin/suppliers/%d/view", supplier.ID))
 					return nil
 				}),
@@ -90,44 +108,56 @@ func SuppliedProductsTable() *ProductTable {
 }
 
 func linkProductsForm() *form.FormDefinitionResolvable[LinkProducts] {
-	return form.New[LinkProducts](nil).Schema(
-		fields.NewSelect[LinkProducts]("ProductIDs").
-			Label("Products").Multiple().Searchable().Required().
-			// Only products not yet linked are offered, so the options change with the relationship.
-			OptionsFn(func(ctx *ctxForm.Field[LinkProducts]) []collections.Pair[string, string] {
-				id, _ := strconv.ParseUint(ctx.Param("supplier"), 10, 32)
-				linked := database.SuppliedProductIDs(ctx.Request.Context(), uint(id))
-				var products []database.Product
-				database.DB.WithContext(ctx.Request.Context()).Order("name").Find(&products)
-				pairs := make([]collections.Pair[string, string], 0, len(products))
-				for _, p := range products {
-					if !linked[p.ID] {
-						pairs = append(pairs, collections.Pair[string, string]{Key: fmt.Sprint(p.ID), Value: p.SKU + " · " + p.Name})
+	return form.New[LinkProducts](nil).
+		Schema(
+			fields.NewSelect[LinkProducts]("ProductIDs").
+				Label("Products").
+				Multiple().
+				Searchable().
+				Required().
+				// Only products not yet linked are offered, so the options change with the relationship.
+				OptionsFn(func(ctx *ctxForm.Field[LinkProducts]) []collections.Pair[string, string] {
+					id, _ := strconv.ParseUint(ctx.Param("supplier"), 10, 32)
+					linked := database.SuppliedProductIDs(ctx.Request.Context(), uint(id))
+					var products []database.Product
+					database.DB.WithContext(ctx.Request.Context()).
+						Order("name").
+						Find(&products)
+					pairs := make([]collections.Pair[string, string], 0, len(products))
+					for _, p := range products {
+						if !linked[p.ID] {
+							pairs = append(pairs, collections.Pair[string, string]{Key: fmt.Sprint(p.ID), Value: p.SKU + " · " + p.Name})
+						}
 					}
-				}
-				return pairs
-			}),
-	).Action(func(ctx *ctxForm.FormSubmit[LinkProducts]) error {
-		model, err := ctx.FormModel()
-		if err != nil {
-			return err
-		}
-		supplier, err := routeSupplier(ctx.Param("supplier"))
-		if err != nil {
-			return err
-		}
-		var products []database.Product
-		if err := database.DB.WithContext(ctx.Request.Context()).Find(&products, model.ProductIDs).Error; err != nil {
-			return err
-		}
-		if err := database.DB.Model(&supplier).Association("Products").Append(&products); err != nil {
-			return err
-		}
-		ctx.Trigger("refresh-table", nil)
-		notification.New(fmt.Sprintf("Linked %d products to %s", len(products), supplier.Name)).Success().Send(ctx)
-		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Linked %d products to %s", len(products), supplier.Name), fmt.Sprintf("/admin/suppliers/%d/view", supplier.ID))
-		return nil
-	})
+					return pairs
+				}),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[LinkProducts]) error {
+			model, err := ctx.FormModel()
+			if err != nil {
+				return err
+			}
+			supplier, err := routeSupplier(ctx.Param("supplier"))
+			if err != nil {
+				return err
+			}
+			var products []database.Product
+			if err := database.DB.WithContext(ctx.Request.Context()).
+				Find(&products, model.ProductIDs).Error; err != nil {
+				return err
+			}
+			if err := database.DB.Model(&supplier).
+				Association("Products").
+				Append(&products); err != nil {
+				return err
+			}
+			ctx.Trigger("refresh-table", nil)
+			notification.New(fmt.Sprintf("Linked %d products to %s", len(products), supplier.Name)).
+				Success().
+				Send(ctx)
+			database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Linked %d products to %s", len(products), supplier.Name), fmt.Sprintf("/admin/suppliers/%d/view", supplier.ID))
+			return nil
+		})
 }
 
 func routeSupplier(raw string) (database.Supplier, error) {
@@ -157,9 +187,11 @@ func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
 		}).
 		Columns(
-			columns.NewText[database.Supplier]("Name").Label("Supplier"),
+			columns.NewText[database.Supplier]("Name").
+				Label("Supplier"),
 			columns.NewText[database.Supplier]("Country"),
-			columns.NewBadge[database.Supplier]("LeadTimeDays").Label("Lead time").
+			columns.NewBadge[database.Supplier]("LeadTimeDays").
+				Label("Lead time").
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Supplier]) string {
 					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays)
 				}).
@@ -173,7 +205,9 @@ func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 }
 
 func stockBadge() *columns.BadgeColumnResolvable[database.Product] {
-	return BadgeColumn("Stock").Label("Stock").Sortable().
+	return BadgeColumn("Stock").
+		Label("Stock").
+		Sortable().
 		VariantFn(func(ctx *ctxDriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
 			if ctx.Model.Stock < database.LowStockThreshold {
 				return badgeConfig.BadgeDestructive
@@ -193,9 +227,11 @@ func stockBadge() *columns.BadgeColumnResolvable[database.Product] {
 func LowStockTable() *ProductTable {
 	return Table(gormdriver.NewWithDB[database.Product](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
-			return q.Where("status = ? AND stock < ?", "active", database.LowStockThreshold).Order("stock ASC")
+			return q.Where("status = ? AND stock < ?", "active", database.LowStockThreshold).
+				Order("stock ASC")
 		})).
-		ID(notify.StockFEID+"-low").Live().
+		ID(notify.StockFEID+"-low").
+		Live().
 		PerPage(5, 10).
 		EmptyMessage("Everything is above its reorder point.").
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {

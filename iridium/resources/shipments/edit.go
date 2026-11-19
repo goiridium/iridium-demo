@@ -16,7 +16,9 @@ func NewShipmentEditPage() *pages.PanelFormRecordPage[database.Shipment] {
 		if _, err := ctx.Save(); err != nil {
 			return err
 		}
-		notification.New("Shipment updated").Type(notification.Success).Send(ctx)
+		notification.New("Shipment updated").
+			Type(notification.Success).
+			Send(ctx)
 		ctx.Redirect(fmt.Sprintf("/orders/%s/view", ctx.Param("order")))
 		return nil
 	})

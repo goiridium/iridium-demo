@@ -16,12 +16,16 @@ func userDetails() *UserForm {
 	return Form(gormdriver.New[database.User]()).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
-			FormCard("profile").Label("Profile").
+			FormCard("profile").
+				Label("Profile").
 				ColumnSpan(map[string]int{"xs": 1, "lg": 2}).
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
-					DisplayText("Name").Label("Full name"),
-					DisplayText("Email").Label("Email address").Copyable().
+					DisplayText("Name").
+						Label("Full name"),
+					DisplayText("Email").
+						Label("Email address").
+						Copyable().
 						URLFn(func(value string, _ *ctxForm.Field[database.User]) string { return "mailto:" + value }),
 					DisplayBadge("Roles").
 						FormatFn(func(value string, _ *ctxForm.Field[database.User]) string {
@@ -40,11 +44,17 @@ func userDetails() *UserForm {
 							return display.BadgeOutline
 						}).
 						Placeholder("No roles"),
-					DisplayText("CreatedAt").Label("Joined").Date(),
+					DisplayText("CreatedAt").
+						Label("Joined").
+						Date(),
 				),
-			FormCard("picture").Label("Profile picture").
+			FormCard("picture").
+				Label("Profile picture").
 				Schema(
-					DisplayImage("ProfilePictureURL").Label("").Size("xl").Circular().
+					DisplayImage("ProfilePictureURL").
+						Label("").
+						Size("xl").
+						Circular().
 						StateFn(func(ctx *ctxForm.Field[database.User]) string {
 							u, err := ctx.Record()
 							if err != nil || u == nil {

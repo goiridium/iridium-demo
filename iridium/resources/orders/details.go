@@ -30,7 +30,9 @@ func OrderDetails() *OrderForm {
 				ColumnSpan(map[string]int{"xs": 1, "lg": 2}).
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2, "xl": 3}).
 				Schema(
-					DisplayText("OrderNumber").Label("Order number").Copyable(),
+					DisplayText("OrderNumber").
+						Label("Order number").
+						Copyable(),
 					DisplayBadge("Status").
 						FormatFn(func(value string, _ *ctxForm.Field[database.Order]) string {
 							return statusLabels[value]
@@ -41,9 +43,13 @@ func OrderDetails() *OrderForm {
 						IconFn(func(value string, _ *ctxForm.Field[database.Order]) *icon.Icon {
 							return statusIcons[value]
 						}),
-					DisplayText("Total").Money("CAD"),
-					DisplayText("CreatedAt").Label("Placed").DateTime("2 Jan 2006, 15:04"),
-					DisplayIcon("Priority").Label("Priority").
+					DisplayText("Total").
+						Money("CAD"),
+					DisplayText("CreatedAt").
+						Label("Placed").
+						DateTime("2 Jan 2006, 15:04"),
+					DisplayIcon("Priority").
+						Label("Priority").
 						IconFn(func(_ string, ctx *ctxForm.Field[database.Order]) *icon.Icon {
 							if orderOf(ctx).Priority {
 								return icons.Zap
@@ -57,20 +63,30 @@ func OrderDetails() *OrderForm {
 							return display.ToneMuted
 						}).
 						Tooltip("Priority orders jump the queue on the fulfilment floor."),
-					DisplayColor("TagColor").Label("Tag").Placeholder("No tag"),
-					DisplayText("Notes").ColumnSpanFull().Placeholder("No notes."),
+					DisplayColor("TagColor").
+						Label("Tag").
+						Placeholder("No tag"),
+					DisplayText("Notes").
+						ColumnSpanFull().
+						Placeholder("No notes."),
 				),
 			FormCard("customer").
 				Label("Customer").
 				Schema(
 					// Dotted names show the related customer and load it.
-					DisplayText("Customer.Name").Label("Name").
+					DisplayText("Customer.Name").
+						Label("Name").
 						URLFn(func(_ string, ctx *ctxForm.Field[database.Order]) string {
 							return fmt.Sprintf("/admin/customers/%d/view", orderOf(ctx).CustomerID)
 						}),
-					DisplayText("Customer.Company").Label("Company").Placeholder("—"),
-					DisplayText("Customer.Email").Label("Email").Copyable(),
-					DisplayBadge("Customer.Tier").Label("Loyalty tier").
+					DisplayText("Customer.Company").
+						Label("Company").
+						Placeholder("—"),
+					DisplayText("Customer.Email").
+						Label("Email").
+						Copyable(),
+					DisplayBadge("Customer.Tier").
+						Label("Loyalty tier").
 						FormatFn(func(value string, _ *ctxForm.Field[database.Order]) string {
 							return tierLabels[value]
 						}).
@@ -83,12 +99,19 @@ func OrderDetails() *OrderForm {
 				Label("Line items").
 				ColumnSpanFull().
 				Schema(
-					DisplayRepeater("Items").Label("").
+					DisplayRepeater("Items").
+						Label("").
 						SchemaColumns(map[string]int{"xs": 2, "md": 4}).
 						Schema(
-							DisplayText("Name").Label("Product").ColumnSpanFixed(2),
-							DisplayText("Quantity").Label("Qty").Numeric(),
-							DisplayText("UnitPrice").Label("Unit price").Money("CAD"),
+							DisplayText("Name").
+								Label("Product").
+								ColumnSpanFixed(2),
+							DisplayText("Quantity").
+								Label("Qty").
+								Numeric(),
+							DisplayText("UnitPrice").
+								Label("Unit price").
+								Money("CAD"),
 						).
 						Placeholder("This order has no line items."),
 				),
@@ -129,7 +152,10 @@ func OrderJourney() *gallery.Stepper {
 			return journeySteps(ctx, order)
 		}).
 		ItemActions(
-			gallery.NewAction("release").Label("Release").Icon(icons.PackageOpen).Primary().
+			gallery.NewAction("release").
+				Label("Release").
+				Icon(icons.PackageOpen).
+				Primary().
 				VisibleFn(func(ctx *gallery.ActionCtx) bool {
 					order, ok := routeOrder(ctx.Widget)
 					return ok && ctx.Item() == "floor" && order.Status == "pending"
@@ -140,7 +166,9 @@ func OrderJourney() *gallery.Stepper {
 						ctx.KeepWidget()
 						return nil
 					}
-					if err := database.DB.WithContext(ctx.Request.Context()).Model(&order).Update("status", "processing").Error; err != nil {
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&order).
+						Update("status", "processing").Error; err != nil {
 						return err
 					}
 					if iu, ok := ctx.User(); ok {
@@ -150,7 +178,8 @@ func OrderJourney() *gallery.Stepper {
 					notify.OrdersChanged()
 					notification.New(order.OrderNumber + " is on the floor").
 						Description("A bench will pick it up shortly. You'll be told when it ships.").
-						Success().Send(ctx)
+						Success().
+						Send(ctx)
 					// The status badge above changes too, so render the page again.
 					ctx.Reload()
 					return nil
@@ -167,7 +196,8 @@ func routeOrder(ctx gallery.Ctx) (database.Order, bool) {
 		return database.Order{}, false
 	}
 	var order database.Order
-	if database.DB.WithContext(ctx.Request.Context()).First(&order, id).Error != nil {
+	if database.DB.WithContext(ctx.Request.Context()).
+		First(&order, id).Error != nil {
 		return database.Order{}, false
 	}
 	return order, true
@@ -175,7 +205,11 @@ func routeOrder(ctx gallery.Ctx) (database.Order, bool) {
 
 func journeySteps(ctx gallery.Ctx, order database.Order) []gallery.Step {
 	var shipment database.Shipment
-	shipped := database.DB.WithContext(ctx.Request.Context()).Where("order_id = ?", order.ID).Order("shipped_at DESC").Limit(1).Find(&shipment).RowsAffected > 0
+	shipped := database.DB.WithContext(ctx.Request.Context()).
+		Where("order_id = ?", order.ID).
+		Order("shipped_at DESC").
+		Limit(1).
+		Find(&shipment).RowsAffected > 0
 
 	// The step under way: the floor until the order ships, then delivery.
 	reached := map[string]int{"pending": 1, "processing": 1, "shipped": 3, "completed": 4}[order.Status]
@@ -189,9 +223,11 @@ func journeySteps(ctx gallery.Ctx, order database.Order) []gallery.Step {
 		return gallery.StepUpcoming
 	}
 
-	placed := gallery.NewStep("Placed", gallery.StepComplete).WithKey("placed").
+	placed := gallery.NewStep("Placed", gallery.StepComplete).
+		WithKey("placed").
 		WithMeta(order.CreatedAt.Format("2 Jan, 15:04"))
-	floorStep := gallery.NewStep("On the floor", state(1)).WithKey("floor").
+	floorStep := gallery.NewStep("On the floor", state(1)).
+		WithKey("floor").
 		WithDescription("Waiting to be released to a bench.")
 	if order.Status == "processing" {
 		floorStep = floorStep.WithDescription("Waiting for a free bench.")
@@ -203,19 +239,23 @@ func journeySteps(ctx gallery.Ctx, order database.Order) []gallery.Step {
 	} else if order.Status != "pending" {
 		floorStep = floorStep.WithDescription("Picked, packed and labelled.")
 	}
-	shippedStep := gallery.NewStep("Shipped", state(2)).WithKey("shipped")
+	shippedStep := gallery.NewStep("Shipped", state(2)).
+		WithKey("shipped")
 	if shipped {
 		shippedStep = shippedStep.WithDescription(shipment.Carrier + " · " + shipment.TrackingNumber).
 			WithMeta(shipment.ShippedAt.Format("2 Jan, 15:04"))
 	}
-	delivered := gallery.NewStep("Delivered", state(3)).WithKey("delivered")
+	delivered := gallery.NewStep("Delivered", state(3)).
+		WithKey("delivered")
 	if order.Status == "completed" && shipped {
 		delivered = delivered.WithMeta(shipment.UpdatedAt.Format("2 Jan, 15:04"))
 	}
 
 	if order.Status == "cancelled" {
-		return []gallery.Step{placed, gallery.NewStep("Cancelled", gallery.StepFailed).WithKey("cancelled").
-			WithDescription("This order was cancelled and will not ship.").WithMeta(order.UpdatedAt.Format("2 Jan, 15:04"))}
+		return []gallery.Step{placed, gallery.NewStep("Cancelled", gallery.StepFailed).
+			WithKey("cancelled").
+			WithDescription("This order was cancelled and will not ship.").
+			WithMeta(order.UpdatedAt.Format("2 Jan, 15:04"))}
 	}
 	return []gallery.Step{placed, floorStep, shippedStep, delivered}
 }

@@ -35,11 +35,14 @@ var MarkProcessing = notification.Register[uint](
 	notification.NewAction[uint]("mark-order-processing",
 		func(ctx *ctxNotification.Action[uint]) error {
 			var order database.Order
-			if err := database.DB.WithContext(ctx.Request.Context()).First(&order, ctx.Payload).Error; err != nil {
+			if err := database.DB.WithContext(ctx.Request.Context()).
+				First(&order, ctx.Payload).Error; err != nil {
 				return err
 			}
 			if order.Status == "pending" {
-				if err := database.DB.WithContext(ctx.Request.Context()).Model(&order).Update("status", "processing").Error; err != nil {
+				if err := database.DB.WithContext(ctx.Request.Context()).
+					Model(&order).
+					Update("status", "processing").Error; err != nil {
 					return err
 				}
 				if iu, ok := ctx.User(); ok {
@@ -49,7 +52,9 @@ var MarkProcessing = notification.Register[uint](
 				OrdersChanged()
 			}
 			ctx.Trigger("refresh-table", nil)
-			notification.New(order.OrderNumber + " is on its way to the floor").Info().Send(ctx)
+			notification.New(order.OrderNumber + " is on its way to the floor").
+				Info().
+				Send(ctx)
 			return nil
 		}).
 		Label("Mark processing").

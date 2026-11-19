@@ -32,7 +32,8 @@ func NewViewPage() pages.IPanelPage {
 		}).
 		HeaderWidgets(CustomerMetrics()).
 		FooterWidgets(
-			orders.TableWidget("orders", orders.CustomerOrdersTable().ClickRecordPage(orders.NewViewPage())).
+			orders.TableWidget("orders", orders.CustomerOrdersTable().
+				ClickRecordPage(orders.NewViewPage())).
 				Label("Orders"),
 		).
 		HeaderActions(
@@ -48,23 +49,32 @@ func NewViewPage() pages.IPanelPage {
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Customer").
-				RequiresConfirmation().ConfirmationTitle("Delete Customer").
+				RequiresConfirmation().
+				ConfirmationTitle("Delete Customer").
 				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) error {
 					var orders int64
-					if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Order{}).Where("customer_id = ?", ctx.Model.ID).Count(&orders).Error; err != nil {
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&database.Order{}).
+						Where("customer_id = ?", ctx.Model.ID).
+						Count(&orders).Error; err != nil {
 						return err
 					}
 					if orders > 0 {
-						notification.New("This customer has order history").Description("Keep the customer so their orders remain available.").Type(notification.Warning).Send(ctx)
+						notification.New("This customer has order history").
+							Description("Keep the customer so their orders remain available.").
+							Type(notification.Warning).
+							Send(ctx)
 						return nil
 					}
 					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
-					notification.New("Deleted " + ctx.Model.Name).Type(notification.Success).Send(ctx)
+					notification.New("Deleted " + ctx.Model.Name).
+						Type(notification.Success).
+						Send(ctx)
 					ctx.Redirect("/customers")
 					return nil
 				}),

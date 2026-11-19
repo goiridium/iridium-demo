@@ -49,19 +49,31 @@ func UserResourceTable() *UserTable {
 		WithFilter("created_before", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			return query.Where("created_at <= ?", filter.Get())
 		})
-	return Table(tableDriver).PerPage(10, 25, 50).
+	return Table(tableDriver).
+		PerPage(10, 25, 50).
 		Columns(
-			ImageColumn("ProfilePictureURL").Label("Photo").Rounded().
+			ImageColumn("ProfilePictureURL").
+				Label("Photo").
+				Rounded().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
 					return uploads.Image("users", value, ctx.Model.Artwork)
 				}),
-			TextColumn("Name").Searchable().Sortable(),
-			TextColumn("Email").Searchable().Sortable().ClickToCopy(),
-			BadgeColumn("Roles").Label("Roles").Variant(badgeConfig.BadgeOutline).
+			TextColumn("Name").
+				Searchable().
+				Sortable(),
+			TextColumn("Email").
+				Searchable().
+				Sortable().
+				ClickToCopy(),
+			BadgeColumn("Roles").
+				Label("Roles").
+				Variant(badgeConfig.BadgeOutline).
 				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
 					return strings.Join(ctx.Model.Roles, ", ")
 				}),
-			TextColumn("CreatedAt").Label("Created").Sortable().
+			TextColumn("CreatedAt").
+				Label("Created").
+				Sortable().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
 					return ctx.Model.CreatedAt.Format("2006-01-02")
 				}),
@@ -70,15 +82,21 @@ func UserResourceTable() *UserTable {
 			return fmt.Sprintf("/admin/team/%d/view", ctx.Model.ID)
 		}).
 		Filters(
-			TabFilter("role").AboveTable().Tabs([]collections.Pair[string, string]{
-				{Key: "admin", Value: "Administrators"},
-				{Key: "staff", Value: "Staff"},
-			}),
-			TextFilter("name").Label("Name contains"),
-			TimeFilter("created_before").Label("Created before"),
+			TabFilter("role").
+				AboveTable().
+				Tabs([]collections.Pair[string, string]{
+					{Key: "admin", Value: "Administrators"},
+					{Key: "staff", Value: "Staff"},
+				}),
+			TextFilter("name").
+				Label("Name contains"),
+			TimeFilter("created_before").
+				Label("Created before"),
 		).
 		RowActions(
-			RowAction("edit").Label("Edit").Icon(icons.Pencil).
+			RowAction("edit").
+				Label("Edit").
+				Icon(icons.Pencil).
 				Can(func(ctx *ctxTable.TableRowAction[databaseModels.User]) bool {
 					return databaseModels.IsAdminContext(ctx)
 				}).
@@ -123,7 +141,9 @@ func userResourceForm() *UserForm {
 						Options([]collections.Pair[string, string]{
 							{Key: "admin", Value: "Administrator"}, {Key: "staff", Value: "Staff"}}).
 						ColumnSpanFixed(1),
-					FormInput("Password").Password().Label("Password").
+					FormInput("Password").
+						Password().
+						Label("Password").
 						Description("Leave blank when editing to keep the current password.").
 						RequiredFn(func(ctx *ctxForm.Field[databaseModels.User]) bool { return ctx.GetRecordID() == "" }),
 				),
@@ -132,7 +152,10 @@ func userResourceForm() *UserForm {
 				StartCollapsed().
 				CollapseMinPx(0).
 				Schema(
-					FormFileUpload("ProfilePictureURL", uploads.Driver()).Path("users").MaxSizeBytes(uploads.MaxFileBytes).AllowedMIMETypes([]string{"image/png", "image/jpeg", "image/webp"}),
+					FormFileUpload("ProfilePictureURL", uploads.Driver()).
+						Path("users").
+						MaxSizeBytes(uploads.MaxFileBytes).
+						AllowedMIMETypes([]string{"image/png", "image/jpeg", "image/webp"}),
 				),
 		)
 }

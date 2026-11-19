@@ -26,10 +26,14 @@ func ProductDetails() *ProductForm {
 				ColumnSpan(map[string]int{"xs": 1, "lg": 2}).
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2, "xl": 3}).
 				Schema(
-					DisplayText("Name").ColumnSpanFull(),
-					DisplayText("SKU").Copyable().Tooltip("Click to copy"),
+					DisplayText("Name").
+						ColumnSpanFull(),
+					DisplayText("SKU").
+						Copyable().
+						Tooltip("Click to copy"),
 					// A dotted name shows the related category and loads it.
-					DisplayBadge("Category.Name").Label("Category").
+					DisplayBadge("Category.Name").
+						Label("Category").
 						ColorFn(func(_ string, ctx *ctxForm.Field[database.Product]) string {
 							return productOf(ctx).Category.Color
 						}).
@@ -50,18 +54,27 @@ func ProductDetails() *ProductForm {
 							}
 							return display.BadgePrimary
 						}),
-					DisplayIcon("Featured").Label("Featured").
+					DisplayIcon("Featured").
+						Label("Featured").
 						Tooltip("Featured products are highlighted across the storefront."),
-					DisplayColor("Color").Label("Accent colour").Copyable(),
-					DisplayText("CreatedAt").Label("In the catalogue since").Date(),
-					DisplayText("Description").ColumnSpanFull().Placeholder("No description yet."),
+					DisplayColor("Color").
+						Label("Accent colour").
+						Copyable(),
+					DisplayText("CreatedAt").
+						Label("In the catalogue since").
+						Date(),
+					DisplayText("Description").
+						ColumnSpanFull().
+						Placeholder("No description yet."),
 				),
 			FormCard("picture").
 				Label("Picture").
 				Schema(
 					// State shows a computed value: the uploaded photo, or the
 					// bundled artwork until one is uploaded.
-					DisplayImage("ImageURL").Label("").Size("xl").
+					DisplayImage("ImageURL").
+						Label("").
+						Size("xl").
 						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
 							p := productOf(ctx)
 							return uploads.Image("products", p.ImageURL, p.Artwork)
@@ -75,8 +88,10 @@ func ProductDetails() *ProductForm {
 				ColumnSpanFull().
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 3, "xl": 6}).
 				Schema(
-					DisplayText("Price").Money("CAD"),
-					DisplayBadge("DiscountPct").Label("Offer").
+					DisplayText("Price").
+						Money("CAD"),
+					DisplayBadge("DiscountPct").
+						Label("Offer").
 						FormatFn(func(value string, ctx *ctxForm.Field[database.Product]) string {
 							if productOf(ctx).DiscountPct == 0 {
 								return "Full price"
@@ -89,11 +104,16 @@ func ProductDetails() *ProductForm {
 							}
 							return display.BadgeSecondary
 						}),
-					DisplayText("SalePrice").Label("Sells for").Money("CAD").
+					DisplayText("SalePrice").
+						Label("Sells for").
+						Money("CAD").
 						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
-							return fmt.Sprint(productOf(ctx).SalePrice())
+							return fmt.Sprint(productOf(ctx).
+								SalePrice())
 						}),
-					DisplayText("Cost").Label("Unit cost").Money("CAD").
+					DisplayText("Cost").
+						Label("Unit cost").
+						Money("CAD").
 						Tooltip("Set by the last delivery received."),
 					DisplayBadge("Margin").
 						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
@@ -105,13 +125,15 @@ func ProductDetails() *ProductForm {
 						}).
 						Placeholder("Add a cost").
 						VariantFn(func(_ string, ctx *ctxForm.Field[database.Product]) display.BadgeVariant {
-							if productOf(ctx).MarginPct() < 20 {
+							if productOf(ctx).
+								MarginPct() < 20 {
 								return display.BadgeDestructive
 							}
 							return display.BadgeSecondary
 						}).
 						IconFn(func(_ string, ctx *ctxForm.Field[database.Product]) *icon.Icon {
-							if productOf(ctx).MarginPct() < 20 {
+							if productOf(ctx).
+								MarginPct() < 20 {
 								return icons.TrendingDown
 							}
 							return icons.TrendingUp
@@ -139,8 +161,10 @@ func ProductDetails() *ProductForm {
 				Description("A key-value field on the edit page; a key-value display here.").
 				ColumnSpanFull().
 				Schema(
-					DisplayKeyValue("Specs").Label("").
-						KeyLabel("Specification").ValueLabel("Detail").
+					DisplayKeyValue("Specs").
+						Label("").
+						KeyLabel("Specification").
+						ValueLabel("Detail").
 						Placeholder("No specifications yet. Add them on the edit page."),
 				),
 		)

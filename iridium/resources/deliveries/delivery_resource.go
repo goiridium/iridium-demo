@@ -43,9 +43,12 @@ func NewListPage() pages.IPanelPage {
 			return query.Where("supplier_id = ?", filter.Get())
 		})).
 		// The full history scrolls instead of paging.
-		InfiniteScroll().InfiniteScrollingBottomBar().
+		InfiniteScroll().
+		InfiniteScrollingBottomBar().
 		Filters(
-			SelectFilter("supplier_id").Label("Supplier").Searchable().
+			SelectFilter("supplier_id").
+				Label("Supplier").
+				Searchable().
 				OptionsFn(func(ctx *ctxDriver.Column) []collections.Pair[string, string] {
 					return database.SupplierPairs(ctx.Request.Context())
 				}),
@@ -53,7 +56,9 @@ func NewListPage() pages.IPanelPage {
 		Title("Deliveries").
 		Description("Stock received from suppliers. Receive a new delivery by uploading its CSV.").
 		HeaderActions(
-			Action("receive").Label("Receive stock").Icon(icons.PackagePlus).
+			Action("receive").
+				Label("Receive stock").
+				Icon(icons.PackagePlus).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
 					ctx.Redirect("/receive")
 					return nil
@@ -77,20 +82,28 @@ func NewViewPage() pages.IPanelPage {
 // GetDeliveryTable lists deliveries from any driver. Supplier.Name is a dotted
 // relationship column: the GORM driver preloads Supplier for it.
 func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
-	return Table(d...).PerPage(5, 10, 25).
+	return Table(d...).
+		PerPage(5, 10, 25).
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Delivery]) string {
 			return fmt.Sprintf("/admin/deliveries/%d/view", ctx.Model.ID)
 		}).
 		EmptyMessage("No deliveries yet.").
 		Columns(
-			TextColumn("Reference").Searchable().Sortable(),
-			TextColumn("Supplier.Name").Label("Supplier"),
-			TextColumn("Units").Sortable(),
-			TextColumn("Value").Label("Value (CAD)").Sortable().
+			TextColumn("Reference").
+				Searchable().
+				Sortable(),
+			TextColumn("Supplier.Name").
+				Label("Supplier"),
+			TextColumn("Units").
+				Sortable(),
+			TextColumn("Value").
+				Label("Value (CAD)").
+				Sortable().
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Delivery]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Value)
 				}),
-			BadgeColumn("Skipped").Label("Lines skipped").
+			BadgeColumn("Skipped").
+				Label("Lines skipped").
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Delivery]) string {
 					if ctx.Model.Skipped == 0 {
 						return "None"
@@ -103,8 +116,11 @@ func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
 					}
 					return badgeConfig.BadgeSecondary
 				}),
-			TextColumn("ReceivedBy").Label("Received by"),
-			TextColumn("CreatedAt").Label("Received").Sortable().
+			TextColumn("ReceivedBy").
+				Label("Received by"),
+			TextColumn("CreatedAt").
+				Label("Received").
+				Sortable().
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Delivery]) string {
 					return ctx.Model.CreatedAt.Format("Jan 2, 15:04")
 				}),
@@ -125,7 +141,8 @@ func SupplierDeliveriesTable() *DeliveryTable {
 			supplierID := ctx.Param("supplier")
 			return gormdriver.NewWithDB[database.Delivery](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
-					return q.Where("supplier_id = ?", supplierID).Order("created_at DESC")
+					return q.Where("supplier_id = ?", supplierID).
+						Order("created_at DESC")
 				}), nil
 		})
 }
@@ -136,10 +153,14 @@ func SupplierDeliveriesTable() *DeliveryTable {
 func DeliveryDetails() *DeliveryForm {
 	return Form(gormdriver.New[database.Delivery]()).
 		Schema(
-			FormCard("delivery").Label("Delivery").SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
+			FormCard("delivery").
+				Label("Delivery").
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
 				Schema(
-					DisplayText("Reference").Copyable(),
-					DisplayText("Supplier.Name").Label("Supplier").
+					DisplayText("Reference").
+						Copyable(),
+					DisplayText("Supplier.Name").
+						Label("Supplier").
 						URLFn(func(_ string, ctx *ctxForm.Field[database.Delivery]) string {
 							d, err := ctx.Record()
 							if err != nil || d == nil {
@@ -147,11 +168,18 @@ func DeliveryDetails() *DeliveryForm {
 							}
 							return fmt.Sprintf("/admin/suppliers/%d/view", d.SupplierID)
 						}),
-					DisplayText("ReceivedBy").Label("Received by"),
-					DisplayText("CreatedAt").Label("Received").DateTime("2 Jan 2006, 15:04"),
-					DisplayText("Units").Label("Units received").Numeric(),
-					DisplayText("Value").Money("CAD"),
-					DisplayBadge("Skipped").Label("Lines skipped").
+					DisplayText("ReceivedBy").
+						Label("Received by"),
+					DisplayText("CreatedAt").
+						Label("Received").
+						DateTime("2 Jan 2006, 15:04"),
+					DisplayText("Units").
+						Label("Units received").
+						Numeric(),
+					DisplayText("Value").
+						Money("CAD"),
+					DisplayBadge("Skipped").
+						Label("Lines skipped").
 						FormatFn(func(value string, _ *ctxForm.Field[database.Delivery]) string {
 							if value == "0" {
 								return "None"
@@ -164,17 +192,30 @@ func DeliveryDetails() *DeliveryForm {
 							}
 							return display.BadgeSecondary
 						}),
-					DisplayText("FileName").Label("Delivery note").Placeholder("Entered by hand"),
-					DisplayText("Notes").ColumnSpanFull().Placeholder("No notes."),
+					DisplayText("FileName").
+						Label("Delivery note").
+						Placeholder("Entered by hand"),
+					DisplayText("Notes").
+						ColumnSpanFull().
+						Placeholder("No notes."),
 				),
-			FormCard("lines").Label("Received lines").
+			FormCard("lines").
+				Label("Received lines").
 				Schema(
-					DisplayRepeater("Lines").Label("").SchemaColumns(map[string]int{"xs": 2, "lg": 4}).
+					DisplayRepeater("Lines").
+						Label("").
+						SchemaColumns(map[string]int{"xs": 2, "lg": 4}).
 						Schema(
-							DisplayText("SKU").Copyable(),
-							DisplayText("Name").Label("Product"),
-							DisplayText("Quantity").Label("Qty").Numeric(),
-							DisplayText("UnitCost").Label("Unit cost").Money("CAD"),
+							DisplayText("SKU").
+								Copyable(),
+							DisplayText("Name").
+								Label("Product"),
+							DisplayText("Quantity").
+								Label("Qty").
+								Numeric(),
+							DisplayText("UnitCost").
+								Label("Unit cost").
+								Money("CAD"),
 						),
 				),
 		)

@@ -16,7 +16,9 @@ func NewEditPage() pages.IPanelPage {
 		if _, err := ctx.Save(); err != nil {
 			return err
 		}
-		notification.New("Customer updated").Type(notification.Success).Send(ctx)
+		notification.New("Customer updated").
+			Type(notification.Success).
+			Send(ctx)
 		return nil
 	})
 	return PanelFormRecordPage("edit", f).

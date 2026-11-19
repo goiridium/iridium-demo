@@ -19,7 +19,9 @@ func NewCreatePage() pages.IPanelPage {
 			return err
 		}
 		if draft.Status == "cancelled" && !database.IsAdminContext(ctx) {
-			notification.New("Only administrators can cancel orders").Type(notification.Warning).Send(ctx)
+			notification.New("Only administrators can cancel orders").
+				Type(notification.Warning).
+				Send(ctx)
 			return nil
 		}
 		model, err := ctx.Save()
@@ -32,8 +34,11 @@ func NewCreatePage() pages.IPanelPage {
 			Actions(notification.Invoke(notify.ViewOrder, model.ID)).
 			Send(ctx)
 		if iu, ok := ctx.User(); ok {
-			notification.New("New order "+model.OrderNumber).Description("Ready for the order queue.").Type(notification.Info).
-				Actions(notification.Invoke(notify.ViewOrder, model.ID), notification.Invoke(notify.MarkProcessing, model.ID)).Persist(iu)
+			notification.New("New order "+model.OrderNumber).
+				Description("Ready for the order queue.").
+				Type(notification.Info).
+				Actions(notification.Invoke(notify.ViewOrder, model.ID), notification.Invoke(notify.MarkProcessing, model.ID)).
+				Persist(iu)
 		}
 		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", fmt.Sprintf("Created order %s ($%.2f)", model.OrderNumber, model.Total), fmt.Sprintf("/admin/orders/%d/view", model.ID))
 		notify.OrdersChanged()

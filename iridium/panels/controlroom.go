@@ -40,10 +40,14 @@ func NewControlRoom() *layoutmgr.LayoutManagerPage {
 			layoutmgr.DynamicBlock("attention", "Needs attention", func(_ http.ResponseWriter, r *http.Request) templ.Component {
 				return attention(r.Context())
 			}),
-			layoutmgr.WidgetBlock("floor", "Fulfilment floor (live)", tablewidget.New("floor-benches", fulfilment.BenchTable()).Label("Fulfilment floor")),
-			layoutmgr.WidgetBlock("activity", "Latest activity (live)", activity.TableWidget("activity-feed", activity.LatestTable()).Label("Latest activity")),
-			layoutmgr.WidgetBlock("recent-orders", "Recent orders (live)", orders.TableWidget("recent-orders", orders.RecentOrdersTable()).Label("Recent orders")),
-			layoutmgr.WidgetBlock("low-stock", "Low stock (live)", products.TableWidget("low-stock", products.LowStockTable()).Label("Low stock")),
+			layoutmgr.WidgetBlock("floor", "Fulfilment floor (live)", tablewidget.New("floor-benches", fulfilment.BenchTable()).
+				Label("Fulfilment floor")),
+			layoutmgr.WidgetBlock("activity", "Latest activity (live)", activity.TableWidget("activity-feed", activity.LatestTable()).
+				Label("Latest activity")),
+			layoutmgr.WidgetBlock("recent-orders", "Recent orders (live)", orders.TableWidget("recent-orders", orders.RecentOrdersTable()).
+				Label("Recent orders")),
+			layoutmgr.WidgetBlock("low-stock", "Low stock (live)", products.TableWidget("low-stock", products.LowStockTable()).
+				Label("Low stock")),
 			layoutmgr.WidgetBlock("pipeline", "Order pipeline chart", NewOrderStatusChart()),
 			layoutmgr.WidgetBlock("categories", "Products by category chart", NewCategoryChart()),
 			layoutmgr.WidgetBlock("trend", "Orders placed chart", NewOrdersTrendChart()),
@@ -75,9 +79,18 @@ func defaultControlRoom() layoutmgr.LayoutState {
 func attention(ctx context.Context) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		var pending, processing, low int64
-		database.DB.WithContext(ctx).Model(&database.Order{}).Where("status = ?", "pending").Count(&pending)
-		database.DB.WithContext(ctx).Model(&database.Order{}).Where("status = ?", "processing").Count(&processing)
-		database.DB.WithContext(ctx).Model(&database.Product{}).Where("status = ? AND stock < ?", "active", database.LowStockThreshold).Count(&low)
+		database.DB.WithContext(ctx).
+			Model(&database.Order{}).
+			Where("status = ?", "pending").
+			Count(&pending)
+		database.DB.WithContext(ctx).
+			Model(&database.Order{}).
+			Where("status = ?", "processing").
+			Count(&processing)
+		database.DB.WithContext(ctx).
+			Model(&database.Product{}).
+			Where("status = ? AND stock < ?", "active", database.LowStockThreshold).
+			Count(&low)
 		_, err := fmt.Fprintf(w, `<div><h2 class="ir-widget-heading">Needs attention</h2><div class="demo-callout"><dl><div><dt>Pending</dt><dd>%d</dd></div><div><dt>On the floor</dt><dd>%d</dd></div><div><dt>Low stock</dt><dd>%d</dd></div></dl><p><a class="demo-inline-link" href="/admin/orders?filter[status]=pending">Open the order queue</a> · <a class="demo-inline-link" href="/admin/receive">Receive stock</a></p></div></div>`, pending, processing, low)
 		return err
 	})

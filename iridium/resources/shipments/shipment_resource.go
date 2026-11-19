@@ -30,8 +30,11 @@ func ShipmentTableForOrder() *ShipmentTable {
 		}).
 		PerPage(5, 10, 25).
 		Columns(
-			TextColumn("Carrier").Searchable(),
-			TextColumn("TrackingNumber").Label("Tracking").ClickToCopy(),
+			TextColumn("Carrier").
+				Searchable(),
+			TextColumn("TrackingNumber").
+				Label("Tracking").
+				ClickToCopy(),
 			BadgeColumn("Status").
 				VariantFn(func(ctx *ctxDriver.TableCell[database.Shipment]) badgeConfig.BadgeVariant {
 					switch ctx.Value {
@@ -43,29 +46,37 @@ func ShipmentTableForOrder() *ShipmentTable {
 						return badgeConfig.BadgeOutline
 					}
 				}),
-			TextColumn("ShippedAt").Label("Shipped").Sortable().
+			TextColumn("ShippedAt").
+				Label("Shipped").
+				Sortable().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Shipment]) string {
 					if ctx.Model.ShippedAt.IsZero() {
 						return "—"
 					}
 					return ctx.Model.ShippedAt.Format("2006-01-02 15:04")
 				}),
-		).RowActions(
-		RowAction("delivered").Label("Mark delivered").Icon(icons.PackageCheck).
-			HiddenFn(func(ctx *ctxTable.TableRowAction[database.Shipment]) bool { return ctx.Model.Status == "delivered" }).
-			DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[database.Shipment], error) {
-				return shipmentDriver(ctx.Param("order")), nil
-			}).
-			Callback(func(ctx *ctxTable.TableRowAction[database.Shipment]) error {
-				ctx.Model.Status = "delivered"
-				if _, err := shipmentDriver(ctx.Param("order")).Update(ctx.Request.Context(), ctx.Model); err != nil {
-					return err
-				}
-				ctx.RefreshTable()
-				notification.New("Shipment delivered").Type(notification.Success).Send(ctx)
-				return nil
-			}),
-	)
+		).
+		RowActions(
+			RowAction("delivered").
+				Label("Mark delivered").
+				Icon(icons.PackageCheck).
+				HiddenFn(func(ctx *ctxTable.TableRowAction[database.Shipment]) bool { return ctx.Model.Status == "delivered" }).
+				DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[database.Shipment], error) {
+					return shipmentDriver(ctx.Param("order")), nil
+				}).
+				Callback(func(ctx *ctxTable.TableRowAction[database.Shipment]) error {
+					ctx.Model.Status = "delivered"
+					if _, err := shipmentDriver(ctx.Param("order")).
+						Update(ctx.Request.Context(), ctx.Model); err != nil {
+						return err
+					}
+					ctx.RefreshTable()
+					notification.New("Shipment delivered").
+						Type(notification.Success).
+						Send(ctx)
+					return nil
+				}),
+		)
 }
 
 // ShipmentFormForOrder resolves the shipment through a driver scoped to the
@@ -94,7 +105,8 @@ func ShipmentFormForOrder() *ShipmentForm {
 					FormInput("TrackingNumber").
 						ColumnSpanFixed(1).
 						Label("Tracking number").
-						Required().MaxLength(64).
+						Required().
+						MaxLength(64).
 						PrefixIcon(icons.Truck),
 					FormRadio("Status").
 						ColumnSpanFull().
@@ -108,7 +120,8 @@ func ShipmentFormForOrder() *ShipmentForm {
 					FormTime("ShippedAt").
 						ColumnSpanFull().
 						Label("Shipped at").
-						ShowTime().Time24Hr(),
+						ShowTime().
+						Time24Hr(),
 				),
 		)
 }

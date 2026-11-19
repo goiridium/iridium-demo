@@ -87,7 +87,8 @@ func (u *User) BeforeSave(tx *gorm.DB) error {
 
 func (u *User) GetByID(id uint) (user.IUser, error) {
 	var usr User
-	err := DB.Where("id = ?", id).First(&usr).Error
+	err := DB.Where("id = ?", id).
+		First(&usr).Error
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +109,8 @@ func (u *User) GetPasswordHash() string {
 
 func (u *User) GetByIdentifier(identifier string) (user.IUser, error) {
 	var usr User
-	err := DB.Where("email = ?", identifier).First(&usr).Error
+	err := DB.Where("email = ?", identifier).
+		First(&usr).Error
 	if err != nil {
 		return nil, err
 	}
@@ -244,7 +246,8 @@ func (c *Category) BeforeSave(tx *gorm.DB) error {
 		}
 		seen[*parent] = true
 		var ancestor Category
-		if err := tx.Session(&gorm.Session{NewDB: true}).First(&ancestor, *parent).Error; err != nil {
+		if err := tx.Session(&gorm.Session{NewDB: true}).
+			First(&ancestor, *parent).Error; err != nil {
 			return err
 		}
 		parent = ancestor.ParentID
@@ -319,7 +322,8 @@ func (o *Order) BeforeSave(tx *gorm.DB) error {
 			return errors.New("invalid order quantity or price")
 		}
 		var product Product
-		if err := tx.Session(&gorm.Session{NewDB: true}).First(&product, item.ProductID).Error; err != nil {
+		if err := tx.Session(&gorm.Session{NewDB: true}).
+			First(&product, item.ProductID).Error; err != nil {
 			return fmt.Errorf("order product: %w", err)
 		}
 		item.Name = product.Name
@@ -401,7 +405,8 @@ func moveArtworkOutOfUploads(db *gorm.DB) error {
 			}
 		}
 		for i, member := range staffSeed {
-			err := tx.Model(&User{}).Where("email = ? AND (artwork IS NULL OR artwork = '')", member.Email).
+			err := tx.Model(&User{}).
+				Where("email = ? AND (artwork IS NULL OR artwork = '')", member.Email).
 				UpdateColumn("artwork", staffArtwork(i)).Error
 			if err != nil {
 				return err

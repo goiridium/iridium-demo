@@ -48,7 +48,8 @@ func buildHandler() http.Handler {
 			http.Error(w, "Sign in to view uploaded files", http.StatusUnauthorized)
 			return
 		}
-		if err := uploads.Driver().Load(w, r, r.PathValue("id"), r.PathValue("directory")); err != nil {
+		if err := uploads.Driver().
+			Load(w, r, r.PathValue("id"), r.PathValue("directory")); err != nil {
 			http.NotFound(w, r)
 		}
 	})

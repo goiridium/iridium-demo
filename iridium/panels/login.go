@@ -18,12 +18,20 @@ import (
 
 func NewLoginPage() page.IPage {
 	// Password fields discard retained state, so this public default is a presentation attribute.
-	login := example.GetLoginForm().Schema(
-		example.FormInput("Email").HideRequired().Email().DefaultValue(database.DemoEmail),
-		example.FormInput("Password").HideRequired().Password().Attributes(templ.Attributes{"value": database.DemoPassword}),
-	)
+	login := example.GetLoginForm().
+		Schema(
+			example.FormInput("Email").
+				HideRequired().
+				Email().
+				DefaultValue(database.DemoEmail),
+			example.FormInput("Password").
+				HideRequired().
+				Password().
+				Attributes(templ.Attributes{"value": database.DemoPassword}),
+		)
 	return pages.NewStandaloneFormPage("Login", "login", login).
-		SkipAuth().SkipPanel().
+		SkipAuth().
+		SkipPanel().
 		ViewFn(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			children := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 				_, err := fmt.Fprintf(w, `<div data-login-container x-data="global_sse" data-sse-route="&quot;/admin/ir/sse&quot;"><div data-login-brand>Northwind Store</div><div data-login-card><div data-login-header><p class="demo-eyebrow">AN IRIDIUM SHOWCASE</p><h1 data-login-title>Step inside Northwind.</h1><p data-login-subtitle>A working store, ready to explore.<br>Your demo credentials are already filled in.</p><div data-demo-credentials><div><span>Email</span> <strong>%s</strong></div><div><span>Password</span> <strong>%s</strong></div></div>`, database.DemoEmail, database.DemoPassword)

@@ -29,7 +29,8 @@ var OnActivity func(Activity)
 // refresh over SSE, so a second browser tab sees the entry arrive.
 func LogActivity(ctx context.Context, actor, kind, message, url string) {
 	entry := Activity{At: time.Now(), Actor: actor, Kind: kind, Message: message, URL: url}
-	if DB.WithContext(ctx).Create(&entry).Error != nil {
+	if DB.WithContext(ctx).
+		Create(&entry).Error != nil {
 		return
 	}
 	if OnActivity != nil {
@@ -55,8 +56,10 @@ func ActorName(ctx interface{ User() (user.IUser, bool) }) string {
 func ActivityForDay(ctx context.Context, day time.Time) ([]Activity, error) {
 	start := midnight(day)
 	var entries []Activity
-	err := DB.WithContext(ctx).Where("at >= ? AND at < ?", start, start.AddDate(0, 0, 1)).
-		Order("at DESC, id DESC").Find(&entries).Error
+	err := DB.WithContext(ctx).
+		Where("at >= ? AND at < ?", start, start.AddDate(0, 0, 1)).
+		Order("at DESC, id DESC").
+		Find(&entries).Error
 	return entries, err
 }
 
@@ -67,7 +70,10 @@ const ActivityRetention = 60 * 24 * time.Hour
 // day is one indexed lookup, so the cost doesn't grow with the log.
 func ActivityDays(ctx context.Context) []time.Time {
 	var first []Activity
-	if DB.WithContext(ctx).Order("at ASC").Limit(1).Find(&first).Error != nil || len(first) == 0 {
+	if DB.WithContext(ctx).
+		Order("at ASC").
+		Limit(1).
+		Find(&first).Error != nil || len(first) == 0 {
 		return nil
 	}
 	today := midnight(time.Now())
@@ -78,7 +84,11 @@ func ActivityDays(ctx context.Context) []time.Time {
 	var days []time.Time
 	for ; !day.After(today); day = day.AddDate(0, 0, 1) {
 		var hit []uint
-		DB.WithContext(ctx).Model(&Activity{}).Where("at >= ? AND at < ?", day, day.AddDate(0, 0, 1)).Limit(1).Pluck("id", &hit)
+		DB.WithContext(ctx).
+			Model(&Activity{}).
+			Where("at >= ? AND at < ?", day, day.AddDate(0, 0, 1)).
+			Limit(1).
+			Pluck("id", &hit)
 		if len(hit) > 0 {
 			days = append(days, day)
 		}

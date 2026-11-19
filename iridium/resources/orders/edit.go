@@ -19,7 +19,9 @@ func NewEditPage() pages.IPanelPage {
 			return err
 		}
 		if draft.Status == "cancelled" && !database.IsAdminContext(ctx) {
-			notification.New("Only administrators can cancel orders").Type(notification.Warning).Send(ctx)
+			notification.New("Only administrators can cancel orders").
+				Type(notification.Warning).
+				Send(ctx)
 			return nil
 		}
 		model, err := ctx.Save()

@@ -42,14 +42,23 @@ func AisleBins() *BinTable {
 			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ProductID)
 		}).
 		Columns(
-			TextColumn("Code").Label("Bin").Sortable(),
-			TextColumn("SKU").Searchable().Sortable(),
-			TextColumn("Product").Searchable().Sortable(),
-			CustomColumn("Units").Label("Fill").Sortable().
+			TextColumn("Code").
+				Label("Bin").
+				Sortable(),
+			TextColumn("SKU").
+				Searchable().
+				Sortable(),
+			TextColumn("Product").
+				Searchable().
+				Sortable(),
+			CustomColumn("Units").
+				Label("Fill").
+				Sortable().
 				ComponentFn(func(ctx *ctxDriver.TableCell[warehouse.Bin]) templ.Component {
 					return fill(ctx.Model.Units, ctx.Model.Capacity)
 				}),
-			BadgeColumn("Capacity").Label("State").
+			BadgeColumn("Capacity").
+				Label("State").
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[warehouse.Bin]) string {
 					switch {
 					case ctx.Model.Units < database.LowStockThreshold:

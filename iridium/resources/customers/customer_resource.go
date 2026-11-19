@@ -39,21 +39,30 @@ func GetCustomerTable() *CustomerTable {
 			}
 			return query.Where("tier = ?", filter.Get())
 		})
-	return Table(tableDriver).PerPage(10, 25, 50).
+	return Table(tableDriver).
+		PerPage(10, 25, 50).
 		// A row click edits in a modal over the table; View opens the customer's
 		// page, which links to the full edit page.
 		ClickModalTitle("Edit customer").
 		ClickModalLG().
 		ClickModalForm(customerModalForm("updated")).
 		Columns(
-			ImageColumn("AvatarURL").Label("").Rounded().
+			ImageColumn("AvatarURL").
+				Label("").
+				Rounded().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Customer]) string {
 					return uploads.Image("customers", value, ctx.Model.Artwork)
 				}),
-			TextColumn("Name").Searchable().Sortable(),
-			TextColumn("Email").Searchable().ClickToCopy(),
-			TextColumn("Company").Searchable(),
-			BadgeColumn("Tier").Label("Tier").
+			TextColumn("Name").
+				Searchable().
+				Sortable(),
+			TextColumn("Email").
+				Searchable().
+				ClickToCopy(),
+			TextColumn("Company").
+				Searchable(),
+			BadgeColumn("Tier").
+				Label("Tier").
 				VariantFn(func(ctx *ctxDriver.TableCell[database.Customer]) badgeConfig.BadgeVariant {
 					switch ctx.Value {
 					case "gold":
@@ -66,7 +75,8 @@ func GetCustomerTable() *CustomerTable {
 				}),
 		).
 		Filters(
-			SelectFilter("tier").Label("Tier").
+			SelectFilter("tier").
+				Label("Tier").
 				Options([]collections.Pair[string, string]{
 					{Key: "bronze", Value: "Bronze"},
 					{Key: "silver", Value: "Silver"},
@@ -74,7 +84,9 @@ func GetCustomerTable() *CustomerTable {
 				}),
 		).
 		RowActions(
-			RowAction("view").Label("View").Icon(icons.Eye).
+			RowAction("view").
+				Label("View").
+				Icon(icons.Eye).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Customer]) error {
 					ctx.Redirect(fmt.Sprintf("/customers/%d/view", ctx.Model.ID))
 					return nil
@@ -93,12 +105,14 @@ func GetCustomerForm() *CustomerForm {
 					FormInput("Name").
 						ColumnSpanFixed(1).
 						Label("Name").
-						Required().MaxLength(128).
+						Required().
+						MaxLength(128).
 						PrefixIcon(icons.Contact),
 					FormInput("Email").
 						ColumnSpanFixed(1).
 						Label("Email").
-						Required().Email().
+						Required().
+						Email().
 						PrefixIcon(icons.Mail),
 					FormInput("Phone").
 						ColumnSpanFixed(1).

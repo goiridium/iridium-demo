@@ -176,7 +176,8 @@ func parse(data []byte) ([][]string, error) {
 // check matches each line to a product and flags anything unusual.
 func check(ctx context.Context, raw [][]string, supplierID uint) []Line {
 	var products []database.Product
-	database.DB.WithContext(ctx).Find(&products)
+	database.DB.WithContext(ctx).
+		Find(&products)
 	bySKU := make(map[string]database.Product, len(products))
 	for _, p := range products {
 		bySKU[strings.ToUpper(p.SKU)] = p
@@ -245,24 +246,35 @@ func PreviewTable() *LineTable {
 }
 
 func newTable() *LineTable {
-	return Table().PerPage(10, 25, 50).
+	return Table().
+		PerPage(10, 25, 50).
 		EmptyMessage("Upload a delivery note to preview its lines here.").
 		Columns(
-			TextColumn("ID").Label("#"),
-			TextColumn("SKU").Searchable().Sortable(),
-			TextColumn("Product").Searchable().Sortable().
+			TextColumn("ID").
+				Label("#"),
+			TextColumn("SKU").
+				Searchable().
+				Sortable(),
+			TextColumn("Product").
+				Searchable().
+				Sortable().
 				StateFn(func(v string, ctx *ctxDriver.TableCell[Line]) string {
 					if v == "" {
 						return "—"
 					}
 					return v
 				}),
-			TextColumn("Quantity").Label("Qty").Sortable(),
-			TextColumn("UnitCost").Label("Unit cost").Sortable().
+			TextColumn("Quantity").
+				Label("Qty").
+				Sortable(),
+			TextColumn("UnitCost").
+				Label("Unit cost").
+				Sortable().
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[Line]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.UnitCost)
 				}),
-			TextColumn("Stock").Label("Stock after").
+			TextColumn("Stock").
+				Label("Stock after").
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[Line]) string {
 					if ctx.Model.Status == Skipped {
 						return fmt.Sprint(ctx.Model.Stock)
@@ -286,10 +298,12 @@ func newTable() *LineTable {
 			TextColumn("Note"),
 		).
 		Filters(
-			TabFilter("Status").AboveTable().Tabs([]Pair{
-				{Key: Ready, Value: "Ready"},
-				{Key: Warning, Value: "Check"},
-				{Key: Skipped, Value: "Skipped"},
-			}),
+			TabFilter("Status").
+				AboveTable().
+				Tabs([]Pair{
+					{Key: Ready, Value: "Ready"},
+					{Key: Warning, Value: "Check"},
+					{Key: Skipped, Value: "Skipped"},
+				}),
 		)
 }

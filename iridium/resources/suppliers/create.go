@@ -18,7 +18,10 @@ func NewCreatePage() pages.IPanelPage {
 		if err != nil {
 			return err
 		}
-		notification.New("Supplier added").Description("Link the products " + supplier.Name + " provides from its page.").Success().Send(ctx)
+		notification.New("Supplier added").
+			Description("Link the products " + supplier.Name + " provides from its page.").
+			Success().
+			Send(ctx)
 		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", "Added supplier "+supplier.Name, fmt.Sprintf("/admin/suppliers/%d/view", supplier.ID))
 		ctx.Redirect(fmt.Sprintf("/suppliers/%d/view", supplier.ID))
 		return nil

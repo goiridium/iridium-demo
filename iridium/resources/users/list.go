@@ -31,5 +31,6 @@ func listPage() pages.IPanelPage {
 		).
 		CanAccess(func(ctx *ctxPanel.PanelPage) bool {
 			return true
-		}).ContentSize(enum.PageSize12Xl)
+		}).
+		ContentSize(enum.PageSize12Xl)
 }

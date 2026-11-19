@@ -235,7 +235,9 @@ func changed() {
 // nextOrder is the oldest unclaimed order in processing, priority first.
 func nextOrder(ctx context.Context, claimed map[uint]bool) (database.Order, bool) {
 	var order database.Order
-	query := database.DB.WithContext(ctx).Preload("Customer").Where("status = ?", "processing")
+	query := database.DB.WithContext(ctx).
+		Preload("Customer").
+		Where("status = ?", "processing")
 	if len(claimed) > 0 {
 		ids := make([]uint, 0, len(claimed))
 		for id := range claimed {
@@ -243,7 +245,8 @@ func nextOrder(ctx context.Context, claimed map[uint]bool) (database.Order, bool
 		}
 		query = query.Where("id NOT IN ?", ids)
 	}
-	err := query.Order("priority DESC, created_at ASC, id ASC").First(&order).Error
+	err := query.Order("priority DESC, created_at ASC, id ASC").
+		First(&order).Error
 	return order, err == nil
 }
 
@@ -253,15 +256,19 @@ var carriers = []string{"DHL", "FedEx", "UPS", "Canada Post"}
 // someone changed the order while it was being packed.
 func ship(ctx context.Context, s Station, rng *rand.Rand) bool {
 	var order database.Order
-	if database.DB.WithContext(ctx).First(&order, s.OrderID).Error != nil || order.Status != "processing" {
+	if database.DB.WithContext(ctx).
+		First(&order, s.OrderID).Error != nil || order.Status != "processing" {
 		applog.Write(applog.StoreFile, "WARN", "Dropped an order changed while it was being packed", "bench", s.Bench, "order", s.Order)
 		return false
 	}
 	carrier := carriers[rng.IntN(len(carriers))]
 	shipment := database.Shipment{OrderID: order.ID, Carrier: carrier, Status: "in_transit", ShippedAt: time.Now(),
 		TrackingNumber: fmt.Sprintf("%s-%04d-%04d", strings.ToUpper(carrier[:3]), rng.IntN(10000), rng.IntN(10000))}
-	if database.DB.WithContext(ctx).Model(&order).Update("status", "shipped").Error != nil ||
-		database.DB.WithContext(ctx).Create(&shipment).Error != nil {
+	if database.DB.WithContext(ctx).
+		Model(&order).
+		Update("status", "shipped").Error != nil ||
+		database.DB.WithContext(ctx).
+			Create(&shipment).Error != nil {
 		return false
 	}
 	url := fmt.Sprintf("/admin/orders/%d/view", order.ID)
@@ -275,7 +282,8 @@ func ship(ctx context.Context, s Station, rng *rand.Rand) bool {
 	}
 	if userID, ok := notify.TakeWatcher(order.ID); ok {
 		var watcher database.User
-		if database.DB.WithContext(ctx).First(&watcher, userID).Error == nil {
+		if database.DB.WithContext(ctx).
+			First(&watcher, userID).Error == nil {
 			n := notification.New(order.OrderNumber + " has shipped").
 				Description(fmt.Sprintf("%s packed it at %s. %s tracking %s.", s.Picker, s.Bench, carrier, shipment.TrackingNumber)).
 				Success().
@@ -290,10 +298,15 @@ func ship(ctx context.Context, s Station, rng *rand.Rand) bool {
 // release sends the oldest pending order to the floor when benches are idle.
 func release(ctx context.Context) bool {
 	var order database.Order
-	if database.DB.WithContext(ctx).Where("status = ?", "pending").Order("priority DESC, created_at ASC").First(&order).Error != nil {
+	if database.DB.WithContext(ctx).
+		Where("status = ?", "pending").
+		Order("priority DESC, created_at ASC").
+		First(&order).Error != nil {
 		return false
 	}
-	if database.DB.WithContext(ctx).Model(&order).Update("status", "processing").Error != nil {
+	if database.DB.WithContext(ctx).
+		Model(&order).
+		Update("status", "processing").Error != nil {
 		return false
 	}
 	database.LogActivity(ctx, "Dispatcher", "order", "Released "+order.OrderNumber+" to the floor", fmt.Sprintf("/admin/orders/%d/view", order.ID))
@@ -315,14 +328,20 @@ func PlaceWebOrder(ctx context.Context) bool {
 // passes a fresh one, since the loop's isn't safe to share.
 func arrive(ctx context.Context, rng *rand.Rand, force bool) bool {
 	var pending int64
-	database.DB.WithContext(ctx).Model(&database.Order{}).Where("status = ?", "pending").Count(&pending)
+	database.DB.WithContext(ctx).
+		Model(&database.Order{}).
+		Where("status = ?", "pending").
+		Count(&pending)
 	if pending >= maxPending && !force {
 		return false
 	}
 	var customers []database.Customer
 	var products []database.Product
-	database.DB.WithContext(ctx).Find(&customers)
-	database.DB.WithContext(ctx).Where("status = ? AND stock > 0", "active").Find(&products)
+	database.DB.WithContext(ctx).
+		Find(&customers)
+	database.DB.WithContext(ctx).
+		Where("status = ? AND stock > 0", "active").
+		Find(&products)
 	if len(customers) == 0 || len(products) == 0 {
 		return false
 	}
@@ -338,7 +357,8 @@ func arrive(ctx context.Context, rng *rand.Rand, force bool) bool {
 		p := products[i]
 		order.Items = append(order.Items, database.OrderLineItem{ProductID: p.ID, Quantity: 1 + rng.IntN(4), UnitPrice: p.SalePrice()})
 	}
-	if database.DB.WithContext(ctx).Create(&order).Error != nil {
+	if database.DB.WithContext(ctx).
+		Create(&order).Error != nil {
 		return false
 	}
 	url := fmt.Sprintf("/admin/orders/%d/view", order.ID)
@@ -348,7 +368,8 @@ func arrive(ctx context.Context, rng *rand.Rand, force bool) bool {
 		return true
 	}
 	var admins []database.User
-	database.DB.WithContext(ctx).Find(&admins)
+	database.DB.WithContext(ctx).
+		Find(&admins)
 	for i := range admins {
 		if admins[i].IsAdmin() {
 			_ = notification.New("Priority web order "+order.OrderNumber).
@@ -364,11 +385,19 @@ func arrive(ctx context.Context, rng *rand.Rand, force bool) bool {
 // deliver completes shipments that have been in transit long enough.
 func deliver(ctx context.Context) bool {
 	var shipments []database.Shipment
-	database.DB.WithContext(ctx).Preload("Order").Where("status = ? AND shipped_at < ?", "in_transit", time.Now().Add(-transitTime)).Limit(3).Find(&shipments)
+	database.DB.WithContext(ctx).
+		Preload("Order").
+		Where("status = ? AND shipped_at < ?", "in_transit", time.Now().Add(-transitTime)).
+		Limit(3).
+		Find(&shipments)
 	for _, s := range shipments {
-		database.DB.WithContext(ctx).Model(&s).Update("status", "delivered")
+		database.DB.WithContext(ctx).
+			Model(&s).
+			Update("status", "delivered")
 		if s.Order.Status == "shipped" {
-			database.DB.WithContext(ctx).Model(&s.Order).Update("status", "completed")
+			database.DB.WithContext(ctx).
+				Model(&s.Order).
+				Update("status", "completed")
 		}
 		database.LogActivity(ctx, s.Carrier, "shipping", fmt.Sprintf("Delivered %s (%s)", s.Order.OrderNumber, s.TrackingNumber), fmt.Sprintf("/admin/orders/%d/view", s.OrderID))
 	}

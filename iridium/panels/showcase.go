@@ -15,10 +15,14 @@ import (
 
 func NewShowcase() pages.IPanelPage {
 	return pages.NewCustomPanelPage("Explore Iridium", "showcase").
-		Title("Explore Iridium").Description("A working store. Plenty to try. All the Go behind it.").
-		NavGroup("Showcase").NavOrder(10).NavIcon(icons.CodeXml).
+		Title("Explore Iridium").
+		Description("A working store. Plenty to try. All the Go behind it.").
+		NavGroup("Showcase").
+		NavOrder(10).
+		NavIcon(icons.CodeXml).
 		HeaderComponents(preview.Button("showcase")).
-		Content(showcaseGuide()).ContentSize(enum.PageSize12Xl)
+		Content(showcaseGuide()).
+		ContentSize(enum.PageSize12Xl)
 }
 
 func showcaseGuide() templ.Component {

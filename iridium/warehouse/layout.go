@@ -111,7 +111,8 @@ func Bins(ctx context.Context, hallID int, aisleID uint) []Bin {
 	database.DB.WithContext(ctx).
 		Joins("JOIN categories ON categories.id = products.category_id").
 		Where("categories.name IN ?", hall.Categories).
-		Order("products.id").Find(&products)
+		Order("products.id").
+		Find(&products)
 	var bins []Bin
 	for i, p := range products {
 		if i%len(open) != at {

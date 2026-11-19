@@ -59,7 +59,10 @@ var thinMargins = map[string]float64{
 // backfillProducts gives every product a SKU and a unit cost.
 func backfillProducts(db *gorm.DB) error {
 	var products []Product
-	if err := db.Preload("Category").Where("sku = '' OR sku IS NULL").Order("id").Find(&products).Error; err != nil {
+	if err := db.Preload("Category").
+		Where("sku = '' OR sku IS NULL").
+		Order("id").
+		Find(&products).Error; err != nil {
 		return err
 	}
 	for _, p := range products {
@@ -72,7 +75,9 @@ func backfillProducts(db *gorm.DB) error {
 		if p.Cost == 0 {
 			updates["cost"] = math.Round(p.Price*factor*100) / 100
 		}
-		if err := db.Model(&Product{}).Where("id = ?", p.ID).Updates(updates).Error; err != nil {
+		if err := db.Model(&Product{}).
+			Where("id = ?", p.ID).
+			Updates(updates).Error; err != nil {
 			return err
 		}
 	}
@@ -81,7 +86,8 @@ func backfillProducts(db *gorm.DB) error {
 
 func seedSuppliers(db *gorm.DB) error {
 	var count int64
-	if err := db.Model(&Supplier{}).Count(&count).Error; err != nil || count > 0 {
+	if err := db.Model(&Supplier{}).
+		Count(&count).Error; err != nil || count > 0 {
 		return err
 	}
 	type seedSupplier struct {
@@ -98,7 +104,9 @@ func seedSuppliers(db *gorm.DB) error {
 		{Supplier{Name: "Pacific Trade Partners", Email: "hello@pacifictrade.example", Country: "Singapore", LeadTimeDays: 35, Rating: 2, Color: "#e11d48", Notes: "Backup source. Check quality on arrival."}, nil, []string{"Wireless Mouse", "USB-C Hub", "Portable Charger", "Phone Stand", "Ring Light", "Webcam HD"}},
 	}
 	var products []Product
-	if err := db.Preload("Category").Order("id").Find(&products).Error; err != nil {
+	if err := db.Preload("Category").
+		Order("id").
+		Find(&products).Error; err != nil {
 		return err
 	}
 	suppliers := make([]Supplier, len(seeds))
@@ -154,11 +162,13 @@ func seedSuppliers(db *gorm.DB) error {
 // routine staff activity, so every day in the log's date picker has entries.
 func seedActivity(db *gorm.DB) error {
 	// The floor logs around the clock, so a long-running server drops old entries.
-	if err := db.Where("at < ?", time.Now().Add(-ActivityRetention)).Delete(&Activity{}).Error; err != nil {
+	if err := db.Where("at < ?", time.Now().Add(-ActivityRetention)).
+		Delete(&Activity{}).Error; err != nil {
 		return err
 	}
 	var count int64
-	if err := db.Model(&Activity{}).Count(&count).Error; err != nil || count > 0 {
+	if err := db.Model(&Activity{}).
+		Count(&count).Error; err != nil || count > 0 {
 		return err
 	}
 	now := time.Now()
@@ -171,21 +181,26 @@ func seedActivity(db *gorm.DB) error {
 	}
 
 	var orders []Order
-	if err := db.Preload("Customer").Order("id").Find(&orders).Error; err != nil {
+	if err := db.Preload("Customer").
+		Order("id").
+		Find(&orders).Error; err != nil {
 		return err
 	}
 	for _, o := range orders {
 		add(o.CreatedAt, o.Customer.Name, "order", fmt.Sprintf("Placed order %s ($%.2f)", o.OrderNumber, o.Total), fmt.Sprintf("/admin/orders/%d/view", o.ID))
 	}
 	var shipments []Shipment
-	if err := db.Preload("Order").Where("shipped_at > ?", time.Time{}).Find(&shipments).Error; err != nil {
+	if err := db.Preload("Order").
+		Where("shipped_at > ?", time.Time{}).
+		Find(&shipments).Error; err != nil {
 		return err
 	}
 	for _, s := range shipments {
 		add(s.ShippedAt, "Fulfilment floor", "shipping", fmt.Sprintf("Shipped %s with %s (%s)", s.Order.OrderNumber, s.Carrier, s.TrackingNumber), fmt.Sprintf("/admin/orders/%d/view", s.OrderID))
 	}
 	var deliveries []Delivery
-	if err := db.Preload("Supplier").Find(&deliveries).Error; err != nil {
+	if err := db.Preload("Supplier").
+		Find(&deliveries).Error; err != nil {
 		return err
 	}
 	for _, d := range deliveries {
@@ -194,7 +209,8 @@ func seedActivity(db *gorm.DB) error {
 
 	// Routine staff activity, generated from a fixed seed so the log reads the same each run.
 	var products []Product
-	if err := db.Order("id").Find(&products).Error; err != nil {
+	if err := db.Order("id").
+		Find(&products).Error; err != nil {
 		return err
 	}
 	staff := []string{"Maria Ochoa", "James Park", "Priya Nair", "Tom Becker", "Aya Hassan", "Liam Doyle"}

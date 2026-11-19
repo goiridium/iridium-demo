@@ -10,22 +10,32 @@ import (
 )
 
 func NewCustomerStats() *stats.StatsWidgetResolvable {
-	return stats.New("customer-stats").Stats(
-		stats.NewStat("").Title("Customers").Icon(icons.Contact).
-			DescriptionFn(func(ctx *ctxWidget.Widget) string {
-				var count int64
-				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Customer{}).Count(&count).Error; err != nil {
-					return "Unavailable"
-				}
-				return fmt.Sprint(count)
-			}),
-		stats.NewStat("").Title("Gold tier").Icon(icons.Award).
-			DescriptionFn(func(ctx *ctxWidget.Widget) string {
-				var count int64
-				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Customer{}).Where("tier = ?", "gold").Count(&count).Error; err != nil {
-					return "Unavailable"
-				}
-				return fmt.Sprint(count)
-			}),
-	)
+	return stats.New("customer-stats").
+		Stats(
+			stats.NewStat("").
+				Title("Customers").
+				Icon(icons.Contact).
+				DescriptionFn(func(ctx *ctxWidget.Widget) string {
+					var count int64
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&database.Customer{}).
+						Count(&count).Error; err != nil {
+						return "Unavailable"
+					}
+					return fmt.Sprint(count)
+				}),
+			stats.NewStat("").
+				Title("Gold tier").
+				Icon(icons.Award).
+				DescriptionFn(func(ctx *ctxWidget.Widget) string {
+					var count int64
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&database.Customer{}).
+						Where("tier = ?", "gold").
+						Count(&count).Error; err != nil {
+						return "Unavailable"
+					}
+					return fmt.Sprint(count)
+				}),
+		)
 }

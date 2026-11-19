@@ -75,27 +75,39 @@ func GetProductTable() *ProductTable {
 				return query
 			}
 		})
-	return Table(tableDriver).PerPage(10, 25, 50).ActiveSortingLabels().
+	return Table(tableDriver).
+		PerPage(10, 25, 50).
+		ActiveSortingLabels().
 		// A row click opens the full form in a modal over the table; View opens
 		// the product's page, which links to the full edit page.
 		ClickModalTitle("Edit product").
 		ClickModalXL().
 		ClickModalForm(productModalForm("updated")).
 		Columns(
-			ImageColumn("ImageURL").Label("Photo").
+			ImageColumn("ImageURL").
+				Label("Photo").
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
 					return uploads.Image("products", value, ctx.Model.Artwork)
 				}),
-			TextColumn("SKU").Searchable().Sortable().Toggleable(),
-			TextColumn("Name").Searchable().Sortable().Resizable(),
-			BadgeColumn("DiscountPct").Label("Offer").Variant(badgeConfig.BadgeSecondary).
+			TextColumn("SKU").
+				Searchable().
+				Sortable().
+				Toggleable(),
+			TextColumn("Name").
+				Searchable().
+				Sortable().
+				Resizable(),
+			BadgeColumn("DiscountPct").
+				Label("Offer").
+				Variant(badgeConfig.BadgeSecondary).
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Product]) string {
 					if ctx.Model.DiscountPct == 0 {
 						return "—"
 					}
 					return fmt.Sprintf("%.0f%% off", ctx.Model.DiscountPct)
 				}),
-			SelectColumn("Status").Label("Status").
+			SelectColumn("Status").
+				Label("Status").
 				Options([]collections.Pair[string, string]{
 					{Key: "active", Value: "Active"},
 					{Key: "archived", Value: "Archived"},
@@ -111,11 +123,16 @@ func GetProductTable() *ProductTable {
 					return err
 				}),
 			stockBadge(),
-			TextColumn("Price").Label("Price (CAD)").Sortable().Toggleable().
+			TextColumn("Price").
+				Label("Price (CAD)").
+				Sortable().
+				Toggleable().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Price)
 				}),
-			BadgeColumn("Cost").Label("Margin").Toggleable().
+			BadgeColumn("Cost").
+				Label("Margin").
+				Toggleable().
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Product]) string {
 					if ctx.Model.Cost == 0 {
 						return "—"
@@ -131,7 +148,8 @@ func GetProductTable() *ProductTable {
 				CellTooltipFn(func(ctx *ctxDriver.TableCell[database.Product]) string {
 					return fmt.Sprintf("Sells for $%.2f, costs $%.2f", ctx.Model.SalePrice(), ctx.Model.Cost)
 				}),
-			IconColumn("Featured").Label("").
+			IconColumn("Featured").
+				Label("").
 				IconFn(func(ctx *ctxDriver.TableCell[database.Product]) *icon.Icon {
 					if ctx.Model.Featured {
 						return icons.Star
@@ -144,44 +162,75 @@ func GetProductTable() *ProductTable {
 					}
 					return ""
 				}),
-			CustomColumn("Category").Label("Category").Toggleable().
+			CustomColumn("Category").
+				Label("Category").
+				Toggleable().
 				ComponentFn(func(ctx *ctxDriver.TableCell[database.Product]) templ.Component {
 					return categoryChip(ctx.Request.Context(), ctx.Model.CategoryID)
 				}),
 		).
 		Filters(
-			TabFilter("status").AboveTable().Tabs([]collections.Pair[string, string]{
-				{Key: "active", Value: "Active"},
-				{Key: "archived", Value: "Archived"},
-			}),
-			SelectFilter("category_id").Label("Category").Searchable().
+			TabFilter("status").
+				AboveTable().
+				Tabs([]collections.Pair[string, string]{
+					{Key: "active", Value: "Active"},
+					{Key: "archived", Value: "Archived"},
+				}),
+			SelectFilter("category_id").
+				Label("Category").
+				Searchable().
 				OptionsFn(func(ctx *ctxDriver.Column) []collections.Pair[string, string] {
 					return database.CategoryPairs(ctx.Request.Context())
 				}),
-			SwitchFilter("featured").Label("Featured"),
-			SwitchFilter("low_stock").Label("Low stock (under 25)").Pinned(),
-			TextFilter("price_greater_than").Label("Price above (CAD)").Inline(),
+			SwitchFilter("featured").
+				Label("Featured"),
+			SwitchFilter("low_stock").
+				Label("Low stock (under 25)").
+				Pinned(),
+			TextFilter("price_greater_than").
+				Label("Price above (CAD)").
+				Inline(),
 		).
 		RowActions(
-			RowAction("quick-edit").Label("").Tooltip("Quick edit").Ghost().Attributes(templ.Attributes{"aria-label": "Quick edit"}).Icon(icons.SlidersHorizontal).
-				ModalTitle("Quick edit product").ModalMD().ModalForm(QuickProductForm()),
-			RowAction("restock").Label("").Tooltip("Restock 10").Ghost().Attributes(templ.Attributes{"aria-label": "Restock 10"}).Icon(icons.Plus).
+			RowAction("quick-edit").
+				Label("").
+				Tooltip("Quick edit").
+				Ghost().
+				Attributes(templ.Attributes{"aria-label": "Quick edit"}).
+				Icon(icons.SlidersHorizontal).
+				ModalTitle("Quick edit product").
+				ModalMD().
+				ModalForm(QuickProductForm()),
+			RowAction("restock").
+				Label("").
+				Tooltip("Restock 10").
+				Ghost().
+				Attributes(templ.Attributes{"aria-label": "Restock 10"}).
+				Icon(icons.Plus).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
 					ctx.Model.Stock += 10
-					if _, err := gormdriver.New[database.Product]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+					if _, err := gormdriver.New[database.Product]().
+						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
 					ctx.Trigger("refresh-table", nil)
 					notify.StockChanged()
 					notification.New("Restocked " + ctx.Model.Name).
 						Description(fmt.Sprintf("Added 10 units. Stock is now %d.", ctx.Model.Stock)).
-						Type(notification.Success).Send(ctx)
+						Type(notification.Success).
+						Send(ctx)
 					return nil
 				}),
-			RowAction("feature").Label("").Tooltip("Toggle featured").Ghost().Attributes(templ.Attributes{"aria-label": "Toggle featured"}).Icon(icons.Star).
+			RowAction("feature").
+				Label("").
+				Tooltip("Toggle featured").
+				Ghost().
+				Attributes(templ.Attributes{"aria-label": "Toggle featured"}).
+				Icon(icons.Star).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
 					ctx.Model.Featured = !ctx.Model.Featured
-					if _, err := gormdriver.New[database.Product]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+					if _, err := gormdriver.New[database.Product]().
+						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
 					ctx.Trigger("refresh-table", nil)
@@ -189,17 +238,26 @@ func GetProductTable() *ProductTable {
 					if ctx.Model.Featured {
 						state = "featured"
 					}
-					notification.New(ctx.Model.Name + " is now " + state).Type(notification.Info).Send(ctx)
+					notification.New(ctx.Model.Name + " is now " + state).
+						Type(notification.Info).
+						Send(ctx)
 					return nil
 				}),
-			RowAction("view").Label("").Tooltip("View").Ghost().Attributes(templ.Attributes{"aria-label": "View"}).Icon(icons.Eye).
+			RowAction("view").
+				Label("").
+				Tooltip("View").
+				Ghost().
+				Attributes(templ.Attributes{"aria-label": "View"}).
+				Icon(icons.Eye).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
 					ctx.Redirect(fmt.Sprintf("/products/%d/view", ctx.Model.ID))
 					return nil
 				}),
 		).
 		BulkActions(
-			BulkAction("inventory-value").Label("Selected inventory value").Icon(icons.DollarSign).
+			BulkAction("inventory-value").
+				Label("Selected inventory value").
+				Icon(icons.DollarSign).
 				Style(buttonConfig.ButtonStyleOutline).
 				Callback(func(ctx *ctxTable.TableBulkAction[database.Product]) error {
 					var value float64
@@ -208,12 +266,16 @@ func GetProductTable() *ProductTable {
 					}
 					notification.New(fmt.Sprintf("$%.2f CAD in selected inventory", value)).
 						Description(fmt.Sprintf("Stock value across %d selected products.", len(ctx.Models))).
-						Type(notification.Info).Send(ctx)
+						Type(notification.Info).
+						Send(ctx)
 					return nil
 				}),
-			BulkAction("archive").Label("Archive selected").Icon(icons.Archive).
+			BulkAction("archive").
+				Label("Archive selected").
+				Icon(icons.Archive).
 				Can(func(ctx *ctxTable.TableBulkAction[database.Product]) bool { return database.IsAdminContext(ctx) }).
-				RequiresConfirmation().ConfirmationTitle("Archive selected products?").
+				RequiresConfirmation().
+				ConfirmationTitle("Archive selected products?").
 				ConfirmationMessage("These products can be restored using the status column.").
 				Style(buttonConfig.ButtonStyleOutline).
 				HiddenFn(func(ctx *ctxTable.Table[database.Product]) bool {
@@ -224,13 +286,16 @@ func GetProductTable() *ProductTable {
 					for _, model := range ctx.Models {
 						if model.Status == "active" {
 							model.Status = "archived"
-							if _, err := gormdriver.New[database.Product]().Update(ctx.Request.Context(), &model); err != nil {
+							if _, err := gormdriver.New[database.Product]().
+								Update(ctx.Request.Context(), &model); err != nil {
 								return err
 							}
 							count++
 						}
 					}
-					notification.New(fmt.Sprintf("Archived %d products", count)).Type(notification.Success).Send(ctx)
+					notification.New(fmt.Sprintf("Archived %d products", count)).
+						Type(notification.Success).
+						Send(ctx)
 					ctx.Trigger("refresh-table", nil)
 					return nil
 				}),
@@ -268,7 +333,8 @@ func GetProductForm() *ProductForm {
 					FormInput("Name").
 						ColumnSpanFixed(1).
 						Label("Name").
-						Required().MaxLength(128).
+						Required().
+						MaxLength(128).
 						PrefixIcon(icons.Box),
 					FormSelect("CategoryID").
 						ColumnSpanFixed(1).
@@ -293,24 +359,28 @@ func GetProductForm() *ProductForm {
 						Label("SKU").
 						Required().
 						Pattern(`^[A-Z]{3}-[0-9]{3,5}$`).
-						Live().Debounce(250*time.Millisecond).
+						Live().
+						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Hash).
 						Description("Such as CMP-042. A category suggests one.").
 						ValidateFn(func(ctx *ctxForm.Field[database.Product]) error {
 							sku, _ := ctx.Get("SKU")
 							var others []database.Product
-							query := database.DB.WithContext(ctx.Request.Context()).Where("sku = ?", sku)
+							query := database.DB.WithContext(ctx.Request.Context()).
+								Where("sku = ?", sku)
 							if id := ctx.GetRecordID(); id != "" {
 								query = query.Where("id <> ?", id)
 							}
-							if query.Limit(1).Find(&others); len(others) > 0 {
+							if query.Limit(1).
+								Find(&others); len(others) > 0 {
 								return rules.NewValidationError(fmt.Sprintf("%s already uses this SKU.", others[0].Name))
 							}
 							return nil
 						}),
 					FormRadio("Status").
 						ColumnSpanFixed(1).
-						Label("Status").DefaultValue("active").
+						Label("Status").
+						DefaultValue("active").
 						Options([]collections.Pair[string, string]{
 							{Key: "active", Value: "Active"},
 							{Key: "archived", Value: "Archived"},
@@ -327,26 +397,40 @@ func GetProductForm() *ProductForm {
 				Schema(
 					FormInput("Price").
 						ColumnSpanFixed(1).
-						Float().ModeDecimal().Required().MinValue(0).
+						Float().
+						ModeDecimal().
+						Required().
+						MinValue(0).
 						Label("Price (CAD)").
-						Live().Debounce(250*time.Millisecond).
+						Live().
+						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.DollarSign),
 					FormInput("Cost").
 						ColumnSpanFixed(1).
-						Float().ModeDecimal().MinValue(0).
+						Float().
+						ModeDecimal().
+						MinValue(0).
 						Label("Unit cost (CAD)").
 						Description("Set by deliveries.").
-						Live().Debounce(250*time.Millisecond).
+						Live().
+						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Banknote),
 					FormRange("DiscountPct").
 						ColumnSpanFixed(1).
-						Label("Discount %").Min(0).Max(75).Step(5).
+						Label("Discount %").
+						Min(0).
+						Max(75).
+						Step(5).
 						Live(),
 					FormInput("Stock").
 						ColumnSpanFixed(1).
-						Number().ModeNumeric().Required().MinValue(0).
+						Number().
+						ModeNumeric().
+						Required().
+						MinValue(0).
 						Label("Stock").
-						Live().Debounce(250*time.Millisecond).
+						Live().
+						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.ShoppingBag).
 						DescriptionFn(func(ctx *ctxForm.Field[database.Product]) string {
 							stock, err := ctx.GetAs[int]("Stock")
@@ -361,7 +445,9 @@ func GetProductForm() *ProductForm {
 								return "Units on hand."
 							}
 						}),
-					FormCustom("margin").ColumnSpan(map[string]int{"xs": 1, "md": 2}).ReadOnly().
+					FormCustom("margin").
+						ColumnSpan(map[string]int{"xs": 1, "md": 2}).
+						ReadOnly().
 						ComponentFn(marginPanel),
 				),
 			FormCard("presentation").
@@ -388,9 +474,12 @@ func GetProductForm() *ProductForm {
 				Label("Specifications").
 				Description("Shown on the product page as a table. Drag a row to reorder.").
 				Schema(
-					FormKeyValue("Specs").Label("").
-						KeyLabel("Specification").ValueLabel("Detail").
-						KeyPlaceholder("e.g. Weight").ValuePlaceholder("e.g. 1.6 kg").
+					FormKeyValue("Specs").
+						Label("").
+						KeyLabel("Specification").
+						ValueLabel("Detail").
+						KeyPlaceholder("e.g. Weight").
+						ValuePlaceholder("e.g. 1.6 kg").
 						AddLabel("Add a specification").
 						Reorderable().
 						MaxCount(12).
@@ -434,12 +523,16 @@ func marginPanel(field *ctxForm.Field[database.Product]) templ.Component {
 // nextSKU suggests the next free SKU in a category's series.
 func nextSKU(ctx context.Context, categoryID string) string {
 	var category database.Category
-	if database.DB.WithContext(ctx).First(&category, categoryID).Error != nil {
+	if database.DB.WithContext(ctx).
+		First(&category, categoryID).Error != nil {
 		return ""
 	}
 	prefix := database.SKUPrefix(category)
 	var skus []string
-	database.DB.WithContext(ctx).Model(&database.Product{}).Where("sku LIKE ?", prefix+"-%").Pluck("sku", &skus)
+	database.DB.WithContext(ctx).
+		Model(&database.Product{}).
+		Where("sku LIKE ?", prefix+"-%").
+		Pluck("sku", &skus)
 	highest := 0
 	for _, sku := range skus {
 		if n, err := strconv.Atoi(strings.TrimPrefix(sku, prefix+"-")); err == nil && n > highest {
@@ -453,7 +546,8 @@ func nextSKU(ctx context.Context, categoryID string) string {
 func categoryChip(ctx context.Context, categoryID uint) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		var category database.Category
-		if categoryID == 0 || database.DB.WithContext(ctx).First(&category, categoryID).Error != nil {
+		if categoryID == 0 || database.DB.WithContext(ctx).
+			First(&category, categoryID).Error != nil {
 			_, err := io.WriteString(w, `<span class="text-muted">—</span>`)
 			return err
 		}
@@ -470,16 +564,33 @@ func categoryChip(ctx context.Context, categoryID uint) templ.Component {
 
 // The modal shares the product driver and saves only its declared fields.
 func QuickProductForm() *ProductForm {
-	return Form(gormdriver.New[database.Product]()).SchemaColumns(map[string]int{"xs": 1, "sm": 2}).Schema(
-		FormInput("Name").Required().MaxLength(128).ColumnSpanFull(),
-		FormInput("Price").Label("Price (CAD)").Float().ModeDecimal().Required().MinValue(0),
-		FormInput("Stock").Number().ModeNumeric().Required().MinValue(0),
-	).Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
-		if _, err := ctx.Save(); err != nil {
-			return err
-		}
-		ctx.Trigger("refresh-table", nil)
-		notification.New("Product updated").Type(notification.Success).Send(ctx)
-		return nil
-	})
+	return Form(gormdriver.New[database.Product]()).
+		SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
+		Schema(
+			FormInput("Name").
+				Required().
+				MaxLength(128).
+				ColumnSpanFull(),
+			FormInput("Price").
+				Label("Price (CAD)").
+				Float().
+				ModeDecimal().
+				Required().
+				MinValue(0),
+			FormInput("Stock").
+				Number().
+				ModeNumeric().
+				Required().
+				MinValue(0),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
+			if _, err := ctx.Save(); err != nil {
+				return err
+			}
+			ctx.Trigger("refresh-table", nil)
+			notification.New("Product updated").
+				Type(notification.Success).
+				Send(ctx)
+			return nil
+		})
 }

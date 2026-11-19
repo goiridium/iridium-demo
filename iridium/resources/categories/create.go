@@ -15,7 +15,9 @@ func NewCreatePage() pages.IPanelPage {
 		if _, err := ctx.Save(); err != nil {
 			return err
 		}
-		notification.New("Category created").Type(notification.Success).Send(ctx)
+		notification.New("Category created").
+			Type(notification.Success).
+			Send(ctx)
 		return nil
 	})
 	return PanelFormPage("create", f).

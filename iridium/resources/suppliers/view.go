@@ -32,8 +32,10 @@ func NewViewPage() pages.IPanelPage {
 		}).
 		HeaderWidgets(SupplierMetrics()).
 		FooterWidgets(
-			products.TableWidget("products", products.SuppliedProductsTable()).Label("Products supplied"),
-			deliveries.TableWidget("deliveries", deliveries.SupplierDeliveriesTable()).Label("Deliveries"),
+			products.TableWidget("products", products.SuppliedProductsTable()).
+				Label("Products supplied"),
+			deliveries.TableWidget("deliveries", deliveries.SupplierDeliveriesTable()).
+				Label("Deliveries"),
 		).
 		HeaderActions(
 			RecordAction("receive", driver).
@@ -56,24 +58,35 @@ func NewViewPage() pages.IPanelPage {
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete").
-				RequiresConfirmation().ConfirmationTitle("Delete supplier?").
+				RequiresConfirmation().
+				ConfirmationTitle("Delete supplier?").
 				ConfirmationMessage("Suppliers with delivery history are kept. Otherwise the supplier and its product links are removed.").
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) error {
 					var count int64
-					if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Delivery{}).Where("supplier_id = ?", ctx.Model.ID).Count(&count).Error; err != nil {
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&database.Delivery{}).
+						Where("supplier_id = ?", ctx.Model.ID).
+						Count(&count).Error; err != nil {
 						return err
 					}
 					if count > 0 {
-						notification.New("This supplier has delivery history").Description("Keep the supplier so its deliveries stay readable.").Warning().Send(ctx)
+						notification.New("This supplier has delivery history").
+							Description("Keep the supplier so its deliveries stay readable.").
+							Warning().
+							Send(ctx)
 						return nil
 					}
-					if err := database.DB.Model(ctx.Model).Association("Products").Clear(); err != nil {
+					if err := database.DB.Model(ctx.Model).
+						Association("Products").
+						Clear(); err != nil {
 						return err
 					}
 					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
-					notification.New("Deleted " + ctx.Model.Name).Success().Send(ctx)
+					notification.New("Deleted " + ctx.Model.Name).
+						Success().
+						Send(ctx)
 					ctx.Redirect("/suppliers")
 					return nil
 				}),

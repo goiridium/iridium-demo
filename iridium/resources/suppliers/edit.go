@@ -19,7 +19,9 @@ func NewEditPage() pages.IPanelPage {
 		if err != nil {
 			return err
 		}
-		notification.New("Supplier updated").Success().Send(ctx)
+		notification.New("Supplier updated").
+			Success().
+			Send(ctx)
 		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", "Updated supplier "+supplier.Name, fmt.Sprintf("/admin/suppliers/%d/view", supplier.ID))
 		return nil
 	})

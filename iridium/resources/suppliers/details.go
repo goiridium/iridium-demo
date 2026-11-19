@@ -26,10 +26,13 @@ func SupplierDetails() *SupplierForm {
 				Label("Supplier").
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
-					DisplayText("Email").Label("Orders email").Copyable().
+					DisplayText("Email").
+						Label("Orders email").
+						Copyable().
 						URLFn(func(value string, _ *ctxForm.Field[database.Supplier]) string { return "mailto:" + value }),
 					DisplayText("Country"),
-					DisplayBadge("LeadTimeDays").Label("Lead time").
+					DisplayBadge("LeadTimeDays").
+						Label("Lead time").
 						FormatFn(func(value string, _ *ctxForm.Field[database.Supplier]) string { return value + " days" }).
 						IconFn(func(_ string, ctx *ctxForm.Field[database.Supplier]) *icon.Icon {
 							if supplierOf(ctx).LeadTimeDays > 21 {
@@ -49,15 +52,21 @@ func SupplierDetails() *SupplierForm {
 							return strings.Repeat("★", r) + strings.Repeat("☆", 5-r)
 						}).
 						Attributes(templ.Attributes{"class": "demo-stars-text"}),
-					DisplayIcon("Preferred").Label("Preferred supplier"),
-					DisplayColor("Color").Label("Label colour"),
-					DisplayText("Notes").ColumnSpanFull().Placeholder("No notes."),
+					DisplayIcon("Preferred").
+						Label("Preferred supplier"),
+					DisplayColor("Color").
+						Label("Label colour"),
+					DisplayText("Notes").
+						ColumnSpanFull().
+						Placeholder("No notes."),
 				),
 			FormCard("terms").
 				Label("Trading terms").
 				Schema(
-					DisplayKeyValue("Terms").Label("").
-						KeyLabel("Term").ValueLabel("Agreed").
+					DisplayKeyValue("Terms").
+						Label("").
+						KeyLabel("Term").
+						ValueLabel("Agreed").
 						Placeholder("No terms recorded. Add them on the edit page."),
 				),
 		)
@@ -82,9 +91,13 @@ func SupplierMetrics() *gallery.Metrics {
 			}
 			db := database.DB.WithContext(ctx.Request.Context())
 			var products int64
-			db.Table("supplier_products").Where("supplier_id = ?", id).Count(&products)
+			db.Table("supplier_products").
+				Where("supplier_id = ?", id).
+				Count(&products)
 			var deliveries []database.Delivery
-			db.Where("supplier_id = ?", id).Order("created_at ASC").Find(&deliveries)
+			db.Where("supplier_id = ?", id).
+				Order("created_at ASC").
+				Find(&deliveries)
 			var units int
 			var value float64
 			trend := make([]float64, 0, len(deliveries))
@@ -94,10 +107,15 @@ func SupplierMetrics() *gallery.Metrics {
 				trend = append(trend, d.Value)
 			}
 			return []gallery.Metric{
-				gallery.NewMetric("Products supplied", fmt.Sprint(products)).WithIcon(icons.Package),
-				gallery.NewMetric("Deliveries", fmt.Sprint(len(deliveries))).WithIcon(icons.Truck),
-				gallery.NewMetric("Units received", gallery.FormatNumber(float64(units), 0)).WithIcon(icons.Boxes),
-				gallery.NewMetric("Value received", "$"+gallery.FormatNumber(value, 2)).WithIcon(icons.Banknote).WithTrend(trend...),
+				gallery.NewMetric("Products supplied", fmt.Sprint(products)).
+					WithIcon(icons.Package),
+				gallery.NewMetric("Deliveries", fmt.Sprint(len(deliveries))).
+					WithIcon(icons.Truck),
+				gallery.NewMetric("Units received", gallery.FormatNumber(float64(units), 0)).
+					WithIcon(icons.Boxes),
+				gallery.NewMetric("Value received", "$"+gallery.FormatNumber(value, 2)).
+					WithIcon(icons.Banknote).
+					WithTrend(trend...),
 			}
 		}).
 		SpanFull()

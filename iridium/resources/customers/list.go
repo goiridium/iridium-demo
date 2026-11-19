@@ -26,7 +26,9 @@ func NewListPage() pages.IPanelPage {
 				ModalLG().
 				ModalForm(customerModalForm("created")),
 			Action("create-page").
-				Label("").Tooltip("Open the full-page form").Outline().
+				Label("").
+				Tooltip("Open the full-page form").
+				Outline().
 				Attributes(map[string]any{"aria-label": "Open the full-page form"}).
 				Icon(icons.Maximize2).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
@@ -36,5 +38,6 @@ func NewListPage() pages.IPanelPage {
 		).
 		CanAccess(func(ctx *ctxPanel.PanelPage) bool {
 			return true
-		}).ContentSize(enum.PageSize10Xl)
+		}).
+		ContentSize(enum.PageSize10Xl)
 }

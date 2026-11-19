@@ -12,7 +12,9 @@ import (
 // categories with their parent so the dropdown reads naturally.
 func CategoryPairs(ctx context.Context) []collections.Pair[string, string] {
 	var categories []Category
-	if err := DB.WithContext(ctx).Order("name asc").Find(&categories).Error; err != nil {
+	if err := DB.WithContext(ctx).
+		Order("name asc").
+		Find(&categories).Error; err != nil {
 		return nil
 	}
 	byID := make(map[uint]Category, len(categories))
@@ -35,7 +37,9 @@ func CategoryPairs(ctx context.Context) []collections.Pair[string, string] {
 // CustomerPairs lists every customer as selectable options.
 func CustomerPairs(ctx context.Context) []collections.Pair[string, string] {
 	var customers []Customer
-	if err := DB.WithContext(ctx).Order("name asc").Find(&customers).Error; err != nil {
+	if err := DB.WithContext(ctx).
+		Order("name asc").
+		Find(&customers).Error; err != nil {
 		return nil
 	}
 	pairs := make([]collections.Pair[string, string], 0, len(customers))
@@ -48,7 +52,9 @@ func CustomerPairs(ctx context.Context) []collections.Pair[string, string] {
 // ProductPairs includes archived products so existing orders remain readable.
 func ProductPairs(ctx context.Context) []collections.Pair[string, string] {
 	var products []Product
-	if err := DB.WithContext(ctx).Order("name asc").Find(&products).Error; err != nil {
+	if err := DB.WithContext(ctx).
+		Order("name asc").
+		Find(&products).Error; err != nil {
 		return nil
 	}
 	pairs := make([]collections.Pair[string, string], 0, len(products))
@@ -64,7 +70,8 @@ func CategoryName(ctx context.Context, id uint) string {
 		return ""
 	}
 	var c Category
-	if err := DB.WithContext(ctx).First(&c, id).Error; err != nil {
+	if err := DB.WithContext(ctx).
+		First(&c, id).Error; err != nil {
 		return ""
 	}
 	return c.Name
@@ -76,7 +83,8 @@ func CustomerName(ctx context.Context, id uint) string {
 		return ""
 	}
 	var c Customer
-	if err := DB.WithContext(ctx).First(&c, id).Error; err != nil {
+	if err := DB.WithContext(ctx).
+		First(&c, id).Error; err != nil {
 		return ""
 	}
 	return c.Name
@@ -104,7 +112,9 @@ func Slugify(name string) string {
 // SupplierPairs lists every supplier as selectable options.
 func SupplierPairs(ctx context.Context) []collections.Pair[string, string] {
 	var suppliers []Supplier
-	if err := DB.WithContext(ctx).Order("name asc").Find(&suppliers).Error; err != nil {
+	if err := DB.WithContext(ctx).
+		Order("name asc").
+		Find(&suppliers).Error; err != nil {
 		return nil
 	}
 	pairs := make([]collections.Pair[string, string], 0, len(suppliers))
@@ -120,7 +130,8 @@ func SupplierName(ctx context.Context, id uint) string {
 		return ""
 	}
 	var s Supplier
-	if err := DB.WithContext(ctx).First(&s, id).Error; err != nil {
+	if err := DB.WithContext(ctx).
+		First(&s, id).Error; err != nil {
 		return ""
 	}
 	return s.Name
@@ -129,7 +140,10 @@ func SupplierName(ctx context.Context, id uint) string {
 // SuppliedProductIDs lists the products linked to a supplier.
 func SuppliedProductIDs(ctx context.Context, supplierID uint) map[uint]bool {
 	var ids []uint
-	DB.WithContext(ctx).Table("supplier_products").Where("supplier_id = ?", supplierID).Pluck("product_id", &ids)
+	DB.WithContext(ctx).
+		Table("supplier_products").
+		Where("supplier_id = ?", supplierID).
+		Pluck("product_id", &ids)
 	linked := make(map[uint]bool, len(ids))
 	for _, id := range ids {
 		linked[id] = true

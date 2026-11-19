@@ -31,11 +31,13 @@ func staffArtwork(i int) string { return fmt.Sprintf("/runtime/catalogue/team-%d
 func seedData(db *gorm.DB) error {
 	// Check if data already exists
 	var userCount int64
-	if err := db.Model(&User{}).Count(&userCount).Error; err != nil {
+	if err := db.Model(&User{}).
+		Count(&userCount).Error; err != nil {
 		return err
 	}
 	var categoryCount int64
-	if err := db.Model(&Category{}).Count(&categoryCount).Error; err != nil {
+	if err := db.Model(&Category{}).
+		Count(&categoryCount).Error; err != nil {
 		return err
 	}
 	if userCount > 0 && categoryCount > 0 {
@@ -55,7 +57,8 @@ func seedData(db *gorm.DB) error {
 		staff[i].Artwork = staffArtwork(i)
 	}
 	for i := range staff {
-		if err := db.Where("email = ?", staff[i].Email).FirstOrCreate(&staff[i]).Error; err != nil {
+		if err := db.Where("email = ?", staff[i].Email).
+			FirstOrCreate(&staff[i]).Error; err != nil {
 			return err
 		}
 	}

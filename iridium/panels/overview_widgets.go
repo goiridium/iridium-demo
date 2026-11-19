@@ -77,8 +77,12 @@ func storeMetrics(refresh ...interface{ GetSlug() string }) *gallery.Metrics {
 		MetricsFn(func(ctx gallery.Ctx) []gallery.Metric {
 			now := time.Now()
 			var recent, previous []database.Order
-			db(ctx).Where("status <> ? AND created_at >= ?", "cancelled", now.AddDate(0, 0, -30)).Find(&recent)
-			db(ctx).Where("status <> ? AND created_at >= ? AND created_at < ?", "cancelled", now.AddDate(0, 0, -60), now.AddDate(0, 0, -30)).Find(&previous)
+			db(ctx).
+				Where("status <> ? AND created_at >= ?", "cancelled", now.AddDate(0, 0, -30)).
+				Find(&recent)
+			db(ctx).
+				Where("status <> ? AND created_at >= ? AND created_at < ?", "cancelled", now.AddDate(0, 0, -60), now.AddDate(0, 0, -30)).
+				Find(&previous)
 			revenue, previousRevenue := sumTotals(recent), sumTotals(previous)
 
 			// Daily revenue and order counts for the sparklines, oldest first.
@@ -93,23 +97,37 @@ func storeMetrics(refresh ...interface{ GetSlug() string }) *gallery.Metrics {
 			}
 
 			var open int64
-			db(ctx).Model(&database.Order{}).Where("status IN ?", []string{"pending", "processing"}).Count(&open)
+			db(ctx).
+				Model(&database.Order{}).
+				Where("status IN ?", []string{"pending", "processing"}).
+				Count(&open)
 			var inventory float64
-			db(ctx).Model(&database.Product{}).Select("COALESCE(SUM(price * stock), 0)").Scan(&inventory)
+			db(ctx).
+				Model(&database.Product{}).
+				Select("COALESCE(SUM(price * stock), 0)").
+				Scan(&inventory)
 
 			return []gallery.Metric{
-				withChange(gallery.NewMetric("Revenue · 30 days", "$"+gallery.FormatNumber(revenue, 2)).WithIcon(icons.DollarSign).
-					WithTrend(dailyRevenue...).WithLink("/admin/orders"), revenue, previousRevenue),
-				withChange(gallery.NewMetric("Orders · 30 days", gallery.FormatNumber(float64(len(recent)), 0)).WithIcon(icons.ShoppingCart).
+				withChange(gallery.NewMetric("Revenue · 30 days", "$"+gallery.FormatNumber(revenue, 2)).
+					WithIcon(icons.DollarSign).
+					WithTrend(dailyRevenue...).
+					WithLink("/admin/orders"), revenue, previousRevenue),
+				withChange(gallery.NewMetric("Orders · 30 days", gallery.FormatNumber(float64(len(recent)), 0)).
+					WithIcon(icons.ShoppingCart).
 					WithTrend(dailyOrders...), float64(len(recent)), float64(len(previous))),
-				gallery.NewMetric("Open orders", gallery.FormatNumber(float64(open), 0)).WithIcon(icons.Inbox).
-					WithLink("/admin/orders?filter[status]=pending").Inverted(),
-				gallery.NewMetric("Inventory value", "$"+gallery.FormatNumber(inventory, 2)).WithIcon(icons.Banknote).
+				gallery.NewMetric("Open orders", gallery.FormatNumber(float64(open), 0)).
+					WithIcon(icons.Inbox).
+					WithLink("/admin/orders?filter[status]=pending").
+					Inverted(),
+				gallery.NewMetric("Inventory value", "$"+gallery.FormatNumber(inventory, 2)).
+					WithIcon(icons.Banknote).
 					WithLink("/admin/products"),
 			}
 		}).
 		Actions(
-			gallery.NewAction("web-order").Label("Take a web order").Icon(icons.ShoppingBag).
+			gallery.NewAction("web-order").
+				Label("Take a web order").
+				Icon(icons.ShoppingBag).
 				Callback(func(ctx *gallery.ActionCtx) error {
 					if !floor.PlaceWebOrder(ctx.Request.Context()) {
 						toast(ctx, "The web store is closed", "There are no customers or products in stock to order.", gallery.ToneWarning)
@@ -171,7 +189,9 @@ func floorStatus() *gallery.StatusBoard {
 				if paused {
 					status = gallery.StatusMaintenance
 				}
-				service := gallery.NewService(s.Bench, status).WithDetail(detail).WithKey(fmt.Sprint(s.ID))
+				service := gallery.NewService(s.Bench, status).
+					WithDetail(detail).
+					WithKey(fmt.Sprint(s.ID))
 				if s.OrderID != 0 {
 					service = service.WithLink(fmt.Sprintf("/admin/orders/%d/view", s.OrderID))
 				}
@@ -180,7 +200,11 @@ func floorStatus() *gallery.StatusBoard {
 			return services
 		}).
 		ItemActions(
-			gallery.NewAction("expedite").Icon(icons.Zap).Tooltip("Expedite").Ghost().IconOnly().
+			gallery.NewAction("expedite").
+				Icon(icons.Zap).
+				Tooltip("Expedite").
+				Ghost().
+				IconOnly().
 				VisibleFn(func(ctx *gallery.ActionCtx) bool {
 					s, ok := station(ctx.Item())
 					return ok && s.OrderID != 0 && !floor.Default.Paused()
@@ -197,7 +221,8 @@ func floorStatus() *gallery.StatusBoard {
 				}),
 		).
 		Actions(
-			gallery.NewAction("pause").Ghost().
+			gallery.NewAction("pause").
+				Ghost().
 				LabelFn(func(*gallery.ActionCtx) string {
 					if floor.Default.Paused() {
 						return "Resume floor"
@@ -209,7 +234,8 @@ func floorStatus() *gallery.StatusBoard {
 					return nil
 				}),
 		).
-		Links(gallery.NewLink("Open the floor", "/admin/floor").WithIcon(icons.ArrowUpRight)).
+		Links(gallery.NewLink("Open the floor", "/admin/floor").
+			WithIcon(icons.ArrowUpRight)).
 		Poll(2 * time.Second).
 		Span(spanOne)
 }
@@ -239,15 +265,24 @@ func todayGauges() *gallery.Gauges {
 				}
 			}
 			var shipped, pending int64
-			db(ctx).Model(&database.Shipment{}).Where("shipped_at >= ?", midnight(time.Now())).Count(&shipped)
-			db(ctx).Model(&database.Order{}).Where("status = ?", "pending").Count(&pending)
+			db(ctx).
+				Model(&database.Shipment{}).
+				Where("shipped_at >= ?", midnight(time.Now())).
+				Count(&shipped)
+			db(ctx).
+				Model(&database.Order{}).
+				Where("status = ?", "pending").
+				Count(&pending)
 			return []gallery.Gauge{
 				gallery.NewGauge("Benches busy", float64(busy), float64(len(stations))).
-					WithDisplay(fmt.Sprintf("%d/%d", busy, len(stations))).WithCaption("Fulfilment floor"),
+					WithDisplay(fmt.Sprintf("%d/%d", busy, len(stations))).
+					WithCaption("Fulfilment floor"),
 				gallery.NewGauge("Shipped", float64(shipped), 40).
-					WithDisplay(fmt.Sprint(shipped)).WithCaption("Target 40"),
+					WithDisplay(fmt.Sprint(shipped)).
+					WithCaption("Target 40"),
 				gallery.NewGauge("Queue", float64(pending), 8).
-					WithDisplay(fmt.Sprint(pending)).WithCaption("Pending orders"),
+					WithDisplay(fmt.Sprint(pending)).
+					WithCaption("Pending orders"),
 			}
 		}).
 		Thresholds(gallery.Thresholds{Warn: 0.75, Danger: 0.95}).
@@ -275,14 +310,20 @@ func orderPipeline() *gallery.CategoryBar {
 			segments := make([]gallery.Segment, 0, len(statuses))
 			for _, s := range statuses {
 				var count int64
-				db(ctx).Model(&database.Order{}).Where("status = ?", s.key).Count(&count)
-				segments = append(segments, gallery.NewSegment(s.label, float64(count)).WithTone(s.tone))
+				db(ctx).
+					Model(&database.Order{}).
+					Where("status = ?", s.key).
+					Count(&count)
+				segments = append(segments, gallery.NewSegment(s.label, float64(count)).
+					WithTone(s.tone))
 			}
 			return segments
 		}).
 		TotalFn(func(ctx gallery.Ctx) string {
 			var count int64
-			db(ctx).Model(&database.Order{}).Count(&count)
+			db(ctx).
+				Model(&database.Order{}).
+				Count(&count)
 			return fmt.Sprintf("%d orders", count)
 		}).
 		Format(func(v float64) string { return gallery.FormatNumber(v, 0) }).
@@ -310,11 +351,16 @@ func latestActivity() *gallery.Timeline {
 		Icon(icons.Activity).
 		EventsFn(func(ctx gallery.Ctx) []gallery.Event {
 			var entries []database.Activity
-			db(ctx).Order("at DESC, id DESC").Limit(6).Find(&entries)
+			db(ctx).
+				Order("at DESC, id DESC").
+				Limit(6).
+				Find(&entries)
 			events := make([]gallery.Event, 0, len(entries))
 			for _, a := range entries {
 				style := activityIcons[a.Kind]
-				e := gallery.NewEvent(a.Message, a.At).By(a.Actor).WithKey(fmt.Sprint(a.ID))
+				e := gallery.NewEvent(a.Message, a.At).
+					By(a.Actor).
+					WithKey(fmt.Sprint(a.ID))
 				if style.icon != nil {
 					e = e.WithIcon(style.icon, style.tone)
 				}
@@ -339,7 +385,9 @@ func bestSellers() *gallery.BarList {
 		Headings("Product", "Units").
 		ItemsFn(func(ctx gallery.Ctx) []gallery.BarItem {
 			var orders []database.Order
-			db(ctx).Where("status <> ?", "cancelled").Find(&orders)
+			db(ctx).
+				Where("status <> ?", "cancelled").
+				Find(&orders)
 			units := map[uint]int{}
 			names := map[uint]string{}
 			for _, o := range orders {
@@ -351,7 +399,8 @@ func bestSellers() *gallery.BarList {
 			items := make([]gallery.BarItem, 0, len(units))
 			for id, n := range units {
 				items = append(items, gallery.NewBarItem(names[id], float64(n)).
-					WithKey(fmt.Sprint(id)).WithLink(fmt.Sprintf("/admin/products/%d/view", id)))
+					WithKey(fmt.Sprint(id)).
+					WithLink(fmt.Sprintf("/admin/products/%d/view", id)))
 			}
 			return items
 		}).
@@ -367,7 +416,10 @@ const restockTarget = 60
 
 func lowStock(ctx context.Context) []database.Product {
 	var products []database.Product
-	database.DB.WithContext(ctx).Where("status = ? AND stock < ?", "active", database.LowStockThreshold).Order("stock ASC").Find(&products)
+	database.DB.WithContext(ctx).
+		Where("status = ? AND stock < ?", "active", database.LowStockThreshold).
+		Order("stock ASC").
+		Find(&products)
 	return products
 }
 
@@ -380,10 +432,15 @@ func stockWatch() *gallery.Meters {
 		Icon(icons.Warehouse).
 		MetersFn(func(ctx gallery.Ctx) []gallery.Meter {
 			var products []database.Product
-			db(ctx).Where("status = ?", "active").Order("stock ASC").Limit(5).Find(&products)
+			db(ctx).
+				Where("status = ?", "active").
+				Order("stock ASC").
+				Limit(5).
+				Find(&products)
 			meters := make([]gallery.Meter, 0, len(products))
 			for _, p := range products {
-				m := gallery.NewMeter(p.Name, float64(p.Stock), restockTarget).WithUnit("units")
+				m := gallery.NewMeter(p.Name, float64(p.Stock), restockTarget).
+					WithUnit("units")
 				if p.Stock < database.LowStockThreshold {
 					m = m.WithCaption(fmt.Sprintf("Below the reorder point of %d", database.LowStockThreshold))
 				}
@@ -392,7 +449,8 @@ func stockWatch() *gallery.Meters {
 			return meters
 		}).
 		Thresholds(gallery.Thresholds{Warn: 0.6, Danger: float64(database.LowStockThreshold) / restockTarget, Invert: true}).
-		Links(gallery.NewLink("Receive stock", "/admin/receive").WithIcon(icons.PackagePlus)).
+		Links(gallery.NewLink("Receive stock", "/admin/receive").
+			WithIcon(icons.PackagePlus)).
 		Span(spanOne)
 }
 
@@ -423,12 +481,16 @@ func lowStockCallout(refresh ...interface{ GetSlug() string }) *gallery.Callout 
 		HiddenFn(func(ctx gallery.Ctx) bool { return len(lowStock(ctx.Request.Context())) == 0 }).
 		Links(gallery.NewLink("See them", "/admin/products?filter[low_stock]=true&filter[status]=active")).
 		Actions(
-			gallery.NewAction("restock").Label(fmt.Sprintf("Restock to %d", restockTarget)).Icon(icons.PackagePlus).
+			gallery.NewAction("restock").
+				Label(fmt.Sprintf("Restock to %d", restockTarget)).
+				Icon(icons.PackagePlus).
 				Confirm("Restock every low product?", fmt.Sprintf("Each product below %d units is brought up to %d.", database.LowStockThreshold, restockTarget)).
 				Callback(func(ctx *gallery.ActionCtx) error {
 					low := lowStock(ctx.Request.Context())
 					for _, p := range low {
-						if err := database.DB.WithContext(ctx.Request.Context()).Model(&p).Update("stock", restockTarget).Error; err != nil {
+						if err := database.DB.WithContext(ctx.Request.Context()).
+							Model(&p).
+							Update("stock", restockTarget).Error; err != nil {
 							return err
 						}
 					}
@@ -452,11 +514,20 @@ func carrierTracker() *gallery.Tracker {
 		Icon(icons.Truck).
 		TracksFn(func(ctx gallery.Ctx) []gallery.Track {
 			var carriers []string
-			db(ctx).Model(&database.Shipment{}).Distinct().Order("carrier").Pluck("carrier", &carriers)
+			db(ctx).
+				Model(&database.Shipment{}).
+				Distinct().
+				Order("carrier").
+				Pluck("carrier", &carriers)
 			tracks := make([]gallery.Track, 0, len(carriers))
 			for _, carrier := range carriers {
 				var shipments []database.Shipment
-				db(ctx).Preload("Order").Where("carrier = ?", carrier).Order("shipped_at DESC, id DESC").Limit(24).Find(&shipments)
+				db(ctx).
+					Preload("Order").
+					Where("carrier = ?", carrier).
+					Order("shipped_at DESC, id DESC").
+					Limit(24).
+					Find(&shipments)
 				sort.Slice(shipments, func(i, j int) bool { return shipments[i].ShippedAt.Before(shipments[j].ShippedAt) })
 				blocks := make([]gallery.Block, 0, 24)
 				for range 24 - len(shipments) {
@@ -497,11 +568,17 @@ func tourChecklist() *gallery.Checklist {
 			me := database.ActorName(ctx)
 			did := func(kind, pattern string) bool {
 				var n int64
-				db(ctx).Model(&database.Activity{}).Where("actor = ? AND kind = ? AND message LIKE ?", me, kind, pattern).Count(&n)
+				db(ctx).
+					Model(&database.Activity{}).
+					Where("actor = ? AND kind = ? AND message LIKE ?", me, kind, pattern).
+					Count(&n)
 				return n > 0
 			}
 			var received int64
-			db(ctx).Model(&database.Delivery{}).Where("received_by = ?", me).Count(&received)
+			db(ctx).
+				Model(&database.Delivery{}).
+				Where("received_by = ?", me).
+				Count(&received)
 			return []gallery.Task{
 				gallery.NewTask("Release an order to the floor", did("order", "Released %") || did("order", "Moved % to processing")).
 					WithDescription("Open a pending order and press Release on its journey.").
@@ -533,7 +610,10 @@ func activityHeatmap() *gallery.Heatmap {
 		Weeks(26).
 		DaysFn(func(ctx gallery.Ctx) []gallery.DayValue {
 			var entries []database.Activity
-			db(ctx).Select("at").Where("at >= ?", time.Now().AddDate(0, 0, -7*26)).Find(&entries)
+			db(ctx).
+				Select("at").
+				Where("at >= ?", time.Now().AddDate(0, 0, -7*26)).
+				Find(&entries)
 			counts := map[time.Time]float64{}
 			for _, a := range entries {
 				counts[midnight(a.At.Local())]++
@@ -553,24 +633,34 @@ func storeShortcuts() *gallery.QuickLinks {
 		Label("Jump in").
 		ShortcutsFn(func(ctx gallery.Ctx) []gallery.Shortcut {
 			var pending, shipped int64
-			db(ctx).Model(&database.Order{}).Where("status = ?", "pending").Count(&pending)
-			db(ctx).Model(&database.Order{}).Where("status = ?", "shipped").Count(&shipped)
+			db(ctx).
+				Model(&database.Order{}).
+				Where("status = ?", "pending").
+				Count(&pending)
+			db(ctx).
+				Model(&database.Order{}).
+				Where("status = ?", "shipped").
+				Count(&shipped)
 			queue := gallery.NewShortcut("Order queue", "/admin/orders?filter[status]=pending").
-				WithIcon(icons.Inbox, gallery.TonePrimary).WithDescription("Release orders to the floor")
+				WithIcon(icons.Inbox, gallery.TonePrimary).
+				WithDescription("Release orders to the floor")
 			if pending > 0 {
 				queue = queue.WithBadge(gallery.NewBadge(fmt.Sprintf("%d pending", pending), gallery.ToneWarning))
 			}
 			transit := gallery.NewShortcut("On their way", "/admin/orders?filter[status]=shipped").
-				WithIcon(icons.Truck, gallery.ToneSuccess).WithDescription("Shipments and tracking")
+				WithIcon(icons.Truck, gallery.ToneSuccess).
+				WithDescription("Shipments and tracking")
 			if shipped > 0 {
 				transit = transit.WithBadge(gallery.NewBadge(fmt.Sprintf("%d in transit", shipped), gallery.ToneSuccess))
 			}
 			return []gallery.Shortcut{
 				queue,
 				transit,
-				gallery.NewShortcut("Receive stock", "/admin/receive").WithIcon(icons.PackagePlus, gallery.ToneInfo).
+				gallery.NewShortcut("Receive stock", "/admin/receive").
+					WithIcon(icons.PackagePlus, gallery.ToneInfo).
 					WithDescription("Upload and check a delivery note"),
-				gallery.NewShortcut("Control room", "/admin/control-room").WithIcon(icons.LayoutGrid, gallery.ToneWarning).
+				gallery.NewShortcut("Control room", "/admin/control-room").
+					WithIcon(icons.LayoutGrid, gallery.ToneWarning).
 					WithDescription("Arrange your own dashboard"),
 			}
 		}).
@@ -579,7 +669,8 @@ func storeShortcuts() *gallery.QuickLinks {
 
 // toast shows a notification to the user who pressed a widget's button.
 func toast(ctx *gallery.ActionCtx, title, description string, tone gallery.Tone) {
-	n := notification.New(title).Description(description)
+	n := notification.New(title).
+		Description(description)
 	switch tone {
 	case gallery.ToneSuccess:
 		n.Success()

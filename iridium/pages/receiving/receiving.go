@@ -48,17 +48,22 @@ const uploadPath = "deliveries"
 // before anything is saved, and the history table updates after receiving.
 func NewReceivePage() pages.IPanelPage {
 	return PanelFormPage("receive", receiveForm()).
-		Title("Receive stock").NavLabel("Receive stock").
+		Title("Receive stock").
+		NavLabel("Receive stock").
 		Description("Upload a supplier's delivery note. Check the preview, then receive it into stock.").
-		NavGroup("Inventory").NavIcon(icons.PackagePlus).NavOrder(1).
+		NavGroup("Inventory").
+		NavIcon(icons.PackagePlus).
+		NavOrder(1).
 		HeaderComponents(pagePreview.Button("receiving")).
 		CustomRoutes(func(mux wrapper.IMux) {
 			mux.HandleFunc("GET /sample.csv", sampleCSV)
 		}).
 		FooterColumns(map[string]int{"xs": 1}).
 		FooterWidgets(
-			preview.TableWidget("preview", preview.PreviewTable()).Label("Preview"),
-			deliveries.TableWidget("history", deliveries.RecentDeliveriesTable()).Label("Recent deliveries"),
+			preview.TableWidget("preview", preview.PreviewTable()).
+				Label("Preview"),
+			deliveries.TableWidget("history", deliveries.RecentDeliveriesTable()).
+				Label("Recent deliveries"),
 		).
 		ContentSize(enum.PageSize12Xl)
 }
@@ -88,10 +93,16 @@ func receiveForm() *ReceiveStockForm {
 		}).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
-			FormCard("delivery").Label("Delivery").ColumnSpan(map[string]int{"xs": 1, "lg": 2}).SchemaColumns(map[string]int{"xs": 1, "md": 2}).
+			FormCard("delivery").
+				Label("Delivery").
+				ColumnSpan(map[string]int{"xs": 1, "lg": 2}).
+				SchemaColumns(map[string]int{"xs": 1, "md": 2}).
 				Schema(
-					FormSelect("SupplierID").ColumnSpanFixed(1).
-						Label("Supplier").Required().Searchable().
+					FormSelect("SupplierID").
+						ColumnSpanFixed(1).
+						Label("Supplier").
+						Required().
+						Searchable().
 						PrefixIcon(icons.Factory).
 						OptionsFn(func(ctx *ctxForm.Field[ReceiveStock]) []collections.Pair[string, string] {
 							return database.SupplierPairs(ctx.Request.Context())
@@ -109,13 +120,17 @@ func receiveForm() *ReceiveStockForm {
 							}
 							return state, nil
 						}),
-					FormCustom("sample").ColumnSpanFixed(1).ReadOnly().
+					FormCustom("sample").
+						ColumnSpanFixed(1).
+						ReadOnly().
 						ComponentFn(sampleLink),
-					FormFileUpload("Files", uploads.Driver()).ColumnSpanFull().
+					FormFileUpload("Files", uploads.Driver()).
+						ColumnSpanFull().
 						Label("Delivery note (CSV)").
 						Description("Columns: sku, quantity, unit_cost. Up to 500 lines.").
 						Path(uploadPath).
-						Required().Draggable().
+						Required().
+						Draggable().
 						AllowedExtensions([]string{".csv"}).
 						MaxSizeBytes(uploads.MaxFileBytes).
 						Live().
@@ -143,10 +158,14 @@ func receiveForm() *ReceiveStockForm {
 							ctx.Trigger("refresh-table", nil)
 							return state, nil
 						}),
-					FormTextArea("Notes").ColumnSpanFull().
-						Label("Notes").Placeholder("Packaging damage, missing items…"),
+					FormTextArea("Notes").
+						ColumnSpanFull().
+						Label("Notes").
+						Placeholder("Packaging damage, missing items…"),
 				),
-			FormCustom("summary").ColumnSpan(map[string]int{"xs": 1, "lg": 1}).ReadOnly().
+			FormCustom("summary").
+				ColumnSpan(map[string]int{"xs": 1, "lg": 1}).
+				ReadOnly().
 				ComponentFn(summary),
 		).
 		Action(receive).
@@ -184,7 +203,8 @@ func receive(ctx *ctxForm.FormSubmit[ReceiveStock]) error {
 		return ctx.Halt("None of the lines can be received. Check the preview for the reasons.")
 	}
 	var supplier database.Supplier
-	if err := database.DB.WithContext(ctx.Request.Context()).First(&supplier, model.SupplierID).Error; err != nil {
+	if err := database.DB.WithContext(ctx.Request.Context()).
+		First(&supplier, model.SupplierID).Error; err != nil {
 		return ctx.Halt("Choose a supplier.")
 	}
 	delivery := database.Delivery{
@@ -195,35 +215,40 @@ func receive(ctx *ctxForm.FormSubmit[ReceiveStock]) error {
 		Notes:      model.Notes,
 		Skipped:    skipped,
 	}
-	err = database.DB.WithContext(ctx.Request.Context()).Transaction(func(tx *gorm.DB) error {
-		var link []database.Product
-		for _, line := range d.Lines {
-			if line.Status == preview.Skipped {
-				continue
+	err = database.DB.WithContext(ctx.Request.Context()).
+		Transaction(func(tx *gorm.DB) error {
+			var link []database.Product
+			for _, line := range d.Lines {
+				if line.Status == preview.Skipped {
+					continue
+				}
+				var p database.Product
+				if err := tx.First(&p, line.ProductID).Error; err != nil {
+					return err
+				}
+				if err := tx.Model(&p).
+					Updates(map[string]any{"stock": gorm.Expr("stock + ?", line.Quantity), "cost": line.UnitCost}).Error; err != nil {
+					return err
+				}
+				link = append(link, p)
+				delivery.Lines = append(delivery.Lines, database.DeliveryLine{ProductID: p.ID, SKU: p.SKU, Name: p.Name, Quantity: line.Quantity, UnitCost: line.UnitCost})
+				delivery.Units += line.Quantity
+				delivery.Value += float64(line.Quantity) * line.UnitCost
 			}
-			var p database.Product
-			if err := tx.First(&p, line.ProductID).Error; err != nil {
+			delivery.Value = math.Round(delivery.Value*100) / 100
+			if err := tx.Model(&supplier).
+				Association("Products").
+				Append(&link); err != nil {
 				return err
 			}
-			if err := tx.Model(&p).Updates(map[string]any{"stock": gorm.Expr("stock + ?", line.Quantity), "cost": line.UnitCost}).Error; err != nil {
-				return err
-			}
-			link = append(link, p)
-			delivery.Lines = append(delivery.Lines, database.DeliveryLine{ProductID: p.ID, SKU: p.SKU, Name: p.Name, Quantity: line.Quantity, UnitCost: line.UnitCost})
-			delivery.Units += line.Quantity
-			delivery.Value += float64(line.Quantity) * line.UnitCost
-		}
-		delivery.Value = math.Round(delivery.Value*100) / 100
-		if err := tx.Model(&supplier).Association("Products").Append(&link); err != nil {
-			return err
-		}
-		return tx.Create(&delivery).Error
-	})
+			return tx.Create(&delivery).Error
+		})
 	if err != nil {
 		return err
 	}
 	// The note's contents now live on the delivery, so the upload isn't kept.
-	_ = uploads.Driver().Delete(d.FileID, uploadPath)
+	_ = uploads.Driver().
+		Delete(d.FileID, uploadPath)
 	preview.Clear(iu.GetID())
 	notify.StockChanged()
 	if skipped > 0 {
@@ -306,13 +331,19 @@ func sampleLink(field *ctxForm.Field[ReceiveStock]) templ.Component {
 func sampleCSV(w http.ResponseWriter, r *http.Request) {
 	supplierID := parseID(r.URL.Query().Get("supplier"))
 	var products []database.Product
-	query := database.DB.WithContext(r.Context()).Where("status = ?", "active").Order("stock asc")
+	query := database.DB.WithContext(r.Context()).
+		Where("status = ?", "active").
+		Order("stock asc")
 	if supplierID != 0 {
 		query = query.Where("id IN (SELECT product_id FROM supplier_products WHERE supplier_id = ?)", supplierID)
 	}
-	query.Limit(4).Find(&products)
+	query.Limit(4).
+		Find(&products)
 	var other database.Product
-	database.DB.WithContext(r.Context()).Where("status = ? AND id NOT IN (SELECT product_id FROM supplier_products WHERE supplier_id = ?)", "active", supplierID).Order("id desc").First(&other)
+	database.DB.WithContext(r.Context()).
+		Where("status = ? AND id NOT IN (SELECT product_id FROM supplier_products WHERE supplier_id = ?)", "active", supplierID).
+		Order("id desc").
+		First(&other)
 
 	var buf bytes.Buffer
 	out := csv.NewWriter(&buf)

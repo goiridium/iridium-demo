@@ -30,19 +30,32 @@ import (
 // floor pushes a refresh over SSE each time it moves, so nothing polls.
 func NewFloorPage() pages.IPanelPage {
 	return PanelTablePage("floor", BenchTable()).
-		Title("Fulfilment floor").NavLabel("Fulfilment floor").
+		Title("Fulfilment floor").
+		NavLabel("Fulfilment floor").
 		Description("Six benches pick, pack and ship orders in processing, live. Release an order and watch it go.").
-		NavGroup("Operations").NavIcon(icons.Warehouse).NavOrder(2).
+		NavGroup("Operations").
+		NavIcon(icons.Warehouse).
+		NavOrder(2).
 		HeaderComponents(preview.Button("floor")).
 		HeaderActions(
-			Action("release").Label("Release next order").Icon(icons.PackageOpen).
+			Action("release").
+				Label("Release next order").
+				Icon(icons.PackageOpen).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
 					var order database.Order
-					if err := database.DB.WithContext(ctx.Request.Context()).Where("status = ?", "pending").Order("priority DESC, created_at ASC").First(&order).Error; err != nil {
-						notification.New("No pending orders").Description("New web orders arrive every minute or so.").Info().Send(ctx)
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Where("status = ?", "pending").
+						Order("priority DESC, created_at ASC").
+						First(&order).Error; err != nil {
+						notification.New("No pending orders").
+							Description("New web orders arrive every minute or so.").
+							Info().
+							Send(ctx)
 						return nil
 					}
-					if err := database.DB.WithContext(ctx.Request.Context()).Model(&order).Update("status", "processing").Error; err != nil {
+					if err := database.DB.WithContext(ctx.Request.Context()).
+						Model(&order).
+						Update("status", "processing").Error; err != nil {
 						return err
 					}
 					if iu, ok := ctx.User(); ok {
@@ -51,10 +64,14 @@ func NewFloorPage() pages.IPanelPage {
 					database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", "Released "+order.OrderNumber+" to the floor", fmt.Sprintf("/admin/orders/%d/view", order.ID))
 					notify.OrdersChanged()
 					notification.New(order.OrderNumber + " released to the floor").
-						Description("You'll be notified when it ships.").Info().Send(ctx)
+						Description("You'll be notified when it ships.").
+						Info().
+						Send(ctx)
 					return nil
 				}),
-			Action("pause").Icon(icons.Pause).Outline().
+			Action("pause").
+				Icon(icons.Pause).
+				Outline().
 				LabelFn(func(*ctxPanel.PanelPage) string {
 					if floor.Default.Paused() {
 						return "Resume floor"
@@ -68,13 +85,16 @@ func NewFloorPage() pages.IPanelPage {
 					if paused {
 						state = "paused"
 					}
-					notification.New("The floor is " + state).Info().Send(ctx)
+					notification.New("The floor is " + state).
+						Info().
+						Send(ctx)
 					ctx.Reload()
 					return nil
 				}),
 		).
 		FooterWidgets(
-			orders.TableWidget("queue", orders.FloorQueueTable(floor.Default.BenchFor)).Label("In processing"),
+			orders.TableWidget("queue", orders.FloorQueueTable(floor.Default.BenchFor)).
+				Label("In processing"),
 		).
 		ContentSize(enum.PageSize12Xl)
 }
@@ -118,7 +138,8 @@ func BenchTable() *StationTable {
 					return v
 				}),
 			TextColumn("Customer"),
-			TextColumn("Items").Label("Units"),
+			TextColumn("Items").
+				Label("Units"),
 			BadgeColumn("Stage").
 				CustomColorFn(func(ctx *ctxDriver.TableCell[floor.Station]) string {
 					return map[string]string{floor.Idle: "#94a3b8", floor.Picking: "#2563eb", floor.Packing: "#7c3aed", floor.Labelling: "#0d9488"}[ctx.Model.Stage]
@@ -127,7 +148,8 @@ func BenchTable() *StationTable {
 				ComponentFn(func(ctx *ctxDriver.TableCell[floor.Station]) templ.Component {
 					return progressBar(ctx.Model.Progress, ctx.Model.OrderID != 0)
 				}),
-			TextColumn("Since").Label("On bench").
+			TextColumn("Since").
+				Label("On bench").
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[floor.Station]) string {
 					if ctx.Model.OrderID == 0 {
 						return "—"
@@ -136,12 +158,18 @@ func BenchTable() *StationTable {
 				}),
 		).
 		RowActions(
-			RowAction("expedite").Label("").Tooltip("Expedite").Ghost().Icon(icons.Zap).
+			RowAction("expedite").
+				Label("").
+				Tooltip("Expedite").
+				Ghost().
+				Icon(icons.Zap).
 				Attributes(templ.Attributes{"aria-label": "Expedite"}).
 				HiddenFn(func(ctx *ctxTable.TableRowAction[floor.Station]) bool { return ctx.Model.OrderID == 0 }).
 				Callback(func(ctx *ctxTable.TableRowAction[floor.Station]) error {
 					floor.Default.Expedite(ctx.Model.ID)
-					notification.New(ctx.Model.Bench + " is rushing " + ctx.Model.Order).Info().Send(ctx)
+					notification.New(ctx.Model.Bench + " is rushing " + ctx.Model.Order).
+						Info().
+						Send(ctx)
 					return nil
 				}),
 		)

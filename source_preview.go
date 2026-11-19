@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"net/http"
+	"slices"
 
 	"github.com/goiridium/iridium/core/asset"
 	"github.com/iridiumgo/iridium-demo/iridium/panels"
@@ -14,7 +15,7 @@ import (
 // The Go under iridium/ and database/ is the demo's teaching code, so it is
 // embedded whole; configuration and local files never are.
 //
-//go:embed iridium database/*.go uploads/native.go source_preview.go main.go public/runtime/source.js public/runtime/source.css public/runtime/interactions.js public/runtime/demo.css public/runtime/themes/*.css public/runtime/catalogue/*.svg
+//go:embed iridium database/*.go uploads/native.go source_preview.go main.go source_related.go public/runtime/source.js public/runtime/source.css public/runtime/interactions.js public/runtime/demo.css public/runtime/themes/*.css public/runtime/catalogue/*.svg
 var demoSource embed.FS
 
 type sourceFile struct {
@@ -31,7 +32,8 @@ type sourcePage struct {
 
 func registerSourcePreview(mux *http.ServeMux) {
 	asset.Register(
-		asset.JSURL("demo-source", "/runtime/source.js").Defer(),
+		asset.JSURL("demo-source", "/runtime/source.js").
+			Defer(),
 		// Install the chart initialisation hook before Alpine's module starts.
 		asset.JSURL("demo-interactions", "/runtime/interactions.js"),
 		asset.CSSURL("demo-source", "/runtime/source.css"),
@@ -41,7 +43,8 @@ func registerSourcePreview(mux *http.ServeMux) {
 	// switch between them with Iridium's theme store.
 	for _, theme := range panels.Themes {
 		if theme.Key != "default" {
-			asset.Register(asset.CSS(theme.Key, demoSource, "public/runtime/themes/"+theme.Key+".css").Theme(theme.Key))
+			asset.Register(asset.CSS(theme.Key, demoSource, "public/runtime/themes/"+theme.Key+".css").
+				Theme(theme.Key))
 		}
 	}
 	// Static hosting serves these paths directly; the native server uses the same embedded assets.
@@ -72,6 +75,14 @@ func sourceCatalogue() map[string]sourcePage {
 	pages := map[string]sourcePage{}
 	add := func(id, title, description, custom string, paths ...string) {
 		page := sourcePage{Title: title, Description: description, Custom: custom}
+		// The page's own file comes first; every file of its package that
+		// the page's code reaches follows the chosen ones, so a helper it
+		// calls is never missing from the panel.
+		for _, path := range relatedSource(demoSource, paths[0]) {
+			if !slices.Contains(paths, path) {
+				paths = append(paths, path)
+			}
+		}
 		for _, path := range paths {
 			code, err := demoSource.ReadFile(path)
 			if err != nil {

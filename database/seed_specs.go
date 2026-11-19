@@ -43,7 +43,9 @@ var supplierTerms = map[string][]pair{
 // terms the seeded ones, so an older database gains them too.
 func backfillSpecs(db *gorm.DB) error {
 	var products []Product
-	if err := db.Preload("Category").Where("specs IS NULL OR specs = '' OR specs = 'null'").Find(&products).Error; err != nil {
+	if err := db.Preload("Category").
+		Where("specs IS NULL OR specs = '' OR specs = 'null'").
+		Find(&products).Error; err != nil {
 		return err
 	}
 	for _, p := range products {
@@ -54,12 +56,15 @@ func backfillSpecs(db *gorm.DB) error {
 		if len(specs) == 0 {
 			continue
 		}
-		if err := db.Model(&Product{ID: p.ID}).Select("Specs").Updates(Product{Specs: specsColumn(specs)}).Error; err != nil {
+		if err := db.Model(&Product{ID: p.ID}).
+			Select("Specs").
+			Updates(Product{Specs: specsColumn(specs)}).Error; err != nil {
 			return err
 		}
 	}
 	var suppliers []Supplier
-	if err := db.Where("terms IS NULL OR terms = '' OR terms = 'null'").Find(&suppliers).Error; err != nil {
+	if err := db.Where("terms IS NULL OR terms = '' OR terms = 'null'").
+		Find(&suppliers).Error; err != nil {
 		return err
 	}
 	for _, s := range suppliers {
@@ -67,7 +72,9 @@ func backfillSpecs(db *gorm.DB) error {
 		if !ok {
 			continue
 		}
-		if err := db.Model(&Supplier{ID: s.ID}).Select("Terms").Updates(Supplier{Terms: specsColumn(terms)}).Error; err != nil {
+		if err := db.Model(&Supplier{ID: s.ID}).
+			Select("Terms").
+			Updates(Supplier{Terms: specsColumn(terms)}).Error; err != nil {
 			return err
 		}
 	}

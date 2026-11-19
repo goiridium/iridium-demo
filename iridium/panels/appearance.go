@@ -43,25 +43,30 @@ func appearanceAction() *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] 
 	for _, t := range Themes {
 		options = append(options, collections.Pair[string, string]{Key: t.Key, Value: t.Label + " · " + t.Description})
 	}
-	picker := form.New[Appearance](nil).Schema(
-		fields.NewRadio[Appearance]("Theme").
-			Label("Theme").Required().
-			Description("Light and dark mode stay on the toolbar switch; each theme has both.").
-			Options(options),
-	).Action(func(ctx *ctxForm.FormSubmit[Appearance]) error {
-		model, err := ctx.FormModel()
-		if err != nil {
-			return err
-		}
-		for _, t := range Themes {
-			if t.Key == model.Theme {
-				ctx.Trigger("iridium:theme", map[string]string{"theme": t.Key})
-				notification.New("Switched to " + t.Label).Success().Send(ctx)
-				return nil
+	picker := form.New[Appearance](nil).
+		Schema(
+			fields.NewRadio[Appearance]("Theme").
+				Label("Theme").
+				Required().
+				Description("Light and dark mode stay on the toolbar switch; each theme has both.").
+				Options(options),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[Appearance]) error {
+			model, err := ctx.FormModel()
+			if err != nil {
+				return err
 			}
-		}
-		return ctx.Halt("Choose one of the listed themes.")
-	})
+			for _, t := range Themes {
+				if t.Key == model.Theme {
+					ctx.Trigger("iridium:theme", map[string]string{"theme": t.Key})
+					notification.New("Switched to " + t.Label).
+						Success().
+						Send(ctx)
+					return nil
+				}
+			}
+			return ctx.Halt("Choose one of the listed themes.")
+		})
 	return panel.NewMenuAction("appearance").
 		Label("Appearance").
 		Icon(icons.Palette).
