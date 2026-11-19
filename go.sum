@@ -8,6 +8,8 @@ github.com/asosick/iridium-logger v0.2.0 h1:uvPn0Ku6a/L0uH9FqI3XkCq74elAqc8/uCm4
 github.com/asosick/iridium-logger v0.2.0/go.mod h1:TB8iV84t6DPW1zhHaf+MVw+cGoOu7SsY5euz7t0LHEo=
 github.com/asosick/iridium_layout_manager v0.4.0 h1:GkpQtov1QfEeIMiODA4KiskmjPikH8mYjcdVBSXBdSg=
 github.com/asosick/iridium_layout_manager v0.4.0/go.mod h1:bUmvBZ983N/P+zg27UyvIt7pJ2g4++P9YxfeYMNhRyo=
+github.com/asosick/iridium_layout_manager v0.6.0 h1:nbW+6mu/NfoKEmgvU3HqgzvDYLLZewmRAThJPl8l7I8=
+github.com/asosick/iridium_layout_manager v0.6.0/go.mod h1:bUmvBZ983N/P+zg27UyvIt7pJ2g4++P9YxfeYMNhRyo=
 github.com/go-playground/form v3.1.4+incompatible h1:lvKiHVxE2WvzDIoyMnWcjyiBxKt2+uFJyZcPYWsLnjI=
 github.com/go-playground/form v3.1.4+incompatible/go.mod h1:lhcKXfTuhRtIZCIKUeJ0b5F207aeQCPbZU09ScKjwWg=
 github.com/goiridium/iridium v0.2.0-alpha.1 h1:TPXSB4mBEaLjyYJAiGRSWfaQBwd1RQcFafOibtOv6DI=

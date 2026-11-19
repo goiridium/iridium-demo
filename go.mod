@@ -5,7 +5,7 @@ go 1.27.2
 require (
 	github.com/a-h/templ v0.3.1020
 	github.com/asosick/iridium-logger v0.2.0
-	github.com/asosick/iridium_layout_manager v0.4.0
+	github.com/asosick/iridium_layout_manager v0.6.0
 	github.com/goiridium/iridium v0.2.0-alpha.1
 	github.com/goiridium/iridium-widget-gallery v0.2.0
 	github.com/google/uuid v1.6.0
