@@ -14,11 +14,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/network/sse"
 )
 
 // FEID prefixes the live tables that show the floor.

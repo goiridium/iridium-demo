@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Activity -source=./database/database.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Activity -source=./database/database.go
 
 package activity
 
@@ -7,17 +7,17 @@ import (
 	"sync"
 	"time"
 
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/widget/stats"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/widget/stats"
 	"gorm.io/gorm"
 )
 
@@ -26,11 +26,11 @@ const dayFormat = "2006-01-02"
 // NewActivityPage reads the log one day at a time. The day picker is a table
 // filter, and the table's DriverFn uses its value to choose what to load, as an
 // app would open one day's log file. New entries arrive live over SSE.
-func NewActivityPage() panelPage.IPanelPage {
+func NewActivityPage() pages.IPanelPage {
 	return PanelTablePage("activity", LogTable()).
-		Title("Activity log").NavigationLabel("Activity log").
+		Title("Activity log").NavLabel("Activity log").
 		Description("Everything that happens in the store. Pick a day to load its log; today's updates live.").
-		NavigationGroup("Operations").NavigationIcon(icons.ScrollText).NavigationOrder(3).
+		NavGroup("Operations").NavIcon(icons.ScrollText).NavOrder(3).
 		HeaderComponents(preview.Button("activity")).
 		HeaderWidgets(todayStats()).
 		ContentSize(enum.PageSize12Xl)
@@ -38,14 +38,14 @@ func NewActivityPage() panelPage.IPanelPage {
 
 func LogTable() *ActivityTable {
 	return Table().
-		FEID(database.ActivityFEID).
+		ID(database.ActivityFEID).
 		Live().
 		// A day can hold hundreds of entries: rows load as you scroll, and the
 		// bar below counts them.
 		InfiniteScroll().InfiniteScrollingBottomBar().
-		PerPage([]uint{25, 50, 100}).
+		PerPage(25, 50, 100).
 		EmptyMessage("Nothing was logged on this day.").
-		TitleFn(func(ctx *ctxDriver.Column) string {
+		TitleFn(func(ctx *ctxDriver.Table) string {
 			day := selectedDay(ctx.TableRequest.FilterValue("Date"))
 			if sameDay(day, time.Now()) {
 				return "Today"
@@ -57,7 +57,7 @@ func LogTable() *ActivityTable {
 			if err != nil {
 				return nil, err
 			}
-			return slicedriver.NewSliceDriver(&entries, &sync.RWMutex{}).
+			return slicedriver.New(&entries, &sync.RWMutex{}).
 				// The date chose the source, so the rows themselves all match it.
 				WithFilter("Date", func(*database.Activity, driver.Filter) bool { return true }).
 				WithFilter("Kind", func(a *database.Activity, f driver.Filter) bool {
@@ -157,11 +157,11 @@ func todayStats() *stats.StatsWidgetResolvable {
 // LatestTable is a compact, live list of the newest entries for the
 // dashboard. Its FEID shares the log's prefix, so new entries refresh it too.
 func LatestTable() *ActivityTable {
-	return Table(gormdriver.NewGormDriver[database.Activity](database.DB).
+	return Table(gormdriver.NewWithDB[database.Activity](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Order("at DESC, id DESC") })).
-		FEID(database.ActivityFEID+"-latest").
+		ID(database.ActivityFEID+"-latest").
 		Live().
-		PerPage([]uint{6}).
+		PerPage(6).
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Activity]) string {
 			return ctx.Model.URL
 		}).

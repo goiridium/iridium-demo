@@ -2,16 +2,16 @@ package orders
 
 import (
 	"fmt"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func NewCreatePage() panelPage.IPanelPage {
+func NewCreatePage() pages.IPanelPage {
 	f := GetOrderForm()
 	f.Action(func(ctx *ctxForm.FormSubmit[database.Order]) error {
 		draft, err := ctx.FormModel()
@@ -37,12 +37,12 @@ func NewCreatePage() panelPage.IPanelPage {
 		}
 		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", fmt.Sprintf("Created order %s ($%.2f)", model.OrderNumber, model.Total), fmt.Sprintf("/admin/orders/%d/view", model.ID))
 		notify.OrdersChanged()
-		ctx.HXRedirect(fmt.Sprintf("/orders/%d/view", model.ID))
+		ctx.Redirect(fmt.Sprintf("/orders/%d/view", model.ID))
 		return nil
 	})
 	return PanelFormPage("create", f).
 		// Reached from the list page's header action, so it stays out of the sidebar.
-		NavigationHidden().
+		NavHidden().
 		HeaderComponents(preview.Button("orders-create")).
 		Operation(enum.FormOperationCreate.String()).
 		Title("Create Order").

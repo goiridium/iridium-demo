@@ -7,19 +7,19 @@ import (
 
 	"github.com/a-h/templ"
 	gallery "github.com/goiridium/iridium-widget-gallery"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/field/display"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/field/display"
 )
 
 // SupplierDetails is the supplier page: display fields for the profile and
 // a key-value display of the trading terms the edit page's key-value field
 // keeps.
 func SupplierDetails() *SupplierForm {
-	return Form(gormdriver.Get[database.Supplier]()).
+	return Form(gormdriver.New[database.Supplier]()).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
 		Schema(
 			FormCard("profile").
@@ -27,10 +27,10 @@ func SupplierDetails() *SupplierForm {
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					DisplayText("Email").Label("Orders email").Copyable().
-						URL(func(value string, _ *ctxForm.Field[database.Supplier]) string { return "mailto:" + value }),
+						URLFn(func(value string, _ *ctxForm.Field[database.Supplier]) string { return "mailto:" + value }),
 					DisplayText("Country"),
 					DisplayBadge("LeadTimeDays").Label("Lead time").
-						Format(func(value string, _ *ctxForm.Field[database.Supplier]) string { return value + " days" }).
+						FormatFn(func(value string, _ *ctxForm.Field[database.Supplier]) string { return value + " days" }).
 						IconFn(func(_ string, ctx *ctxForm.Field[database.Supplier]) *icon.Icon {
 							if supplierOf(ctx).LeadTimeDays > 21 {
 								return icons.Hourglass
@@ -44,7 +44,7 @@ func SupplierDetails() *SupplierForm {
 							return display.BadgeSecondary
 						}),
 					DisplayText("Rating").
-						Format(func(_ string, ctx *ctxForm.Field[database.Supplier]) string {
+						FormatFn(func(_ string, ctx *ctxForm.Field[database.Supplier]) string {
 							r := max(0, min(supplierOf(ctx).Rating, 5))
 							return strings.Repeat("★", r) + strings.Repeat("☆", 5-r)
 						}).

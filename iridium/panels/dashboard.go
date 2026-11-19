@@ -1,31 +1,30 @@
 package panels
 
 import (
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func NewDashboard() panelPage.IPanelPage {
-	createAction := page.NewHeaderActionResolvable[any]("create-order").
+func NewDashboard() pages.IPanelPage {
+	createAction := page.NewHeaderAction[any]("create-order").
 		Label("Create Order").
 		Callback(func(ctx *ctxPanel.PanelPage) error {
-			ctx.HXRedirect("/orders/create")
+			ctx.Redirect("/orders/create")
 			return nil
 		}).
 		Icon(icons.Plus)
 
-	return panel.NewCustomPanelPage("Overview", "/{$}").
+	return pages.NewCustomPanelPage("Overview", "/{$}").
 		Title("Overview").
-		NavigationOrder(0).
+		NavOrder(0).
 		Description("Orders, inventory, and the people who keep it all moving.").
-		NavigationGroup("Store").
-		NavigationIcon(icons.LayoutDashboard).
+		NavGroup("Store").
+		NavIcon(icons.LayoutDashboard).
 		HeaderActions(createAction).
 		HeaderComponents(preview.Button("dashboard")).
 		Content(storeOverview()).ContentSize(enum.PageSize12Xl).

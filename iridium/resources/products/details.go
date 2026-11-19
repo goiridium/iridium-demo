@@ -3,13 +3,13 @@ package products
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/field/display"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/uploads"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/field/display"
 )
 
 // ProductDetails is the product page: a form of display fields, so each
@@ -17,7 +17,7 @@ import (
 // picture, a table of specifications) instead of a disabled input. It sits
 // in cards like any form, and nothing on it can be saved.
 func ProductDetails() *ProductForm {
-	return Form(gormdriver.Get[database.Product]()).
+	return Form(gormdriver.New[database.Product]()).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
 			FormCard("product").
@@ -35,7 +35,7 @@ func ProductDetails() *ProductForm {
 						}).
 						Placeholder("Uncategorised"),
 					DisplayBadge("Status").
-						Format(func(value string, _ *ctxForm.Field[database.Product]) string {
+						FormatFn(func(value string, _ *ctxForm.Field[database.Product]) string {
 							return map[string]string{"active": "Active", "archived": "Archived"}[value]
 						}).
 						IconFn(func(value string, _ *ctxForm.Field[database.Product]) *icon.Icon {
@@ -62,7 +62,7 @@ func ProductDetails() *ProductForm {
 					// State shows a computed value: the uploaded photo, or the
 					// bundled artwork until one is uploaded.
 					DisplayImage("ImageURL").Label("").Size("xl").
-						State(func(ctx *ctxForm.Field[database.Product]) string {
+						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
 							p := productOf(ctx)
 							return uploads.Image("products", p.ImageURL, p.Artwork)
 						}).
@@ -77,7 +77,7 @@ func ProductDetails() *ProductForm {
 				Schema(
 					DisplayText("Price").Money("CAD"),
 					DisplayBadge("DiscountPct").Label("Offer").
-						Format(func(value string, ctx *ctxForm.Field[database.Product]) string {
+						FormatFn(func(value string, ctx *ctxForm.Field[database.Product]) string {
 							if productOf(ctx).DiscountPct == 0 {
 								return "Full price"
 							}
@@ -90,13 +90,13 @@ func ProductDetails() *ProductForm {
 							return display.BadgeSecondary
 						}),
 					DisplayText("SalePrice").Label("Sells for").Money("CAD").
-						State(func(ctx *ctxForm.Field[database.Product]) string {
+						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
 							return fmt.Sprint(productOf(ctx).SalePrice())
 						}),
 					DisplayText("Cost").Label("Unit cost").Money("CAD").
 						Tooltip("Set by the last delivery received."),
 					DisplayBadge("Margin").
-						State(func(ctx *ctxForm.Field[database.Product]) string {
+						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
 							p := productOf(ctx)
 							if p.Cost == 0 {
 								return ""
@@ -117,7 +117,7 @@ func ProductDetails() *ProductForm {
 							return icons.TrendingUp
 						}),
 					DisplayBadge("Stock").
-						Format(func(value string, ctx *ctxForm.Field[database.Product]) string {
+						FormatFn(func(value string, ctx *ctxForm.Field[database.Product]) string {
 							stock := productOf(ctx).Stock
 							switch {
 							case stock == 0:

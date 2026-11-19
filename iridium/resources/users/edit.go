@@ -1,16 +1,16 @@
 package users
 
 import (
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func NewEditPage() panelPage.IPanelPage {
+func NewEditPage() pages.IPanelPage {
 	f := userResourceForm()
 	f.Action(func(ctx *ctxForm.FormSubmit[database.User]) error {
 		if _, err := ctx.Save(); err != nil {

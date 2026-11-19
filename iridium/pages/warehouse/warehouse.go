@@ -1,58 +1,57 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Aisle -source=./iridium/warehouse/layout.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Aisle -source=./iridium/warehouse/layout.go
 
 package warehouse
 
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/routes"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/warehouse/bins"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/warehouse"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/routes"
 )
 
 // NewWarehouseNav is three levels deep: Warehouse, then a group for each
 // hall, then a link for each aisle. Every link opens the same record page,
 // whose route parameters choose the hall and the aisle.
-func NewWarehouseNav() IPanel.IPanelNavGroup {
+func NewWarehouseNav() pages.IPanelNavGroup {
 	aislePage := newAislePage()
-	children := []IPanel.IPanelGroupChild{aislePage}
+	children := []pages.IPanelGroupChild{aislePage}
 	warehouse.Mu.RLock()
 	defer warehouse.Mu.RUnlock()
 	for order, hall := range warehouse.Halls {
-		links := make([]IPanel.IPanelGroupChild, 0, len(hall.Aisles))
+		links := make([]pages.IPanelGroupChild, 0, len(hall.Aisles))
 		for _, aisle := range hall.Aisles {
 			links = append(links,
 				PanelNavLink(fmt.Sprintf("aisle-%d-%d", hall.ID, aisle.ID), fmt.Sprintf("/warehouse/halls/%d/aisles/%d", hall.ID, aisle.ID)).
 					// The label follows renames saved from the aisle form.
-					NavigationLabelFn(func(*ctxPanel.PanelPage) string { return aisleLabel(hall.ID, aisle.ID) }).
-					NavigationOrder(int(aisle.ID)),
+					NavLabelFn(func(*ctxPanel.PanelPage) string { return aisleLabel(hall.ID, aisle.ID) }).
+					NavOrder(int(aisle.ID)),
 			)
 		}
 		children = append(children,
 			PanelNavGroup(fmt.Sprintf("hall-%d", hall.ID)).
-				NavigationLabel(hall.Name).
-				NavigationOrder(order).
+				NavLabel(hall.Name).
+				NavOrder(order).
 				NavigateToFirstChild().
 				Children(links...),
 		)
 	}
 	return PanelNavGroup("Warehouse").
-		NavigationLabel("Warehouse").
-		NavigationGroup("Operations").
-		NavigationIcon(icons.MapPin).
-		NavigationOrder(4).
+		NavLabel("Warehouse").
+		NavGroup("Operations").
+		NavIcon(icons.MapPin).
+		NavOrder(4).
 		NavigateToFirstChild().
 		Children(children...)
 }
@@ -81,11 +80,11 @@ func resolveDriver(ctx *ctxDriver.Resolve) (driver.IDriver[warehouse.Aisle], err
 	return warehouse.AisleDriver(hall)
 }
 
-func newAislePage() *panel.PanelFormRecordPage[warehouse.Aisle] {
+func newAislePage() *pages.PanelFormRecordPage[warehouse.Aisle] {
 	page := PanelFormRecordPage("aisle", aisleForm()).
 		RecordParam("aisle").
 		Route("/halls/{hall}/aisles/{aisle}").
-		PageTabHidden().
+		TabHidden().
 		HeaderComponents(preview.Button("warehouse")).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) string {
 			hall, _ := ctx.IntParam("hall", 1, 99)
@@ -98,14 +97,14 @@ func newAislePage() *panel.PanelFormRecordPage[warehouse.Aisle] {
 		ContentSize(enum.PageSize10Xl)
 
 	// Previous and Next walk the hall's aisles by rewriting the route's aisle.
-	// The page's URL is relative to the panel, so HXRedirect adds its prefix.
+	// The page's URL is relative to the panel, so Redirect adds its prefix.
 	step := func(offset int) func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) error {
 		return func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) error {
 			url, err := page.URL(ctx.Request, routes.Set("aisle", int(ctx.Model.ID)+offset))
 			if err != nil {
 				return err
 			}
-			ctx.HXRedirect(url)
+			ctx.Redirect(url)
 			return nil
 		}
 	}
@@ -154,7 +153,7 @@ func aisleForm() *AisleForm {
 			FormInput("BinCapacity").Label("Units per bin").Number().ModeNumeric().Required().MinValue(1).MaxValue(500),
 			FormSwitch("Closed").Label("Closed for picking").Live().
 				DescriptionFn(func(ctx *ctxForm.Field[warehouse.Aisle]) string {
-					if closed, _ := Get[bool](ctx, "Closed"); closed {
+					if closed, _ := ctx.GetAs[bool]("Closed"); closed {
 						return "⚠ Its products move to the hall's other aisles."
 					}
 					return "Open: pickers use this aisle."
@@ -170,7 +169,7 @@ func aisleForm() *AisleForm {
 			database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Updated aisle %s (%s)", aisle.Code, aisle.Name), "")
 			// The navigation shows aisle names and the bins move when an aisle closes.
 			ctx.RefreshNavigation()
-			ctx.AppendHXTrigger("refresh-table", nil)
+			ctx.Trigger("refresh-table", nil)
 			return nil
 		})
 }

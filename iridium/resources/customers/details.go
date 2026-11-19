@@ -6,19 +6,19 @@ import (
 	"time"
 
 	gallery "github.com/goiridium/iridium-widget-gallery"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
 	"github.com/iridiumgo/iridium-demo/uploads"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 )
 
 // CustomerDetails is the customer page, built from display fields: a round
 // avatar, links that open the mail and phone apps, a coloured tier badge and
 // a date, laid out in cards like any form.
 func CustomerDetails() *CustomerForm {
-	return Form(gormdriver.Get[database.Customer]()).
+	return Form(gormdriver.New[database.Customer]()).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
 			FormCard("profile").
@@ -27,12 +27,12 @@ func CustomerDetails() *CustomerForm {
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Schema(
 					DisplayText("Email").Copyable().
-						URL(func(value string, _ *ctxForm.Field[database.Customer]) string { return "mailto:" + value }),
+						URLFn(func(value string, _ *ctxForm.Field[database.Customer]) string { return "mailto:" + value }),
 					DisplayText("Phone").Placeholder("No phone number").
-						URL(func(value string, _ *ctxForm.Field[database.Customer]) string { return "tel:" + value }),
+						URLFn(func(value string, _ *ctxForm.Field[database.Customer]) string { return "tel:" + value }),
 					DisplayText("Company").Placeholder("Personal account"),
 					DisplayBadge("Tier").Label("Loyalty tier").
-						Format(func(value string, _ *ctxForm.Field[database.Customer]) string {
+						FormatFn(func(value string, _ *ctxForm.Field[database.Customer]) string {
 							return map[string]string{"bronze": "Bronze", "silver": "Silver", "gold": "Gold"}[value]
 						}).
 						ColorFn(func(value string, _ *ctxForm.Field[database.Customer]) string {
@@ -46,7 +46,7 @@ func CustomerDetails() *CustomerForm {
 				Label("Avatar").
 				Schema(
 					DisplayImage("AvatarURL").Label("").Size("xl").Circular().
-						State(func(ctx *ctxForm.Field[database.Customer]) string {
+						StateFn(func(ctx *ctxForm.Field[database.Customer]) string {
 							c := customerOf(ctx)
 							return uploads.Image("customers", c.AvatarURL, c.Artwork)
 						}).

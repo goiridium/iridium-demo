@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Product -source=./database/database.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Product -source=./database/database.go
 
 package products
 
@@ -8,32 +8,33 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
+	buttonConfig "github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/rules"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/widgets"
 	"github.com/iridiumgo/iridium-demo/uploads"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	buttonConfig "github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/rules"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
 )
 
 func GetProductResource() ProductResource {
 	r := Resource("Products").
-		NavigationIcon(icons.Package).
-		NavigationGroup("Store").
-		NavigationOrder(2)
+		NavIcon(icons.Package).
+		NavGroup("Store").
+		NavOrder(2)
 	r.Pages(
 		NewListPage(),
 		NewViewPage(),
@@ -44,7 +45,7 @@ func GetProductResource() ProductResource {
 }
 
 func GetProductTable() *ProductTable {
-	tableDriver := gormdriver.Get[database.Product]().
+	tableDriver := gormdriver.New[database.Product]().
 		WithFilter("price_greater_than", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			return query.Where("price > ?", filter.Get())
 		}).
@@ -74,7 +75,7 @@ func GetProductTable() *ProductTable {
 				return query
 			}
 		})
-	return Table(tableDriver).PerPage([]uint{10, 25, 50}).ActiveSortingLabels().
+	return Table(tableDriver).PerPage(10, 25, 50).ActiveSortingLabels().
 		// A row click opens the full form in a modal over the table; View opens
 		// the product's page, which links to the full edit page.
 		ClickModalTitle("Edit product").
@@ -167,10 +168,10 @@ func GetProductTable() *ProductTable {
 			RowAction("restock").Label("").Tooltip("Restock 10").Ghost().Attributes(templ.Attributes{"aria-label": "Restock 10"}).Icon(icons.Plus).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
 					ctx.Model.Stock += 10
-					if _, err := gormdriver.Get[database.Product]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+					if _, err := gormdriver.New[database.Product]().Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
-					ctx.AppendHXTrigger("refresh-table", nil)
+					ctx.Trigger("refresh-table", nil)
 					notify.StockChanged()
 					notification.New("Restocked " + ctx.Model.Name).
 						Description(fmt.Sprintf("Added 10 units. Stock is now %d.", ctx.Model.Stock)).
@@ -180,10 +181,10 @@ func GetProductTable() *ProductTable {
 			RowAction("feature").Label("").Tooltip("Toggle featured").Ghost().Attributes(templ.Attributes{"aria-label": "Toggle featured"}).Icon(icons.Star).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
 					ctx.Model.Featured = !ctx.Model.Featured
-					if _, err := gormdriver.Get[database.Product]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+					if _, err := gormdriver.New[database.Product]().Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
-					ctx.AppendHXTrigger("refresh-table", nil)
+					ctx.Trigger("refresh-table", nil)
 					state := "unfeatured"
 					if ctx.Model.Featured {
 						state = "featured"
@@ -193,7 +194,7 @@ func GetProductTable() *ProductTable {
 				}),
 			RowAction("view").Label("").Tooltip("View").Ghost().Attributes(templ.Attributes{"aria-label": "View"}).Icon(icons.Eye).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
-					ctx.HXRedirect(fmt.Sprintf("/products/%d/view", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/products/%d/view", ctx.Model.ID))
 					return nil
 				}),
 		).
@@ -223,14 +224,14 @@ func GetProductTable() *ProductTable {
 					for _, model := range ctx.Models {
 						if model.Status == "active" {
 							model.Status = "archived"
-							if _, err := gormdriver.Get[database.Product]().Update(ctx.Request.Context(), &model); err != nil {
+							if _, err := gormdriver.New[database.Product]().Update(ctx.Request.Context(), &model); err != nil {
 								return err
 							}
 							count++
 						}
 					}
 					notification.New(fmt.Sprintf("Archived %d products", count)).Type(notification.Success).Send(ctx)
-					ctx.AppendHXTrigger("refresh-table", nil)
+					ctx.Trigger("refresh-table", nil)
 					return nil
 				}),
 		)
@@ -241,7 +242,7 @@ func GetProductTable() *ProductTable {
 // stock hint follow the price, cost, discount and stock fields. Saving below
 // cost asks for confirmation.
 func GetProductForm() *ProductForm {
-	driver := gormdriver.Get[database.Product]()
+	driver := gormdriver.New[database.Product]()
 	return Form(driver).
 		WarnOnUnsavedChanges().
 		RequiresConfirmationFn(func(ctx *ctxForm.FormSubmit[database.Product]) bool {
@@ -292,7 +293,7 @@ func GetProductForm() *ProductForm {
 						Label("SKU").
 						Required().
 						Pattern(`^[A-Z]{3}-[0-9]{3,5}$`).
-						Live().DebounceMs(250).
+						Live().Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Hash).
 						Description("Such as CMP-042. A category suggests one.").
 						ValidateFn(func(ctx *ctxForm.Field[database.Product]) error {
@@ -328,14 +329,14 @@ func GetProductForm() *ProductForm {
 						ColumnSpanFixed(1).
 						Float().ModeDecimal().Required().MinValue(0).
 						Label("Price (CAD)").
-						Live().DebounceMs(250).
+						Live().Debounce(250*time.Millisecond).
 						PrefixIcon(icons.DollarSign),
 					FormInput("Cost").
 						ColumnSpanFixed(1).
 						Float().ModeDecimal().MinValue(0).
 						Label("Unit cost (CAD)").
 						Description("Set by deliveries.").
-						Live().DebounceMs(250).
+						Live().Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Banknote),
 					FormRange("DiscountPct").
 						ColumnSpanFixed(1).
@@ -345,10 +346,10 @@ func GetProductForm() *ProductForm {
 						ColumnSpanFixed(1).
 						Number().ModeNumeric().Required().MinValue(0).
 						Label("Stock").
-						Live().DebounceMs(250).
+						Live().Debounce(250*time.Millisecond).
 						PrefixIcon(icons.ShoppingBag).
 						DescriptionFn(func(ctx *ctxForm.Field[database.Product]) string {
-							stock, err := Get[int](ctx, "Stock")
+							stock, err := ctx.GetAs[int]("Stock")
 							switch {
 							case err != nil:
 								return "Units on hand."
@@ -402,9 +403,9 @@ func GetProductForm() *ProductForm {
 // marginPanel reads the live draft and explains what the price earns.
 func marginPanel(field *ctxForm.Field[database.Product]) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
-		price, _ := Get[float64](field, "Price")
-		cost, _ := Get[float64](field, "Cost")
-		discount, _ := Get[float64](field, "DiscountPct")
+		price, _ := field.GetAs[float64]("Price")
+		cost, _ := field.GetAs[float64]("Cost")
+		discount, _ := field.GetAs[float64]("DiscountPct")
 		p := database.Product{Price: price, Cost: cost, DiscountPct: discount}
 		if price <= 0 {
 			_, err := io.WriteString(w, `<div class="demo-callout"><p class="demo-eyebrow">MARGIN</p><p>Enter a price to see the margin.</p></div>`)
@@ -469,7 +470,7 @@ func categoryChip(ctx context.Context, categoryID uint) templ.Component {
 
 // The modal shares the product driver and saves only its declared fields.
 func QuickProductForm() *ProductForm {
-	return Form(gormdriver.Get[database.Product]()).SchemaColumns(map[string]int{"xs": 1, "sm": 2}).Schema(
+	return Form(gormdriver.New[database.Product]()).SchemaColumns(map[string]int{"xs": 1, "sm": 2}).Schema(
 		FormInput("Name").Required().MaxLength(128).ColumnSpanFull(),
 		FormInput("Price").Label("Price (CAD)").Float().ModeDecimal().Required().MinValue(0),
 		FormInput("Stock").Number().ModeNumeric().Required().MinValue(0),
@@ -477,7 +478,7 @@ func QuickProductForm() *ProductForm {
 		if _, err := ctx.Save(); err != nil {
 			return err
 		}
-		ctx.AppendHXTrigger("refresh-table", nil)
+		ctx.Trigger("refresh-table", nil)
 		notification.New("Product updated").Type(notification.Success).Send(ctx)
 		return nil
 	})

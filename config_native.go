@@ -7,15 +7,15 @@ import (
 	"encoding/base64"
 	"os"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 func newConfig() *config.IridiumConfig {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppName = "Northwind Store"
-	cfg.AppEnv = "development"
+	cfg.AppEnv = config.EnvDevelopment
 	cfg.AppPort = "8080"
-	cfg.InternalLogLevel = "error"
+	cfg.InternalLogLevel = config.LogLevelError
 	cfg.AppKey = nativeKey("IRIDIUM_APP_KEY", 64)
 	cfg.AppEncryptionKey = nativeKey("IRIDIUM_APP_ENCRYPTION_KEY", 32)
 	return cfg

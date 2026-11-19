@@ -10,8 +10,8 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 )
 
 // Aisle is one aisle of a hall. ID is its position in the hall, from 1.
@@ -80,7 +80,7 @@ func AisleDriver(hallID int) (*slicedriver.SliceDriver[Aisle], error) {
 	if index < 0 {
 		return nil, fmt.Errorf("hall %d does not exist", hallID)
 	}
-	return slicedriver.NewSliceDriver(&Halls[index].Aisles, &Mu), nil
+	return slicedriver.New(&Halls[index].Aisles, &Mu), nil
 }
 
 // Bins lists an aisle's bins: the hall's products are spread across its open

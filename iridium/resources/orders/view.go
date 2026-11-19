@@ -3,20 +3,20 @@ package orders
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/shipments"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/page/panel"
 )
 
-func NewViewPage() *panel.PanelFormRecordPage[database.Order] {
-	driver := gormdriver.Get[database.Order]()
+func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
+	driver := gormdriver.New[database.Order]()
 
 	shipmentEdit := shipments.NewShipmentEditPage()
 	shipmentCreate := shipments.NewShipmentCreatePage()
@@ -29,7 +29,7 @@ func NewViewPage() *panel.PanelFormRecordPage[database.Order] {
 			if err != nil {
 				return err
 			}
-			ctx.HXRedirect(url)
+			ctx.Redirect(url)
 			return nil
 		})
 
@@ -49,7 +49,7 @@ func NewViewPage() *panel.PanelFormRecordPage[database.Order] {
 				Label("Edit").
 				Icon(icons.Pencil).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Order]) error {
-					ctx.HXRedirect(fmt.Sprintf("/orders/%d/edit", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/orders/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-order", driver).
@@ -74,7 +74,7 @@ func NewViewPage() *panel.PanelFormRecordPage[database.Order] {
 						return err
 					}
 					notification.New("Deleted " + ctx.Model.OrderNumber).Type(notification.Success).Send(ctx)
-					ctx.HXRedirect("/orders")
+					ctx.Redirect("/orders")
 					return nil
 				}),
 		).

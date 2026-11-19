@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Supplier -source=./database/database.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Supplier -source=./database/database.go
 
 package suppliers
 
@@ -8,29 +8,30 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/rules"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/widgets"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/rules"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
 )
 
 func GetSupplierResource() SupplierResource {
 	r := Resource("Suppliers").
-		NavigationIcon(icons.Factory).
-		NavigationGroup("Inventory").
-		NavigationOrder(2)
+		NavIcon(icons.Factory).
+		NavGroup("Inventory").
+		NavOrder(2)
 	r.Pages(
 		NewListPage(),
 		NewViewPage(),
@@ -41,7 +42,7 @@ func GetSupplierResource() SupplierResource {
 }
 
 func GetSupplierTable() *SupplierTable {
-	tableDriver := gormdriver.Get[database.Supplier]().
+	tableDriver := gormdriver.New[database.Supplier]().
 		WithFilter("preferred", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			if filter.Get() != "true" {
 				return query
@@ -61,7 +62,7 @@ func GetSupplierTable() *SupplierTable {
 			}
 			return query.Where("country IN ?", filter.GetAll())
 		})
-	return Table(tableDriver).PerPage([]uint{10, 25}).ActiveSortingLabels().
+	return Table(tableDriver).PerPage(10, 25).ActiveSortingLabels().
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Supplier]) string {
 			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
 		}).
@@ -133,7 +134,7 @@ func GetSupplierTable() *SupplierTable {
 						return nil
 					}
 					ctx.Model.Preferred = !ctx.Model.Preferred
-					if _, err := gormdriver.Get[database.Supplier]().Update(ctx.Request.Context(), ctx.Model); err != nil {
+					if _, err := gormdriver.New[database.Supplier]().Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
 					ctx.RefreshTable()
@@ -147,7 +148,7 @@ func GetSupplierTable() *SupplierTable {
 				}),
 			RowAction("edit").Label("").Tooltip("Edit").Ghost().Attributes(templ.Attributes{"aria-label": "Edit"}).Icon(icons.Pencil).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Supplier]) error {
-					ctx.HXRedirect(fmt.Sprintf("/suppliers/%d/edit", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/suppliers/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 		)
@@ -157,7 +158,7 @@ func GetSupplierTable() *SupplierTable {
 // describe their consequences, and the preferred switch is checked against the
 // rating beside it.
 func GetSupplierForm() *SupplierForm {
-	return Form(gormdriver.Get[database.Supplier]()).
+	return Form(gormdriver.New[database.Supplier]()).
 		WarnOnUnsavedChanges().
 		Schema(
 			FormCard("profile").
@@ -171,7 +172,7 @@ func GetSupplierForm() *SupplierForm {
 					FormInput("Email").ColumnSpanFixed(1).
 						Label("Orders email").
 						Required().Email().
-						Live().DebounceMs(250).
+						Live().Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Mail).
 						// Live uniqueness check: another supplier's address is rejected as you type.
 						ValidateFn(func(ctx *ctxForm.Field[database.Supplier]) error {
@@ -192,11 +193,11 @@ func GetSupplierForm() *SupplierForm {
 					FormInput("LeadTimeDays").ColumnSpanFixed(1).
 						Label("Lead time (days)").
 						Number().ModeNumeric().Required().MinValue(1).MaxValue(90).
-						DefaultValue(7).
-						Live().DebounceMs(200).
+						DefaultValueAs(7).
+						Live().Debounce(200*time.Millisecond).
 						PrefixIcon(icons.Clock).
 						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
-							days, err := Get[int](ctx, "LeadTimeDays")
+							days, err := ctx.GetAs[int]("LeadTimeDays")
 							switch {
 							case err != nil || days == 0:
 								return "Days from order to delivery."
@@ -215,25 +216,25 @@ func GetSupplierForm() *SupplierForm {
 				Schema(
 					FormRange("Rating").ColumnSpanFixed(1).
 						Label("Rating").Min(1).Max(5).Step(1).
-						DefaultValue(3).
+						DefaultValueAs(3).
 						Live().
 						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
-							rating, _ := Get[float64](ctx, "Rating")
+							rating, _ := ctx.GetAs[float64]("Rating")
 							return strings.Repeat("★", int(rating)) + strings.Repeat("☆", 5-int(rating)) + ratingNote(int(rating))
 						}),
 					FormSwitch("Preferred").ColumnSpanFixed(1).
 						Label("Preferred supplier").
 						Live().
 						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
-							if rating, _ := Get[float64](ctx, "Rating"); rating < 3 {
+							if rating, _ := ctx.GetAs[float64]("Rating"); rating < 3 {
 								return "Needs a rating of 3 or more."
 							}
 							return "Preferred suppliers are suggested first when receiving stock."
 						}).
 						// Cross-field validation runs live whenever either field changes.
 						ValidateFn(func(ctx *ctxForm.Field[database.Supplier]) error {
-							preferred, _ := Get[bool](ctx, "Preferred")
-							rating, _ := Get[float64](ctx, "Rating")
+							preferred, _ := ctx.GetAs[bool]("Preferred")
+							rating, _ := ctx.GetAs[float64]("Rating")
 							if preferred && rating < 3 {
 								return rules.NewValidationError("A supplier rated below 3 can't be preferred.")
 							}

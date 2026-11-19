@@ -4,18 +4,18 @@ import (
 	"fmt"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 
+	"github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func viewPage() panelPage.IPanelPage {
-	driver := gormdriver.Get[database.User]()
+func viewPage() pages.IPanelPage {
+	driver := gormdriver.New[database.User]()
 	return PanelFormRecordPage("view", userDetails()).
 		HeaderComponents(preview.Button("users-view")).
 		Operation(enum.FormOperationView.String()).
@@ -34,7 +34,7 @@ func viewPage() panelPage.IPanelPage {
 					return !database.IsAdminContext(ctx)
 				}).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.User]) error {
-					ctx.HXRedirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-account", driver).
@@ -58,7 +58,7 @@ func viewPage() panelPage.IPanelPage {
 					notification.New("Deleted " + ctx.Model.Name + "'s account.").
 						Type(notification.Success).
 						Send(ctx)
-					ctx.HXRedirect("/team")
+					ctx.Redirect("/team")
 					return nil
 				}),
 		).

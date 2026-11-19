@@ -1,16 +1,16 @@
 package users
 
 import (
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/users/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/enum"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func listPage() panelPage.IPanelPage {
+func listPage() pages.IPanelPage {
 	t := UserResourceTable()
 	return PanelTablePage("", t).
 		HeaderComponents(preview.Button("users-list")).
@@ -25,7 +25,7 @@ func listPage() panelPage.IPanelPage {
 					return !database.IsAdminContext(ctx)
 				}).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
-					ctx.HXRedirect("/team/create")
+					ctx.Redirect("/team/create")
 					return nil
 				}),
 		).

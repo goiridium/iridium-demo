@@ -6,8 +6,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/collections"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )

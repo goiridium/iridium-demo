@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/files"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/files"
 )
 
 func Driver() files.FilePondDriver {

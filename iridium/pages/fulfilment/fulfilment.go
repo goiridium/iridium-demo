@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Station -source=./iridium/floor/floor.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Station -source=./iridium/floor/floor.go
 
 package fulfilment
 
@@ -10,29 +10,29 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
 // NewFloorPage shows the packing benches as they work. The table is Live: the
 // floor pushes a refresh over SSE each time it moves, so nothing polls.
-func NewFloorPage() panelPage.IPanelPage {
+func NewFloorPage() pages.IPanelPage {
 	return PanelTablePage("floor", BenchTable()).
-		Title("Fulfilment floor").NavigationLabel("Fulfilment floor").
+		Title("Fulfilment floor").NavLabel("Fulfilment floor").
 		Description("Six benches pick, pack and ship orders in processing, live. Release an order and watch it go.").
-		NavigationGroup("Operations").NavigationIcon(icons.Warehouse).NavigationOrder(2).
+		NavGroup("Operations").NavIcon(icons.Warehouse).NavOrder(2).
 		HeaderComponents(preview.Button("floor")).
 		HeaderActions(
 			Action("release").Label("Release next order").Icon(icons.PackageOpen).
@@ -82,13 +82,13 @@ func NewFloorPage() panelPage.IPanelPage {
 // BenchTable reads the benches from memory through a slice driver.
 func BenchTable() *StationTable {
 	return Table().
-		FEID(floor.FEID).
+		ID(floor.FEID).
 		Live().
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[floor.Station], error) {
 			stations := floor.Default.Snapshot()
-			return slicedriver.NewSliceDriver(&stations, &sync.RWMutex{}), nil
+			return slicedriver.New(&stations, &sync.RWMutex{}), nil
 		}).
-		PerPage([]uint{10}).
+		PerPage(10).
 		TitleIcon(icons.Warehouse).
 		Title("Packing benches").
 		TitleDescription("Priority orders are highlighted and move faster. Expedite a bench to rush its order.").

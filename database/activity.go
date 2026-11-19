@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/network/sse"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/network/sse"
 )
 
 // ActivityFEID prefixes every live table showing the activity log. Recording an

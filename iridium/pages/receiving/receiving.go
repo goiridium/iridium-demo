@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=ReceiveStock
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=ReceiveStock
 
 package receiving
 
@@ -15,6 +15,13 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
@@ -23,13 +30,6 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/resources/deliveries"
 	"github.com/iridiumgo/iridium-demo/uploads"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/network/wrapper"
 	"gorm.io/gorm"
 )
 
@@ -46,11 +46,11 @@ const uploadPath = "deliveries"
 // NewReceivePage is an upload form with tables beneath it. Uploading a CSV
 // parses it straight away; the preview table shows every line with its checks
 // before anything is saved, and the history table updates after receiving.
-func NewReceivePage() panelPage.IPanelPage {
+func NewReceivePage() pages.IPanelPage {
 	return PanelFormPage("receive", receiveForm()).
-		Title("Receive stock").NavigationLabel("Receive stock").
+		Title("Receive stock").NavLabel("Receive stock").
 		Description("Upload a supplier's delivery note. Check the preview, then receive it into stock.").
-		NavigationGroup("Inventory").NavigationIcon(icons.PackagePlus).NavigationOrder(1).
+		NavGroup("Inventory").NavIcon(icons.PackagePlus).NavOrder(1).
 		HeaderComponents(pagePreview.Button("receiving")).
 		CustomRoutes(func(mux wrapper.IMux) {
 			mux.HandleFunc("GET /sample.csv", sampleCSV)
@@ -65,7 +65,7 @@ func NewReceivePage() panelPage.IPanelPage {
 
 func receiveForm() *ReceiveStockForm {
 	return Form().
-		FEID("receive-stock").
+		ID("receive-stock").
 		SubmitLabel("Receive into stock").
 		DisableSuccessNotification().
 		// Confirm only when some lines will be left out.
@@ -105,7 +105,7 @@ func receiveForm() *ReceiveStockForm {
 						AfterStateUpdated(func(state string, ctx *ctxForm.Field[ReceiveStock]) (string, error) {
 							if iu, ok := ctx.User(); ok {
 								preview.ChangeSupplier(ctx.Request.Context(), iu.GetID(), parseID(state))
-								ctx.AppendHXTrigger("refresh-table", nil)
+								ctx.Trigger("refresh-table", nil)
 							}
 							return state, nil
 						}),
@@ -120,14 +120,14 @@ func receiveForm() *ReceiveStockForm {
 						MaxSizeBytes(uploads.MaxFileBytes).
 						Live().
 						// Parse as soon as the upload finishes, then refresh the preview table.
-						AfterStateUpdatedArr(func(state []string, ctx *ctxForm.Field[ReceiveStock]) ([]string, error) {
+						AfterStateUpdatedAs(func(state []string, ctx *ctxForm.Field[ReceiveStock]) ([]string, error) {
 							iu, ok := ctx.User()
 							if !ok {
 								return state, nil
 							}
 							if len(state) == 0 {
 								preview.Clear(iu.GetID())
-								ctx.AppendHXTrigger("refresh-table", nil)
+								ctx.Trigger("refresh-table", nil)
 								return state, nil
 							}
 							data, name, err := uploads.ReadDraft(state[0], uploadPath, ctx.State().Identity().DraftID)
@@ -140,7 +140,7 @@ func receiveForm() *ReceiveStockForm {
 								preview.Clear(iu.GetID())
 								ctx.Fail(err.Error())
 							}
-							ctx.AppendHXTrigger("refresh-table", nil)
+							ctx.Trigger("refresh-table", nil)
 							return state, nil
 						}),
 					FormTextArea("Notes").ColumnSpanFull().
@@ -154,7 +154,7 @@ func receiveForm() *ReceiveStockForm {
 			if err := ctx.ClearState("Files"); err != nil {
 				return err
 			}
-			ctx.AppendHXTrigger("refresh-table", nil)
+			ctx.Trigger("refresh-table", nil)
 			return nil
 		})
 }

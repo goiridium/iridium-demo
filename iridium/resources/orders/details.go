@@ -6,15 +6,15 @@ import (
 	"time"
 
 	gallery "github.com/goiridium/iridium-widget-gallery"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/notification"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/field/display"
-	"github.com/iridiumgo/iridium/core/notification"
 )
 
 // OrderDetails is the order page: display fields in cards. The status is a
@@ -22,7 +22,7 @@ import (
 // the related record through dotted names, and the line items are a display
 // repeater, so the page reads as a document instead of a disabled form.
 func OrderDetails() *OrderForm {
-	return Form(gormdriver.Get[database.Order]()).
+	return Form(gormdriver.New[database.Order]()).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
 			FormCard("summary").
@@ -32,7 +32,7 @@ func OrderDetails() *OrderForm {
 				Schema(
 					DisplayText("OrderNumber").Label("Order number").Copyable(),
 					DisplayBadge("Status").
-						Format(func(value string, _ *ctxForm.Field[database.Order]) string {
+						FormatFn(func(value string, _ *ctxForm.Field[database.Order]) string {
 							return statusLabels[value]
 						}).
 						ColorFn(func(value string, _ *ctxForm.Field[database.Order]) string {
@@ -65,13 +65,13 @@ func OrderDetails() *OrderForm {
 				Schema(
 					// Dotted names show the related customer and load it.
 					DisplayText("Customer.Name").Label("Name").
-						URL(func(_ string, ctx *ctxForm.Field[database.Order]) string {
+						URLFn(func(_ string, ctx *ctxForm.Field[database.Order]) string {
 							return fmt.Sprintf("/admin/customers/%d/view", orderOf(ctx).CustomerID)
 						}),
 					DisplayText("Customer.Company").Label("Company").Placeholder("—"),
 					DisplayText("Customer.Email").Label("Email").Copyable(),
 					DisplayBadge("Customer.Tier").Label("Loyalty tier").
-						Format(func(value string, _ *ctxForm.Field[database.Order]) string {
+						FormatFn(func(value string, _ *ctxForm.Field[database.Order]) string {
 							return tierLabels[value]
 						}).
 						ColorFn(func(value string, _ *ctxForm.Field[database.Order]) string {

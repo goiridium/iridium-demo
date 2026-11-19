@@ -1,22 +1,22 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Delivery -source=./database/database.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Delivery -source=./database/database.go
 
 package deliveries
 
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/page/pages"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/field/display"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
 )
 
@@ -24,9 +24,9 @@ import (
 // shows them. Each belongs to a supplier.
 func GetDeliveryResource() DeliveryResource {
 	r := Resource("Deliveries").
-		NavigationIcon(icons.Boxes).
-		NavigationGroup("Inventory").
-		NavigationOrder(3)
+		NavIcon(icons.Boxes).
+		NavGroup("Inventory").
+		NavOrder(3)
 	r.Pages(
 		NewListPage(),
 		NewViewPage(),
@@ -34,8 +34,8 @@ func GetDeliveryResource() DeliveryResource {
 	return r
 }
 
-func NewListPage() panelPage.IPanelPage {
-	return PanelTablePage("", GetDeliveryTable(gormdriver.Get[database.Delivery]().
+func NewListPage() pages.IPanelPage {
+	return PanelTablePage("", GetDeliveryTable(gormdriver.New[database.Delivery]().
 		WithFilter("supplier_id", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			if filter.Get() == "" {
 				return query
@@ -55,14 +55,14 @@ func NewListPage() panelPage.IPanelPage {
 		HeaderActions(
 			Action("receive").Label("Receive stock").Icon(icons.PackagePlus).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
-					ctx.HXRedirect("/receive")
+					ctx.Redirect("/receive")
 					return nil
 				}),
 		).
 		ContentSize(enum.PageSize12Xl)
 }
 
-func NewViewPage() panelPage.IPanelPage {
+func NewViewPage() pages.IPanelPage {
 	return PanelFormRecordPage("view", DeliveryDetails()).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Delivery]) string {
@@ -77,7 +77,7 @@ func NewViewPage() panelPage.IPanelPage {
 // GetDeliveryTable lists deliveries from any driver. Supplier.Name is a dotted
 // relationship column: the GORM driver preloads Supplier for it.
 func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
-	return Table(d...).PerPage([]uint{5, 10, 25}).
+	return Table(d...).PerPage(5, 10, 25).
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Delivery]) string {
 			return fmt.Sprintf("/admin/deliveries/%d/view", ctx.Model.ID)
 		}).
@@ -113,7 +113,7 @@ func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
 
 // RecentDeliveriesTable is the newest-first history under the receiving form.
 func RecentDeliveriesTable() *DeliveryTable {
-	return GetDeliveryTable(gormdriver.NewGormDriver[database.Delivery](database.DB).
+	return GetDeliveryTable(gormdriver.NewWithDB[database.Delivery](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Order("created_at DESC, id DESC") }))
 }
 
@@ -123,7 +123,7 @@ func SupplierDeliveriesTable() *DeliveryTable {
 	return GetDeliveryTable().
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Delivery], error) {
 			supplierID := ctx.Param("supplier")
-			return gormdriver.NewGormDriver[database.Delivery](database.DB).
+			return gormdriver.NewWithDB[database.Delivery](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 					return q.Where("supplier_id = ?", supplierID).Order("created_at DESC")
 				}), nil
@@ -134,13 +134,13 @@ func SupplierDeliveriesTable() *DeliveryTable {
 // supplier through a dotted name and the received lines in a display
 // repeater. A delivery is history, so it has no edit page.
 func DeliveryDetails() *DeliveryForm {
-	return Form(gormdriver.Get[database.Delivery]()).
+	return Form(gormdriver.New[database.Delivery]()).
 		Schema(
 			FormCard("delivery").Label("Delivery").SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
 				Schema(
 					DisplayText("Reference").Copyable(),
 					DisplayText("Supplier.Name").Label("Supplier").
-						URL(func(_ string, ctx *ctxForm.Field[database.Delivery]) string {
+						URLFn(func(_ string, ctx *ctxForm.Field[database.Delivery]) string {
 							d, err := ctx.Record()
 							if err != nil || d == nil {
 								return ""
@@ -152,7 +152,7 @@ func DeliveryDetails() *DeliveryForm {
 					DisplayText("Units").Label("Units received").Numeric(),
 					DisplayText("Value").Money("CAD"),
 					DisplayBadge("Skipped").Label("Lines skipped").
-						Format(func(value string, _ *ctxForm.Field[database.Delivery]) string {
+						FormatFn(func(value string, _ *ctxForm.Field[database.Delivery]) string {
 							if value == "0" {
 								return "None"
 							}

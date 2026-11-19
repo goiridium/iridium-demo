@@ -1,14 +1,14 @@
 package suppliers
 
 import (
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/enum"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func NewListPage() panelPage.IPanelPage {
+func NewListPage() pages.IPanelPage {
 	return PanelTablePage("", GetSupplierTable()).
 		HeaderComponents(preview.Button("suppliers-list")).
 		Title("Suppliers").
@@ -18,7 +18,7 @@ func NewListPage() panelPage.IPanelPage {
 				Label("Add Supplier").
 				Icon(icons.Plus).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
-					ctx.HXRedirect("/suppliers/create")
+					ctx.Redirect("/suppliers/create")
 					return nil
 				}),
 		).

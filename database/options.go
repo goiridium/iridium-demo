@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/goiridium/iridium/core/collections"
 )
 
 // CategoryPairs lists every category as selectable options, prefixing nested

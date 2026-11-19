@@ -3,15 +3,15 @@ package widgets
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/widget/stats"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
-	"github.com/iridiumgo/iridium/core/widget/stats"
 )
 
 func NewCustomerStats() *stats.StatsWidgetResolvable {
-	return stats.NewStatsWidgetResolvable("customer-stats").Stats(
-		stats.NewStatResolvable("").Title("Customers").Icon(icons.Contact).
+	return stats.New("customer-stats").Stats(
+		stats.NewStat("").Title("Customers").Icon(icons.Contact).
 			DescriptionFn(func(ctx *ctxWidget.Widget) string {
 				var count int64
 				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Customer{}).Count(&count).Error; err != nil {
@@ -19,7 +19,7 @@ func NewCustomerStats() *stats.StatsWidgetResolvable {
 				}
 				return fmt.Sprint(count)
 			}),
-		stats.NewStatResolvable("").Title("Gold tier").Icon(icons.Award).
+		stats.NewStat("").Title("Gold tier").Icon(icons.Award).
 			DescriptionFn(func(ctx *ctxWidget.Widget) string {
 				var count int64
 				if err := database.DB.WithContext(ctx.Request.Context()).Model(&database.Customer{}).Where("tier = ?", "gold").Count(&count).Error; err != nil {

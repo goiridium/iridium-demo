@@ -1,15 +1,15 @@
 package customers
 
 import (
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/customers/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/enum"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func NewListPage() panelPage.IPanelPage {
+func NewListPage() pages.IPanelPage {
 	t := GetCustomerTable()
 	return PanelTablePage("", t).
 		HeaderComponents(preview.Button("customers-list")).
@@ -30,7 +30,7 @@ func NewListPage() panelPage.IPanelPage {
 				Attributes(map[string]any{"aria-label": "Open the full-page form"}).
 				Icon(icons.Maximize2).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
-					ctx.HXRedirect("/customers/create")
+					ctx.Redirect("/customers/create")
 					return nil
 				}),
 		).

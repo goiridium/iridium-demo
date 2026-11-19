@@ -1,27 +1,27 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Customer -source=./database/database.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Customer -source=./database/database.go
 
 package customers
 
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/uploads"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
 )
 
 func GetCustomerResource() CustomerResource {
 	r := Resource("Customers").
-		NavigationIcon(icons.Contact).
-		NavigationGroup("Store").
-		NavigationOrder(1)
+		NavIcon(icons.Contact).
+		NavGroup("Store").
+		NavOrder(1)
 	r.Pages(
 		NewListPage(),
 		NewViewPage(),
@@ -32,14 +32,14 @@ func GetCustomerResource() CustomerResource {
 }
 
 func GetCustomerTable() *CustomerTable {
-	tableDriver := gormdriver.Get[database.Customer]().
+	tableDriver := gormdriver.New[database.Customer]().
 		WithFilter("tier", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			if filter.Get() == "" {
 				return query
 			}
 			return query.Where("tier = ?", filter.Get())
 		})
-	return Table(tableDriver).PerPage([]uint{10, 25, 50}).
+	return Table(tableDriver).PerPage(10, 25, 50).
 		// A row click edits in a modal over the table; View opens the customer's
 		// page, which links to the full edit page.
 		ClickModalTitle("Edit customer").
@@ -76,14 +76,14 @@ func GetCustomerTable() *CustomerTable {
 		RowActions(
 			RowAction("view").Label("View").Icon(icons.Eye).
 				Callback(func(ctx *ctxTable.TableRowAction[database.Customer]) error {
-					ctx.HXRedirect(fmt.Sprintf("/customers/%d/view", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/customers/%d/view", ctx.Model.ID))
 					return nil
 				}),
 		)
 }
 
 func GetCustomerForm() *CustomerForm {
-	driver := gormdriver.Get[database.Customer]()
+	driver := gormdriver.New[database.Customer]()
 	return Form(driver).
 		Schema(
 			FormCard("profile").

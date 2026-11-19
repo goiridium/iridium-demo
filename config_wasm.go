@@ -5,17 +5,17 @@ package main
 import (
 	"encoding/base64"
 
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/asset"
 	"github.com/google/uuid"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/asset"
 )
 
 var browserInstanceID = uuid.NewString()
 
 func newConfig() *config.IridiumConfig {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppName = "Northwind Store"
-	cfg.InternalLogLevel = "error"
+	cfg.InternalLogLevel = config.LogLevelError
 	cfg.MultiPartFormSizeBytes = 6 << 20
 	cfg.MaxMultiPartFormSizeBytes = 6 << 20
 	// Public demo keys keep form checkpoints valid when the worker restarts.

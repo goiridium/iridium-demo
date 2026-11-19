@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/files"
+	"github.com/goiridium/iridium/core/files"
 )
 
 func uploadMetadata(t *testing.T, data []byte) []*files.FileMetadata {

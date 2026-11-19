@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Shipment -source=./database/database.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Shipment -source=./database/database.go
 
 package shipments
 
@@ -7,15 +7,15 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/notification"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/notification"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
 )
 
@@ -28,7 +28,7 @@ func ShipmentTableForOrder() *ShipmentTable {
 			orderID := ctx.Request.PathValue("order")
 			return shipmentDriver(orderID), nil
 		}).
-		PerPage([]uint{5, 10, 25}).
+		PerPage(5, 10, 25).
 		Columns(
 			TextColumn("Carrier").Searchable(),
 			TextColumn("TrackingNumber").Label("Tracking").ClickToCopy(),
@@ -117,7 +117,7 @@ func ShipmentFormForOrder() *ShipmentForm {
 // comes from the ancestor route value.
 func shipmentDriver(orderID string) driver.IDriver[database.Shipment] {
 	id, _ := strconv.ParseUint(orderID, 10, 32)
-	return &orderShipmentDriver{GormDriver: gormdriver.NewGormDriver[database.Shipment](database.DB).
+	return &orderShipmentDriver{GormDriver: gormdriver.NewWithDB[database.Shipment](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 			return q.Where("order_id = ?", orderID)
 		}), orderID: uint(id)}

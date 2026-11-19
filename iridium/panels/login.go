@@ -7,13 +7,13 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/page/example"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/view/root"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/example"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/view/root"
 )
 
 func NewLoginPage() page.IPage {
@@ -22,9 +22,9 @@ func NewLoginPage() page.IPage {
 		example.FormInput("Email").HideRequired().Email().DefaultValue(database.DemoEmail),
 		example.FormInput("Password").HideRequired().Password().Attributes(templ.Attributes{"value": database.DemoPassword}),
 	)
-	return panelPage.NewFormPage("Login", "login", login).
+	return pages.NewStandaloneFormPage("Login", "login", login).
 		SkipAuth().SkipPanel().
-		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
+		ViewFn(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			children := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 				_, err := fmt.Fprintf(w, `<div data-login-container x-data="global_sse" data-sse-route="&quot;/admin/ir/sse&quot;"><div data-login-brand>Northwind Store</div><div data-login-card><div data-login-header><p class="demo-eyebrow">AN IRIDIUM SHOWCASE</p><h1 data-login-title>Step inside Northwind.</h1><p data-login-subtitle>A working store, ready to explore.<br>Your demo credentials are already filled in.</p><div data-demo-credentials><div><span>Email</span> <strong>%s</strong></div><div><span>Password</span> <strong>%s</strong></div></div>`, database.DemoEmail, database.DemoPassword)
 				if err != nil {

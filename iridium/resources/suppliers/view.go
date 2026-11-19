@@ -3,23 +3,23 @@ package suppliers
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/deliveries"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/products"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
 // The supplier page shows both of its relationships beneath the record: the
 // products it is linked to (many-to-many) and its deliveries (has-many).
-func NewViewPage() panelPage.IPanelPage {
-	driver := gormdriver.Get[database.Supplier]()
+func NewViewPage() pages.IPanelPage {
+	driver := gormdriver.New[database.Supplier]()
 	return PanelFormRecordPage("view", SupplierDetails()).
 		HeaderComponents(preview.Button("suppliers-view")).
 		RecordParam("supplier").
@@ -40,14 +40,14 @@ func NewViewPage() panelPage.IPanelPage {
 				Label("Receive stock").
 				Icon(icons.PackagePlus).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) error {
-					ctx.HXRedirect(fmt.Sprintf("/receive?supplier=%d", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/receive?supplier=%d", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("edit", driver).
 				Label("Edit").
 				Icon(icons.Pencil).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) error {
-					ctx.HXRedirect(fmt.Sprintf("/suppliers/%d/edit", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/suppliers/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-supplier", driver).
@@ -74,7 +74,7 @@ func NewViewPage() panelPage.IPanelPage {
 						return err
 					}
 					notification.New("Deleted " + ctx.Model.Name).Success().Send(ctx)
-					ctx.HXRedirect("/suppliers")
+					ctx.Redirect("/suppliers")
 					return nil
 				}),
 		).

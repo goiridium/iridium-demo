@@ -8,13 +8,13 @@ import (
 	"time"
 
 	gallery "github.com/goiridium/iridium-widget-gallery"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/widget"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/widget"
 	"gorm.io/gorm"
 )
 

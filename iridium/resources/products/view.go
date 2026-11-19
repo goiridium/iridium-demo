@@ -3,20 +3,20 @@ package products
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
 )
 
-func NewViewPage() panelPage.IPanelPage {
-	driver := gormdriver.Get[database.Product]()
+func NewViewPage() pages.IPanelPage {
+	driver := gormdriver.New[database.Product]()
 	return PanelFormRecordPage("view", ProductDetails()).
 		HeaderComponents(preview.Button("products-view")).
 		// Named, because the suppliers table's own routes use {id}.
@@ -30,14 +30,14 @@ func NewViewPage() panelPage.IPanelPage {
 		}).
 		// The other side of the supplier relationship.
 		FooterWidgets(
-			widgetTable.NewTableWidgetResolvable("suppliers", ProductSuppliersTable()).Label("Supplied by"),
+			tablewidget.New("suppliers", ProductSuppliersTable()).Label("Supplied by"),
 		).
 		HeaderActions(
 			RecordAction("edit", driver).
 				Label("Edit").
 				Icon(icons.Pencil).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Product]) error {
-					ctx.HXRedirect(fmt.Sprintf("/products/%d/edit", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/products/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-product", driver).
@@ -66,7 +66,7 @@ func NewViewPage() panelPage.IPanelPage {
 					notification.New("Deleted " + ctx.Model.Name).
 						Type(notification.Success).
 						Send(ctx)
-					ctx.HXRedirect("/products")
+					ctx.Redirect("/products")
 					return nil
 				}),
 		).

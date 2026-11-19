@@ -1,7 +1,7 @@
 package database
 
 import (
-	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/goiridium/iridium/core/collections"
 	"gorm.io/gorm"
 )
 

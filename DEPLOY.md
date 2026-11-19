@@ -4,12 +4,12 @@ The demo is published as static files on Cloudflare Pages. Each visitor download
 
 ## 1. Check the Iridium version
 
-`go.mod` requires `github.com/iridiumgo/iridium v0.1.0-alpha.19`. Its breaking changes are listed in the core's `AUDIT_MIGRATION.md`; check that list when moving to a newer tag. Keep `go.mod` free of `replace` lines when you deploy. A local replacement builds on your machine but nowhere else. `dist/runtime/manifest.json` records the Iridium version each build used.
+`go.mod` requires `github.com/goiridium/iridium v0.1.0-alpha.19`. Its breaking changes are listed in the core's `AUDIT_MIGRATION.md`; check that list when moving to a newer tag. Keep `go.mod` free of `replace` lines when you deploy. A local replacement builds on your machine but nowhere else. `dist/runtime/manifest.json` records the Iridium version each build used.
 
 ## 2. Tools and access
 
 - Go 1.27 or newer and Node 22 or newer.
-- Read access to the private module `github.com/iridiumgo/iridium`:
+- Read access to the private module `github.com/goiridium/iridium`:
 
   ```sh
   export GOPRIVATE='github.com/iridiumgo/*,github.com/goiridium/*'

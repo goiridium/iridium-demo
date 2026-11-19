@@ -19,14 +19,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/receiving/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/warehouse"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/network/sse"
 )
 
 // session is a signed-in browser against a fresh demo database.

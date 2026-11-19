@@ -2,35 +2,30 @@
 package activity
 
 import (
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/layout"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
+	"github.com/goiridium/iridium/core/field/layout/wizard"
+	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/resource"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/core/widget/stats"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/display"
-	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
-	"github.com/iridiumgo/iridium/core/field/layout/tabs"
-	"github.com/iridiumgo/iridium/core/field/layout/wizard"
-	"github.com/iridiumgo/iridium/core/files"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/resource"
-	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/action"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/core/types"
-	"github.com/iridiumgo/iridium/core/widget/stats"
-	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
-	"time"
 )
 
 // Activity resource type aliases
@@ -44,9 +39,9 @@ type FieldContext = *ctxForm.Field[database.Activity]
 
 func Form(d ...driver.IDriver[database.Activity]) *form.FormDefinitionResolvable[database.Activity] {
 	if len(d) == 0 {
-		return form.NewForm[database.Activity](nil)
+		return form.New[database.Activity](nil)
 	} else if len(d) == 1 {
-		return form.NewForm[database.Activity](d[0])
+		return form.New[database.Activity](d[0])
 	} else {
 		panic("Form function accepts at most one driver argument")
 	}
@@ -55,55 +50,55 @@ func Form(d ...driver.IDriver[database.Activity]) *form.FormDefinitionResolvable
 // Form Fields //
 
 // FormInput is a single line text-input.
-func FormInput(name string) *components.InputResolvable[database.Activity, string] {
-	return components.NewInputResolvable[database.Activity, string](name)
+func FormInput(name string) *fields.InputResolvable[database.Activity] {
+	return fields.NewInput[database.Activity](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
-func FormRadio(name string) *components.RadioResolvable[database.Activity, string] {
-	return components.NewRadioResolvable[database.Activity, string](name)
+func FormRadio(name string) *fields.RadioResolvable[database.Activity] {
+	return fields.NewRadio[database.Activity](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
-func FormSelect(name string) *components.SelectResolvable[database.Activity, string] {
-	return components.NewSelectResolvable[database.Activity, string](name)
+func FormSelect(name string) *fields.SelectResolvable[database.Activity] {
+	return fields.NewSelect[database.Activity](name)
 }
 
 // FormTextArea is a multi-line text input.
-func FormTextArea(name string) *components.TextAreaResolvable[database.Activity, string] {
-	return components.NewTextAreaResolvable[database.Activity, string](name)
+func FormTextArea(name string) *fields.TextAreaResolvable[database.Activity] {
+	return fields.NewTextArea[database.Activity](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
-func FormSwitch(name string) *components.SwitchResolvable[database.Activity, bool] {
-	return components.NewSwitchResolvable[database.Activity, bool](name)
+func FormSwitch(name string) *fields.SwitchResolvable[database.Activity] {
+	return fields.NewSwitch[database.Activity](name)
 }
 
 // FormColorPicker displays a native colour selector on the form.
-func FormColorPicker(name string) *components.ColorResolvable[database.Activity, string] {
-	return components.NewColorResolvable[database.Activity, string](name)
+func FormColorPicker(name string) *fields.ColorResolvable[database.Activity] {
+	return fields.NewColor[database.Activity](name)
 }
 
 // FormTime is a date/time picker.
-func FormTime(name string) *components.TimeResolvable[database.Activity, time.Time] {
-	return components.NewTimeResolvable[database.Activity, time.Time](name)
+func FormTime(name string) *fields.TimeResolvable[database.Activity] {
+	return fields.NewTime[database.Activity](name)
 }
 
 // FormRange is a numeric slider.
-func FormRange(name string) *components.RangeResolvable[database.Activity, float64] {
-	return components.NewRangeResolvable[database.Activity, float64](name)
+func FormRange(name string) *fields.RangeResolvable[database.Activity] {
+	return fields.NewRange[database.Activity](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
-func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[database.Activity, string] {
-	return components.NewFileUploadResolvable[database.Activity](name, drivers...)
+func FormFileUpload(name string, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[database.Activity] {
+	return fields.NewFileUpload[database.Activity](name, drivers...)
 }
 
 // FormCustom allows for a custom templ component to be rendered apart of a form.
-func FormCustom(name string) *components.CustomResolvable[database.Activity] {
-	return components.NewCustomResolvable[database.Activity](name)
+func FormCustom(name string) *fields.CustomResolvable[database.Activity] {
+	return fields.NewCustom[database.Activity](name)
 }
 
 // Display fields: a record's values shown in place of inputs. They sit in
@@ -111,56 +106,56 @@ func FormCustom(name string) *components.CustomResolvable[database.Activity] {
 
 // DisplayText shows a value as text: numbers, money, dates, links, lists.
 func DisplayText(name string) *display.TextResolvable[database.Activity] {
-	return display.NewTextResolvable[database.Activity](name)
+	return display.NewText[database.Activity](name)
 }
 
 // DisplayBadge shows each value as a badge whose style can follow the value.
 func DisplayBadge(name string) *display.BadgeResolvable[database.Activity] {
-	return display.NewBadgeResolvable[database.Activity](name)
+	return display.NewBadge[database.Activity](name)
 }
 
 // DisplayIcon shows each value as an icon; a bool shows as a check or a cross.
 func DisplayIcon(name string) *display.IconResolvable[database.Activity] {
-	return display.NewIconResolvable[database.Activity](name)
+	return display.NewIcon[database.Activity](name)
 }
 
 // DisplayImage shows each value as an image.
 func DisplayImage(name string) *display.ImageResolvable[database.Activity] {
-	return display.NewImageResolvable[database.Activity](name)
+	return display.NewImage[database.Activity](name)
 }
 
 // DisplayColor shows each value as a colour swatch beside its text.
 func DisplayColor(name string) *display.ColorResolvable[database.Activity] {
-	return display.NewColorResolvable[database.Activity](name)
+	return display.NewColor[database.Activity](name)
 }
 
 // DisplayKeyValue shows a []Pair field as a table of keys and values.
 func DisplayKeyValue(name string) *display.KeyValueResolvable[database.Activity] {
-	return display.NewKeyValueResolvable[database.Activity](name)
+	return display.NewKeyValue[database.Activity](name)
 }
 
 // DisplayRepeater shows each item of a slice field with the display fields
 // in its .Schema().
 func DisplayRepeater(name string) *display.RepeaterResolvable[database.Activity] {
-	return display.NewRepeaterResolvable[database.Activity](name)
+	return display.NewRepeater[database.Activity](name)
 }
 
 // Form Layouts //
 
 // FormGrid is an invisible <div> element that group form elements together.
 func FormGrid(name string) *layout.GridResolvable[database.Activity] {
-	return layout.NewGridResolvable[database.Activity](name)
+	return layout.NewGrid[database.Activity](name)
 }
 
 // FormCard wraps its children in a card with an
 // optional header.
 func FormCard(name string) *layout.CardResolvable[database.Activity] {
-	return layout.NewCardResolvable[database.Activity](name)
+	return layout.NewCard[database.Activity](name)
 }
 
 // FormFieldSet wraps its children in an HTML fieldset/legend pair.
 func FormFieldSet(name string) *layout.FieldSetResolvable[database.Activity] {
-	return layout.NewFieldSetResolvable[database.Activity](name)
+	return layout.NewFieldSet[database.Activity](name)
 }
 
 // FormRepeater renders repeating card sub-forms backed by a slice or fixed
@@ -169,7 +164,7 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[database.Activity] {
 // Supports add / delete / reorder server-side; see the repeater
 // package for full configuration.
 func FormRepeater(name string) *repeater.RepeaterResolvable[database.Activity] {
-	return repeater.NewRepeaterResolvable[database.Activity](name)
+	return repeater.NewRepeater[database.Activity](name)
 }
 
 // FormKeyValue edits an ordered list of string pairs as rows of key and value
@@ -177,65 +172,30 @@ func FormRepeater(name string) *repeater.RepeaterResolvable[database.Activity] {
 // in one column). Rows can be added and deleted; .Reorderable() lets the user
 // drag them. Every row needs a key, and keys must be distinct.
 func FormKeyValue(name string) *repeater.KeyValueResolvable[database.Activity] {
-	return repeater.NewKeyValueResolvable[database.Activity](name)
+	return repeater.NewKeyValue[database.Activity](name)
 }
 
 // FormTabs is a tab strip. Pass a list of FormTab to its .Schema() method
 // to allow users to swap between different subviews of your form.
 func FormTabs(name string) *tabs.TabContainerResolvable[database.Activity] {
-	return tabs.NewTabContainerResolvable[database.Activity](name)
+	return tabs.NewTabContainer[database.Activity](name)
 }
 
 // FormTab is one tab inside a FormTabs container.
 func FormTab(name string) *tabs.TabResolvable[database.Activity] {
-	return tabs.NewTabResolvable[database.Activity](name)
+	return tabs.NewTab[database.Activity](name)
 }
 
 // FormWizard is a multi-step "stepper" form layout. Pass a list of
 // WizardStep to its .Schema() method; the form's Submit shows on the last step.
 func FormWizard(name string) *wizard.WizardResolvable[database.Activity] {
-	return wizard.NewWizardResolvable[database.Activity](name)
+	return wizard.NewWizard[database.Activity](name)
 }
 
 // WizardStep is one step inside a FormWizard. Its fields sit in a grid, as a
 // FormTab's do.
 func WizardStep(name string) *wizard.WizardStepResolvable[database.Activity] {
-	return wizard.NewWizardStepResolvable[database.Activity](name)
-}
-
-// Set accepts the current Fn's context, a path, and a typed value.
-// Use Set to set the value of another form field by providing its path.
-// Example: Set[int](ctx, "other_integer_field", 24)
-// The value is written as the target writes its values (a time in the target's
-// zone). Set returns an error, and changes nothing, when the target can't hold
-// the value ("abc" for an Integer() input). It runs the target's
-// AfterStateUpdated but not its rules: they run when the form is validated.
-func Set[T types.Value](ctx *ctxForm.Field[database.Activity], path string, values T) error {
-	return ctxForm.SetTyped(ctx, path, values)
-}
-
-// Get reads a typed value from the form's data tree at the given path.
-// Returns the zero value of T plus an error if the path is missing or
-// the value can't be parsed into T.
-// An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
-// To avoid this, see GetRaw
-func Get[T types.Value](ctx *ctxForm.Field[database.Activity], path string) (T, error) {
-	return ctxForm.GetTyped[T](ctx, path)
-}
-
-// GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.
-// Use with caution.
-func GetRaw[T types.Value](ctx *ctxForm.Field[database.Activity], path string) (T, error) {
-	var zero T
-	x, err := ctx.GetRawArr(path)
-	if err != nil {
-		return zero, err
-	}
-	parsed, err := types.Parse[T](x)
-	if err != nil {
-		return zero, err
-	}
-	return parsed, nil
+	return wizard.NewWizardStep[database.Activity](name)
 }
 
 /*#########*/
@@ -243,16 +203,16 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[database.Activity], path string) (
 /*#########*/
 type ActivityTable = table.TableDefinition[database.Activity]
 type TableCellContext = *ctxDriver.TableCell[database.Activity]
-type TableGroupedActions = action.RowGroupedActionsResolvable[database.Activity]
-type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[database.Activity], database.Activity]
+type TableGroupedActions = tableactions.RowGroupedActionsResolvable[database.Activity]
+type TableMenuAction = tableactions.MenuAction[database.Activity]
 
 // Table returns a new table definition instance. Pass a driver here, or call
 // .DriverFn(...) before rendering if the driver is request-scoped.
 func Table(d ...driver.IDriver[database.Activity]) *table.TableDefinition[database.Activity] {
 	if len(d) == 0 {
-		return table.NewTable[database.Activity](nil)
+		return table.New[database.Activity](nil)
 	} else if len(d) == 1 {
-		return table.NewTable[database.Activity](d[0])
+		return table.New[database.Activity](d[0])
 	} else {
 		panic("Table function accepts at most one driver argument")
 	}
@@ -261,70 +221,68 @@ func Table(d ...driver.IDriver[database.Activity]) *table.TableDefinition[databa
 // Columns
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func TextColumn(name string) *tableComponents.TextColumnResolvable[database.Activity] {
-	return tableComponents.NewTextColumnResolvable[database.Activity](name)
+func TextColumn(name string) *columns.TextColumnResolvable[database.Activity] {
+	return columns.NewText[database.Activity](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[database.Activity] {
-	return tableComponents.NewBadgeColumnResolvable[database.Activity](name)
+func BadgeColumn(name string) *columns.BadgeColumnResolvable[database.Activity] {
+	return columns.NewBadge[database.Activity](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
-func ImageColumn(name string) *tableComponents.ImageColumnResolvable[database.Activity] {
-	return tableComponents.NewImageColumnResolvable[database.Activity](name)
+func ImageColumn(name string) *columns.ImageColumnResolvable[database.Activity] {
+	return columns.NewImage[database.Activity](name)
 }
 
 // IconColumn will render a new icon column in your table.
 // IconColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
-func IconColumn(name string) *tableComponents.IconColumnResolvable[database.Activity] {
-	return tableComponents.NewIconColumnResolvable[database.Activity](name)
+func IconColumn(name string) *columns.IconColumnResolvable[database.Activity] {
+	return columns.NewIcon[database.Activity](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
-func CustomColumn(name string) *tableComponents.CustomColumnResolvable[database.Activity] {
-	return tableComponents.NewCustomColumnResolvable[database.Activity](name)
+func CustomColumn(name string) *columns.CustomColumnResolvable[database.Activity] {
+	return columns.NewCustom[database.Activity](name)
 }
 
 // SelectColumn renders an inline editable select that validates with the same rules as a form select.
-func SelectColumn(name string) *tableComponents.SelectColumnResolvable[database.Activity] {
-	return tableComponents.NewSelectColumnResolvable[database.Activity](name)
+func SelectColumn(name string) *columns.SelectColumnResolvable[database.Activity] {
+	return columns.NewSelect[database.Activity](name)
 }
 
 // Table Actions
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
 // if they have selected at least one row in your table.
-func BulkAction(name string) *actions.ActionResolvable[*ctxTable.TableBulkAction[database.Activity], *ctxTable.Table[database.Activity], database.Activity] {
-	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
-	return action.NewBulkActionResolvable[database.Activity](name, nil)
+func BulkAction(name string) *tableactions.BulkAction[database.Activity] {
+	return tableactions.NewBulkAction[database.Activity](name)
 }
 
 // RowAction is an action placed within a table row.
-func RowAction(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[database.Activity], *ctxTable.TableRowAction[database.Activity], database.Activity] {
-	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
-	return action.NewRowActionResolvable[database.Activity](name, nil)
+func RowAction(name string) *tableactions.RowAction[database.Activity] {
+	return tableactions.NewRowAction[database.Activity](name)
 }
 
 // GroupedActions allows you to specify a menu of actions apart of a table row.
-func GroupedActions() *action.RowGroupedActionsResolvable[database.Activity] {
-	return action.NewRowGroupedActionsResolvable[database.Activity]()
+func GroupedActions() *tableactions.RowGroupedActionsResolvable[database.Activity] {
+	return tableactions.NewRowGroupedActions[database.Activity]()
 }
 
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[database.Activity], database.Activity] {
-	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[database.Activity], database.Activity](name)
+func MenuAction(name string) *tableactions.MenuAction[database.Activity] {
+	return tableactions.NewMenuAction[database.Activity](name)
 }
 
 // HeaderAction is an action placed within the table header. Its callback
 // receives the table's current state: search, filters, sort, page and the
 // table's front-end id (ctx.TableRequest, ctx.TableFEID).
-func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[database.Activity], *ctxTable.Table[database.Activity], database.Activity] {
-	return action.NewHeaderActionResolvable[database.Activity](name)
+func HeaderAction(name string) *tableactions.HeaderAction[database.Activity] {
+	return tableactions.NewHeaderAction[database.Activity](name)
 }
 
 /*###########*/
@@ -334,29 +292,29 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[databas
 // translates their names and values into its own query operations.
 
 // TextFilter is a free-form text input that updates the table query as it changes.
-func TextFilter(name string) *filter.TextFilterResolvable[database.Activity] {
-	return filter.NewTextFilterResolvable[database.Activity](name)
+func TextFilter(name string) *filters.TextFilterResolvable[database.Activity] {
+	return filters.NewText[database.Activity](name)
 }
 
 // TimeFilter is a date / date-time picker.
-func TimeFilter(name string) *filter.TimeFilterResolvable[database.Activity] {
-	return filter.NewTimeFilterResolvable[database.Activity](name)
+func TimeFilter(name string) *filters.TimeFilterResolvable[database.Activity] {
+	return filters.NewTime[database.Activity](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
-func TabFilter(name string) *filter.TabFilterResolvable[database.Activity] {
-	return filter.NewTabFilterResolvable[database.Activity](name)
+func TabFilter(name string) *filters.TabFilterResolvable[database.Activity] {
+	return filters.NewTab[database.Activity](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
-func SwitchFilter(name string) *filter.SwitchFilterResolvable[database.Activity] {
-	return filter.NewSwitchFilterResolvable[database.Activity](name)
+func SwitchFilter(name string) *filters.SwitchFilterResolvable[database.Activity] {
+	return filters.NewSwitch[database.Activity](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
-func SelectFilter(name string) *filter.SelectFilterResolvable[database.Activity] {
-	return filter.NewSelectFilterResolvable[database.Activity](name)
+func SelectFilter(name string) *filters.SelectFilterResolvable[database.Activity] {
+	return filters.NewSelect[database.Activity](name)
 }
 
 /*############*/
@@ -369,7 +327,7 @@ type ActivityResource = resource.IResource[database.Activity]
 // (List/Create/Edit/View) and the sidebar entry; each page's table or form
 // takes the driver. See core/resource/resource.go for the full setter list.
 func Resource(name string) *resource.BaseResource[database.Activity] {
-	return resource.NewResource[database.Activity](name)
+	return resource.New[database.Activity](name)
 }
 
 /*#########*/
@@ -377,19 +335,19 @@ func Resource(name string) *resource.BaseResource[database.Activity] {
 /*#########*/
 
 // Action constructs a header-level action button on a panel page.
-func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, database.Activity] {
-	return page.NewHeaderActionResolvable[database.Activity](name)
+func Action(name string) *page.HeaderAction[database.Activity] {
+	return page.NewHeaderAction[database.Activity](name)
 }
 
 // RecordAction constructs an action button bound to a single record page. The
 // callback receives a context with the record loaded. Pass a static driver or
 // use DriverFn when the driver depends on the active route scope.
-func RecordAction(name string, drivers ...driver.IDriver[database.Activity]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[database.Activity], *ctxPanel.PanelPageRecord[database.Activity], database.Activity] {
-	return page.NewHeaderRecordActionResolvable[database.Activity](name, drivers...)
+func RecordAction(name string, drivers ...driver.IDriver[database.Activity]) *page.HeaderRecordAction[database.Activity] {
+	return page.NewHeaderRecordAction[database.Activity](name, drivers...)
 }
 
 // ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.
-func ListPage(t *table.TableDefinition[database.Activity]) *panel.PanelTablePage[database.Activity] {
+func ListPage(t *table.TableDefinition[database.Activity]) *pages.PanelTablePage[database.Activity] {
 	return PanelTablePage("List", t).
 		Title("Activity").
 		Description("List of Activitys").
@@ -398,17 +356,17 @@ func ListPage(t *table.TableDefinition[database.Activity]) *panel.PanelTablePage
 
 // ViewPage is a preconfigured read-only detail page for a single record. It
 // disables its own copy of f, so f can also build the edit and create pages.
-func ViewPage(f *form.FormDefinitionResolvable[database.Activity]) *panel.PanelFormRecordPage[database.Activity] {
+func ViewPage(f *form.FormDefinitionResolvable[database.Activity]) *pages.PanelFormRecordPage[database.Activity] {
 	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("Activity").
 		Operation(enum.FormOperationView.String()).
-		PageTabHidden().
+		TabHidden().
 		Description("View Activity details.")
 }
 
 // CreatePage is a preconfigured "Create" page for a new record, on its own
 // copy of f. A form saves its record unless you give it another Action.
-func CreatePage(f *form.FormDefinitionResolvable[database.Activity]) *panel.PanelFormPage[database.Activity] {
+func CreatePage(f *form.FormDefinitionResolvable[database.Activity]) *pages.PanelFormPage[database.Activity] {
 	return PanelFormPage("Create", f.Copy()).
 		Title("Create Activity").
 		Operation(enum.FormOperationCreate.String()).
@@ -417,10 +375,10 @@ func CreatePage(f *form.FormDefinitionResolvable[database.Activity]) *panel.Pane
 
 // EditPage is a preconfigured "Edit" page for a single record, on its own
 // copy of f. A form saves its record unless you give it another Action.
-func EditPage(f *form.FormDefinitionResolvable[database.Activity]) *panel.PanelFormRecordPage[database.Activity] {
+func EditPage(f *form.FormDefinitionResolvable[database.Activity]) *pages.PanelFormRecordPage[database.Activity] {
 	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit Activity").
-		PageTabHidden().
+		TabHidden().
 		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a Activity.")
 }
@@ -430,50 +388,50 @@ func EditPage(f *form.FormDefinitionResolvable[database.Activity]) *panel.PanelF
 // in order to display custom fields.
 // If your custom page requires network routes, feel free to use the CustomRoutes
 // method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
-func PanelCustomPage(name string) *panel.CustomPanelPage {
-	return panel.NewCustomPanelPage(name, name)
+func PanelCustomPage(name string) *pages.CustomPanelPage {
+	return pages.NewCustomPanelPage(name, name)
 }
 
 // PanelNavGroup creates a navigation-only group that can be configured before
 // it is registered with a panel.
-func PanelNavGroup(name string) *panel.PanelNavGroup {
-	return panel.NewPanelNavGroup(name)
+func PanelNavGroup(name string) *pages.PanelNavGroup {
+	return pages.NewPanelNavGroup(name)
 }
 
 // PanelNavLink creates a sidebar link with no backing page or route. Links can
 // be used directly or beneath PanelNavGroup. Call FullURL() when the URL must
 // be used verbatim instead of prefixed with the panel path.
-func PanelNavLink(name string, url string) *panel.PanelNavLink {
-	return panel.NewPanelNavLink(name, url)
+func PanelNavLink(name string, url string) *pages.PanelNavLink {
+	return pages.NewPanelNavLink(name, url)
 }
 
 // PanelTablePage is a table page apart of a panel.
-func PanelTablePage(name string, t *table.TableDefinition[database.Activity]) *panel.PanelTablePage[database.Activity] {
-	return panel.NewPanelTablePage[database.Activity](name, name, t)
+func PanelTablePage(name string, t *table.TableDefinition[database.Activity]) *pages.PanelTablePage[database.Activity] {
+	return pages.NewPanelTablePage[database.Activity](name, name, t)
 }
 
 // PanelFormPage is a form page that does not have an underlying record associated it, as contracts to a PanelFormRecordPage.
 // An example would be say, a "Settings" page that edits a singleton config struct rather than a database record.
-func PanelFormPage(name string, f *form.FormDefinitionResolvable[database.Activity]) *panel.PanelFormPage[database.Activity] {
-	return panel.NewPanelFormPage[database.Activity](name, name, f)
+func PanelFormPage(name string, f *form.FormDefinitionResolvable[database.Activity]) *pages.PanelFormPage[database.Activity] {
+	return pages.NewPanelFormPage[database.Activity](name, name, f)
 }
 
 // PanelFormRecordPage creates a conventional /{id}/{name} record page. Use
 // RecordParam to give the record parameter a domain name. Route is only needed
 // to opt into a non-conventional pattern; NestedPages composes child-resource
 // pages beneath this page without joining its SubPages tab strip.
-func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[database.Activity]) *panel.PanelFormRecordPage[database.Activity] {
-	return panel.NewPanelFormRecordPage[database.Activity](name, "/{id}/"+name, f)
+func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[database.Activity]) *pages.PanelFormRecordPage[database.Activity] {
+	return pages.NewPanelFormRecordPage[database.Activity](name, "/{id}/"+name, f)
 }
 
-// FormPage creates a new FormPage outside of a panel.
-func FormPage(name string, f *form.FormDefinitionResolvable[database.Activity]) *panel.FormPage[database.Activity] {
-	return panel.NewFormPage[database.Activity](name, name, f)
+// StandaloneFormPage creates a form page outside a panel's chrome.
+func StandaloneFormPage(name string, f *form.FormDefinitionResolvable[database.Activity]) *pages.FormPage[database.Activity] {
+	return pages.NewStandaloneFormPage[database.Activity](name, name, f)
 }
 
-// TablePage creates a new TablePage outside of a Panel.
-func TablePage(name string, t *table.TableDefinition[database.Activity]) *panel.TablePage[database.Activity] {
-	return panel.NewTablePage[database.Activity](name, name, t)
+// StandaloneTablePage creates a table page outside a panel's chrome.
+func StandaloneTablePage(name string, t *table.TableDefinition[database.Activity]) *pages.TablePage[database.Activity] {
+	return pages.NewStandaloneTablePage[database.Activity](name, name, t)
 }
 
 // Pair is a shorthand for collections.Pair[string,string].
@@ -486,17 +444,17 @@ func init() {
 // TableWidget creates a new widget based on your supplied table definition.
 // The slug is the relative slug based on the current page. For example, a page at /admin/appointments
 // with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
-func TableWidget(slug string, t *table.TableDefinition[database.Activity]) *widgetTable.TableWidgetResolvable[database.Activity] {
-	return widgetTable.NewTableWidgetResolvable(slug, t)
+func TableWidget(slug string, t *table.TableDefinition[database.Activity]) *tablewidget.TableWidgetResolvable[database.Activity] {
+	return tablewidget.New(slug, t)
 }
 
 // StatWidget creates a new basic statistics widget. You can provide a list of Stats via the Stats
 // method.
 func StatWidget(slug string) *stats.StatsWidgetResolvable {
-	return stats.NewStatsWidgetResolvable(slug)
+	return stats.New(slug)
 }
 
 // Stat is a particular stat that is attached to a StatWidget inside that Widget's Stats method.
 func Stat(name string) *stats.StatResolvable {
-	return stats.NewStatResolvable(name)
+	return stats.NewStat(name)
 }

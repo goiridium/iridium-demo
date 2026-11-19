@@ -8,6 +8,8 @@ import (
 
 	"github.com/a-h/templ"
 	layoutmgr "github.com/asosick/iridium_layout_manager"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/activity"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/fulfilment"
@@ -16,8 +18,6 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/resources/products"
 	"github.com/iridiumgo/iridium-demo/iridium/widgets"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/enum"
-	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
 )
 
 // NewControlRoom is a multiview built with the iridium_layout_manager
@@ -27,9 +27,9 @@ import (
 // defaultControlRoom; changes are kept in the user's session.
 func NewControlRoom() *layoutmgr.LayoutManagerPage {
 	return layoutmgr.NewLayoutManagerPage("Control room", "control-room").
-		NavigationGroup("Operations").
-		NavigationIcon(icons.LayoutGrid).
-		NavigationOrder(1).
+		NavGroup("Operations").
+		NavIcon(icons.LayoutGrid).
+		NavOrder(1).
 		Description("Your own arrangement of live widgets. Unlock it to add, drag, resize or remove them.").
 		HeaderComponents(preview.Button("control-room")).
 		ContentSize(enum.PageSize12Xl).
@@ -40,7 +40,7 @@ func NewControlRoom() *layoutmgr.LayoutManagerPage {
 			layoutmgr.DynamicBlock("attention", "Needs attention", func(_ http.ResponseWriter, r *http.Request) templ.Component {
 				return attention(r.Context())
 			}),
-			layoutmgr.WidgetBlock("floor", "Fulfilment floor (live)", widgetTable.NewTableWidgetResolvable("floor-benches", fulfilment.BenchTable()).Label("Fulfilment floor")),
+			layoutmgr.WidgetBlock("floor", "Fulfilment floor (live)", tablewidget.New("floor-benches", fulfilment.BenchTable()).Label("Fulfilment floor")),
 			layoutmgr.WidgetBlock("activity", "Latest activity (live)", activity.TableWidget("activity-feed", activity.LatestTable()).Label("Latest activity")),
 			layoutmgr.WidgetBlock("recent-orders", "Recent orders (live)", orders.TableWidget("recent-orders", orders.RecentOrdersTable()).Label("Recent orders")),
 			layoutmgr.WidgetBlock("low-stock", "Low stock (live)", products.TableWidget("low-stock", products.LowStockTable()).Label("Low stock")),

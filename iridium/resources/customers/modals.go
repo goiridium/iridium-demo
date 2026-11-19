@@ -3,9 +3,9 @@ package customers
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/notification"
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/notification"
 )
 
 // customerModalForm is the customer form for a modal over the table: saving
@@ -17,7 +17,7 @@ func customerModalForm(verb string) *CustomerForm {
 		if err != nil {
 			return err
 		}
-		ctx.AppendHXTrigger("refresh-table", nil)
+		ctx.Trigger("refresh-table", nil)
 		notification.New("Customer " + verb).Description(customer.Name).Success().Send(ctx)
 		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "team", fmt.Sprintf("Customer %s %s", customer.Name, verb), fmt.Sprintf("/admin/customers/%d/view", customer.ID))
 		return nil

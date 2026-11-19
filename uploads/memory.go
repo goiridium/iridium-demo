@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/goiridium/iridium/core/files"
 	"github.com/google/uuid"
-	"github.com/iridiumgo/iridium/core/files"
 )
 
 const MaxFileBytes = 5 << 20

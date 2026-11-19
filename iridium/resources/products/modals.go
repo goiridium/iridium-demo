@@ -3,9 +3,9 @@ package products
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/notification"
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/notification"
 )
 
 // productModalForm is the full product form for a modal over the table, with
@@ -17,7 +17,7 @@ func productModalForm(verb string) *ProductForm {
 		if err != nil {
 			return err
 		}
-		ctx.AppendHXTrigger("refresh-table", nil)
+		ctx.Trigger("refresh-table", nil)
 		notification.New("Product " + verb).Description(product.Name).Success().Send(ctx)
 		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "catalogue", fmt.Sprintf("Product %s %s", product.Name, verb), fmt.Sprintf("/admin/products/%d/view", product.ID))
 		return nil

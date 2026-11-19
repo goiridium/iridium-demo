@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=User -source=./database/database.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=User -source=./database/database.go
 
 package users
 
@@ -6,24 +6,24 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	databaseModels "github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/uploads"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
 )
 
 func NewUserResource() UserResource {
 	r := Resource("Team").
-		NavigationIcon(icons.UsersRound).
-		NavigationGroup("Administration").
-		NavigationOrder(1)
+		NavIcon(icons.UsersRound).
+		NavGroup("Administration").
+		NavOrder(1)
 	r.Pages(
 		listPage(),
 		viewPage(),
@@ -34,7 +34,7 @@ func NewUserResource() UserResource {
 }
 
 func UserResourceTable() *UserTable {
-	tableDriver := gormdriver.Get[databaseModels.User]().
+	tableDriver := gormdriver.New[databaseModels.User]().
 		WithFilter("role", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			switch filter.Get() {
 			case "admin", "staff":
@@ -49,7 +49,7 @@ func UserResourceTable() *UserTable {
 		WithFilter("created_before", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			return query.Where("created_at <= ?", filter.Get())
 		})
-	return Table(tableDriver).PerPage([]uint{10, 25, 50}).
+	return Table(tableDriver).PerPage(10, 25, 50).
 		Columns(
 			ImageColumn("ProfilePictureURL").Label("Photo").Rounded().
 				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
@@ -83,14 +83,14 @@ func UserResourceTable() *UserTable {
 					return databaseModels.IsAdminContext(ctx)
 				}).
 				Callback(func(ctx *ctxTable.TableRowAction[databaseModels.User]) error {
-					ctx.HXRedirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 		)
 }
 
 func userResourceForm() *UserForm {
-	driver := gormdriver.Get[databaseModels.User]()
+	driver := gormdriver.New[databaseModels.User]()
 	return Form(driver).
 		SchemaColumnsFixed(1).
 		Schema(

@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Line
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Line
 
 package preview
 
@@ -13,11 +13,11 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 )
 
 // Line is one row of an uploaded delivery note, checked against the catalogue.
@@ -229,7 +229,7 @@ func check(ctx context.Context, raw [][]string, supplierID uint) []Line {
 // lines, so the preview has search, sorting and filters without a database table.
 func PreviewTable() *LineTable {
 	return newTable().
-		FEID("receiving-preview").
+		ID("receiving-preview").
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Line], error) {
 			var lines []Line
 			if iu, ok := ctx.User(); ok {
@@ -237,7 +237,7 @@ func PreviewTable() *LineTable {
 					lines = d.Lines
 				}
 			}
-			return slicedriver.NewSliceDriver(&lines, &sync.RWMutex{}).
+			return slicedriver.New(&lines, &sync.RWMutex{}).
 				WithFilter("Status", func(l *Line, f driver.Filter) bool {
 					return f.Get() == "" || l.Status == f.Get()
 				}), nil
@@ -245,7 +245,7 @@ func PreviewTable() *LineTable {
 }
 
 func newTable() *LineTable {
-	return Table().PerPage([]uint{10, 25, 50}).
+	return Table().PerPage(10, 25, 50).
 		EmptyMessage("Upload a delivery note to preview its lines here.").
 		Columns(
 			TextColumn("ID").Label("#"),

@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Bin -source=./iridium/warehouse/layout.go
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Bin -source=./iridium/warehouse/layout.go
 
 package bins
 
@@ -9,20 +9,20 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-demo/iridium/warehouse"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 )
 
 // AisleBins lists the bins of the aisle in the route. It reads current stock
 // and is Live, so receiving or restocking refreshes it in every open tab.
 func AisleBins() *BinTable {
 	return Table().
-		FEID(notify.StockFEID+"-bins").
+		ID(notify.StockFEID+"-bins").
 		Live().
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[warehouse.Bin], error) {
 			hall, err := ctx.IntParam("hall", 1, 99)
@@ -34,9 +34,9 @@ func AisleBins() *BinTable {
 				return nil, err
 			}
 			bins := warehouse.Bins(ctx.Request.Context(), hall, uint(aisle))
-			return slicedriver.NewSliceDriver(&bins, &sync.RWMutex{}), nil
+			return slicedriver.New(&bins, &sync.RWMutex{}), nil
 		}).
-		PerPage([]uint{10, 25}).
+		PerPage(10, 25).
 		EmptyMessage("This aisle holds no stock. A closed aisle's products move to the hall's other aisles.").
 		ClickURLFn(func(ctx *ctxDriver.TableRow[warehouse.Bin]) string {
 			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ProductID)

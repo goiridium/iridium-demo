@@ -1,16 +1,16 @@
 package panels
 
 import (
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/panel"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/panel"
 )
 
 // Theme is a palette the panel can switch to. Northwind is Iridium's built-in
@@ -43,8 +43,8 @@ func appearanceAction() *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] 
 	for _, t := range Themes {
 		options = append(options, collections.Pair[string, string]{Key: t.Key, Value: t.Label + " · " + t.Description})
 	}
-	picker := form.NewForm[Appearance](nil).Schema(
-		components.NewRadioResolvable[Appearance, string]("Theme").
+	picker := form.New[Appearance](nil).Schema(
+		fields.NewRadio[Appearance]("Theme").
 			Label("Theme").Required().
 			Description("Light and dark mode stay on the toolbar switch; each theme has both.").
 			Options(options),
@@ -55,7 +55,7 @@ func appearanceAction() *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] 
 		}
 		for _, t := range Themes {
 			if t.Key == model.Theme {
-				ctx.AppendHXTrigger("iridium:theme", map[string]string{"theme": t.Key})
+				ctx.Trigger("iridium:theme", map[string]string{"theme": t.Key})
 				notification.New("Switched to " + t.Label).Success().Send(ctx)
 				return nil
 			}

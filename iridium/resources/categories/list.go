@@ -1,14 +1,14 @@
 package categories
 
 import (
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/enum"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func NewListPage() panelPage.IPanelPage {
+func NewListPage() pages.IPanelPage {
 	t := GetCategoryTable()
 	return PanelTablePage("", t).
 		HeaderComponents(preview.Button("categories-list")).
@@ -19,7 +19,7 @@ func NewListPage() panelPage.IPanelPage {
 				Label("Create Category").
 				Icon(icons.Plus).
 				Callback(func(ctx *ctxPanel.PanelPage) error {
-					ctx.HXRedirect("/categories/create")
+					ctx.Redirect("/categories/create")
 					return nil
 				}),
 		).

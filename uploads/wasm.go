@@ -2,7 +2,7 @@
 
 package uploads
 
-import "github.com/iridiumgo/iridium/core/files"
+import "github.com/goiridium/iridium/core/files"
 
 var browserFiles = NewMemoryStore()
 

@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=LogView
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=LogView
 
 package logs
 
@@ -6,16 +6,16 @@ import (
 	"strings"
 
 	iridiumlogs "github.com/asosick/iridium-logger"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/enum"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 // LogView is the page's form model: the file being watched.
@@ -26,7 +26,7 @@ type LogView struct {
 // NewLogsPage streams the native server's log files with the iridium-logger
 // plugin: pick a file and new lines arrive over SSE as the store works. The
 // browser build has no filesystem, so it doesn't offer this page.
-func NewLogsPage() panelPage.IPanelPage {
+func NewLogsPage() pages.IPanelPage {
 	stream, err := iridiumlogs.NewHandler(iridiumlogs.Config{
 		Directories:    []iridiumlogs.DirectorySource{{ID: "logs", Path: applog.Dir()}},
 		AllowDownloads: true,
@@ -35,9 +35,9 @@ func NewLogsPage() panelPage.IPanelPage {
 		panic(err)
 	}
 	return PanelFormPage("logs", logsForm()).
-		Title("System logs").NavigationLabel("System logs").
+		Title("System logs").NavLabel("System logs").
 		Description("The server's own log files, streamed live by the iridium-logger plugin.").
-		NavigationGroup("Administration").NavigationIcon(icons.Logs).NavigationOrder(2).
+		NavGroup("Administration").NavIcon(icons.Logs).NavOrder(2).
 		HeaderComponents(preview.Button("logs")).
 		CanAccess(func(ctx *ctxPanel.PanelPage) bool { return database.IsAdminContext(ctx) }).
 		CustomRoutes(func(mux wrapper.IMux) {
@@ -48,7 +48,7 @@ func NewLogsPage() panelPage.IPanelPage {
 
 func logsForm() *LogViewForm {
 	return Form().
-		FEID("logs-form").
+		ID("logs-form").
 		HideFooter().
 		WarnOnUnsavedChanges(false).
 		Schema(
@@ -65,11 +65,11 @@ func logsForm() *LogViewForm {
 			iridiumlogs.New[LogView]("Viewer", "/admin/logs/stream").
 				Directory("logs").
 				SourceFn(func(ctx *ctxForm.Field[LogView]) string {
-					file, _ := Get[string](ctx, "File")
+					file, _ := ctx.GetAs[string]("File")
 					return file
 				}).
 				LevelsFn(func(ctx *ctxForm.Field[LogView]) []string {
-					if file, _ := Get[string](ctx, "File"); strings.HasPrefix(file, "http") {
+					if file, _ := ctx.GetAs[string]("File"); strings.HasPrefix(file, "http") {
 						return []string{"DEBUG", "INFO", "WARN", "ERROR"}
 					}
 					return []string{"DEBUG", "INFO", "WARN"}

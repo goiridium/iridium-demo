@@ -2,34 +2,29 @@
 package preview
 
 import (
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/display"
-	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
-	"github.com/iridiumgo/iridium/core/field/layout/tabs"
-	"github.com/iridiumgo/iridium/core/field/layout/wizard"
-	"github.com/iridiumgo/iridium/core/files"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/resource"
-	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/action"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/core/types"
-	"github.com/iridiumgo/iridium/core/widget/stats"
-	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
-	"time"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/layout"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
+	"github.com/goiridium/iridium/core/field/layout/wizard"
+	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/resource"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/core/widget/stats"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 // Line resource type aliases
@@ -43,9 +38,9 @@ type FieldContext = *ctxForm.Field[Line]
 
 func Form(d ...driver.IDriver[Line]) *form.FormDefinitionResolvable[Line] {
 	if len(d) == 0 {
-		return form.NewForm[Line](nil)
+		return form.New[Line](nil)
 	} else if len(d) == 1 {
-		return form.NewForm[Line](d[0])
+		return form.New[Line](d[0])
 	} else {
 		panic("Form function accepts at most one driver argument")
 	}
@@ -54,55 +49,55 @@ func Form(d ...driver.IDriver[Line]) *form.FormDefinitionResolvable[Line] {
 // Form Fields //
 
 // FormInput is a single line text-input.
-func FormInput(name string) *components.InputResolvable[Line, string] {
-	return components.NewInputResolvable[Line, string](name)
+func FormInput(name string) *fields.InputResolvable[Line] {
+	return fields.NewInput[Line](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
-func FormRadio(name string) *components.RadioResolvable[Line, string] {
-	return components.NewRadioResolvable[Line, string](name)
+func FormRadio(name string) *fields.RadioResolvable[Line] {
+	return fields.NewRadio[Line](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
-func FormSelect(name string) *components.SelectResolvable[Line, string] {
-	return components.NewSelectResolvable[Line, string](name)
+func FormSelect(name string) *fields.SelectResolvable[Line] {
+	return fields.NewSelect[Line](name)
 }
 
 // FormTextArea is a multi-line text input.
-func FormTextArea(name string) *components.TextAreaResolvable[Line, string] {
-	return components.NewTextAreaResolvable[Line, string](name)
+func FormTextArea(name string) *fields.TextAreaResolvable[Line] {
+	return fields.NewTextArea[Line](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
-func FormSwitch(name string) *components.SwitchResolvable[Line, bool] {
-	return components.NewSwitchResolvable[Line, bool](name)
+func FormSwitch(name string) *fields.SwitchResolvable[Line] {
+	return fields.NewSwitch[Line](name)
 }
 
 // FormColorPicker displays a native colour selector on the form.
-func FormColorPicker(name string) *components.ColorResolvable[Line, string] {
-	return components.NewColorResolvable[Line, string](name)
+func FormColorPicker(name string) *fields.ColorResolvable[Line] {
+	return fields.NewColor[Line](name)
 }
 
 // FormTime is a date/time picker.
-func FormTime(name string) *components.TimeResolvable[Line, time.Time] {
-	return components.NewTimeResolvable[Line, time.Time](name)
+func FormTime(name string) *fields.TimeResolvable[Line] {
+	return fields.NewTime[Line](name)
 }
 
 // FormRange is a numeric slider.
-func FormRange(name string) *components.RangeResolvable[Line, float64] {
-	return components.NewRangeResolvable[Line, float64](name)
+func FormRange(name string) *fields.RangeResolvable[Line] {
+	return fields.NewRange[Line](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
-func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[Line, string] {
-	return components.NewFileUploadResolvable[Line](name, drivers...)
+func FormFileUpload(name string, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[Line] {
+	return fields.NewFileUpload[Line](name, drivers...)
 }
 
 // FormCustom allows for a custom templ component to be rendered apart of a form.
-func FormCustom(name string) *components.CustomResolvable[Line] {
-	return components.NewCustomResolvable[Line](name)
+func FormCustom(name string) *fields.CustomResolvable[Line] {
+	return fields.NewCustom[Line](name)
 }
 
 // Display fields: a record's values shown in place of inputs. They sit in
@@ -110,56 +105,56 @@ func FormCustom(name string) *components.CustomResolvable[Line] {
 
 // DisplayText shows a value as text: numbers, money, dates, links, lists.
 func DisplayText(name string) *display.TextResolvable[Line] {
-	return display.NewTextResolvable[Line](name)
+	return display.NewText[Line](name)
 }
 
 // DisplayBadge shows each value as a badge whose style can follow the value.
 func DisplayBadge(name string) *display.BadgeResolvable[Line] {
-	return display.NewBadgeResolvable[Line](name)
+	return display.NewBadge[Line](name)
 }
 
 // DisplayIcon shows each value as an icon; a bool shows as a check or a cross.
 func DisplayIcon(name string) *display.IconResolvable[Line] {
-	return display.NewIconResolvable[Line](name)
+	return display.NewIcon[Line](name)
 }
 
 // DisplayImage shows each value as an image.
 func DisplayImage(name string) *display.ImageResolvable[Line] {
-	return display.NewImageResolvable[Line](name)
+	return display.NewImage[Line](name)
 }
 
 // DisplayColor shows each value as a colour swatch beside its text.
 func DisplayColor(name string) *display.ColorResolvable[Line] {
-	return display.NewColorResolvable[Line](name)
+	return display.NewColor[Line](name)
 }
 
 // DisplayKeyValue shows a []Pair field as a table of keys and values.
 func DisplayKeyValue(name string) *display.KeyValueResolvable[Line] {
-	return display.NewKeyValueResolvable[Line](name)
+	return display.NewKeyValue[Line](name)
 }
 
 // DisplayRepeater shows each item of a slice field with the display fields
 // in its .Schema().
 func DisplayRepeater(name string) *display.RepeaterResolvable[Line] {
-	return display.NewRepeaterResolvable[Line](name)
+	return display.NewRepeater[Line](name)
 }
 
 // Form Layouts //
 
 // FormGrid is an invisible <div> element that group form elements together.
 func FormGrid(name string) *layout.GridResolvable[Line] {
-	return layout.NewGridResolvable[Line](name)
+	return layout.NewGrid[Line](name)
 }
 
 // FormCard wraps its children in a card with an
 // optional header.
 func FormCard(name string) *layout.CardResolvable[Line] {
-	return layout.NewCardResolvable[Line](name)
+	return layout.NewCard[Line](name)
 }
 
 // FormFieldSet wraps its children in an HTML fieldset/legend pair.
 func FormFieldSet(name string) *layout.FieldSetResolvable[Line] {
-	return layout.NewFieldSetResolvable[Line](name)
+	return layout.NewFieldSet[Line](name)
 }
 
 // FormRepeater renders repeating card sub-forms backed by a slice or fixed
@@ -168,7 +163,7 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[Line] {
 // Supports add / delete / reorder server-side; see the repeater
 // package for full configuration.
 func FormRepeater(name string) *repeater.RepeaterResolvable[Line] {
-	return repeater.NewRepeaterResolvable[Line](name)
+	return repeater.NewRepeater[Line](name)
 }
 
 // FormKeyValue edits an ordered list of string pairs as rows of key and value
@@ -176,65 +171,30 @@ func FormRepeater(name string) *repeater.RepeaterResolvable[Line] {
 // in one column). Rows can be added and deleted; .Reorderable() lets the user
 // drag them. Every row needs a key, and keys must be distinct.
 func FormKeyValue(name string) *repeater.KeyValueResolvable[Line] {
-	return repeater.NewKeyValueResolvable[Line](name)
+	return repeater.NewKeyValue[Line](name)
 }
 
 // FormTabs is a tab strip. Pass a list of FormTab to its .Schema() method
 // to allow users to swap between different subviews of your form.
 func FormTabs(name string) *tabs.TabContainerResolvable[Line] {
-	return tabs.NewTabContainerResolvable[Line](name)
+	return tabs.NewTabContainer[Line](name)
 }
 
 // FormTab is one tab inside a FormTabs container.
 func FormTab(name string) *tabs.TabResolvable[Line] {
-	return tabs.NewTabResolvable[Line](name)
+	return tabs.NewTab[Line](name)
 }
 
 // FormWizard is a multi-step "stepper" form layout. Pass a list of
 // WizardStep to its .Schema() method; the form's Submit shows on the last step.
 func FormWizard(name string) *wizard.WizardResolvable[Line] {
-	return wizard.NewWizardResolvable[Line](name)
+	return wizard.NewWizard[Line](name)
 }
 
 // WizardStep is one step inside a FormWizard. Its fields sit in a grid, as a
 // FormTab's do.
 func WizardStep(name string) *wizard.WizardStepResolvable[Line] {
-	return wizard.NewWizardStepResolvable[Line](name)
-}
-
-// Set accepts the current Fn's context, a path, and a typed value.
-// Use Set to set the value of another form field by providing its path.
-// Example: Set[int](ctx, "other_integer_field", 24)
-// The value is written as the target writes its values (a time in the target's
-// zone). Set returns an error, and changes nothing, when the target can't hold
-// the value ("abc" for an Integer() input). It runs the target's
-// AfterStateUpdated but not its rules: they run when the form is validated.
-func Set[T types.Value](ctx *ctxForm.Field[Line], path string, values T) error {
-	return ctxForm.SetTyped(ctx, path, values)
-}
-
-// Get reads a typed value from the form's data tree at the given path.
-// Returns the zero value of T plus an error if the path is missing or
-// the value can't be parsed into T.
-// An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
-// To avoid this, see GetRaw
-func Get[T types.Value](ctx *ctxForm.Field[Line], path string) (T, error) {
-	return ctxForm.GetTyped[T](ctx, path)
-}
-
-// GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.
-// Use with caution.
-func GetRaw[T types.Value](ctx *ctxForm.Field[Line], path string) (T, error) {
-	var zero T
-	x, err := ctx.GetRawArr(path)
-	if err != nil {
-		return zero, err
-	}
-	parsed, err := types.Parse[T](x)
-	if err != nil {
-		return zero, err
-	}
-	return parsed, nil
+	return wizard.NewWizardStep[Line](name)
 }
 
 /*#########*/
@@ -242,16 +202,16 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[Line], path string) (T, error) {
 /*#########*/
 type LineTable = table.TableDefinition[Line]
 type TableCellContext = *ctxDriver.TableCell[Line]
-type TableGroupedActions = action.RowGroupedActionsResolvable[Line]
-type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[Line], Line]
+type TableGroupedActions = tableactions.RowGroupedActionsResolvable[Line]
+type TableMenuAction = tableactions.MenuAction[Line]
 
 // Table returns a new table definition instance. Pass a driver here, or call
 // .DriverFn(...) before rendering if the driver is request-scoped.
 func Table(d ...driver.IDriver[Line]) *table.TableDefinition[Line] {
 	if len(d) == 0 {
-		return table.NewTable[Line](nil)
+		return table.New[Line](nil)
 	} else if len(d) == 1 {
-		return table.NewTable[Line](d[0])
+		return table.New[Line](d[0])
 	} else {
 		panic("Table function accepts at most one driver argument")
 	}
@@ -260,70 +220,68 @@ func Table(d ...driver.IDriver[Line]) *table.TableDefinition[Line] {
 // Columns
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func TextColumn(name string) *tableComponents.TextColumnResolvable[Line] {
-	return tableComponents.NewTextColumnResolvable[Line](name)
+func TextColumn(name string) *columns.TextColumnResolvable[Line] {
+	return columns.NewText[Line](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[Line] {
-	return tableComponents.NewBadgeColumnResolvable[Line](name)
+func BadgeColumn(name string) *columns.BadgeColumnResolvable[Line] {
+	return columns.NewBadge[Line](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
-func ImageColumn(name string) *tableComponents.ImageColumnResolvable[Line] {
-	return tableComponents.NewImageColumnResolvable[Line](name)
+func ImageColumn(name string) *columns.ImageColumnResolvable[Line] {
+	return columns.NewImage[Line](name)
 }
 
 // IconColumn will render a new icon column in your table.
 // IconColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
-func IconColumn(name string) *tableComponents.IconColumnResolvable[Line] {
-	return tableComponents.NewIconColumnResolvable[Line](name)
+func IconColumn(name string) *columns.IconColumnResolvable[Line] {
+	return columns.NewIcon[Line](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
-func CustomColumn(name string) *tableComponents.CustomColumnResolvable[Line] {
-	return tableComponents.NewCustomColumnResolvable[Line](name)
+func CustomColumn(name string) *columns.CustomColumnResolvable[Line] {
+	return columns.NewCustom[Line](name)
 }
 
 // SelectColumn renders an inline editable select that validates with the same rules as a form select.
-func SelectColumn(name string) *tableComponents.SelectColumnResolvable[Line] {
-	return tableComponents.NewSelectColumnResolvable[Line](name)
+func SelectColumn(name string) *columns.SelectColumnResolvable[Line] {
+	return columns.NewSelect[Line](name)
 }
 
 // Table Actions
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
 // if they have selected at least one row in your table.
-func BulkAction(name string) *actions.ActionResolvable[*ctxTable.TableBulkAction[Line], *ctxTable.Table[Line], Line] {
-	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
-	return action.NewBulkActionResolvable[Line](name, nil)
+func BulkAction(name string) *tableactions.BulkAction[Line] {
+	return tableactions.NewBulkAction[Line](name)
 }
 
 // RowAction is an action placed within a table row.
-func RowAction(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[Line], *ctxTable.TableRowAction[Line], Line] {
-	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
-	return action.NewRowActionResolvable[Line](name, nil)
+func RowAction(name string) *tableactions.RowAction[Line] {
+	return tableactions.NewRowAction[Line](name)
 }
 
 // GroupedActions allows you to specify a menu of actions apart of a table row.
-func GroupedActions() *action.RowGroupedActionsResolvable[Line] {
-	return action.NewRowGroupedActionsResolvable[Line]()
+func GroupedActions() *tableactions.RowGroupedActionsResolvable[Line] {
+	return tableactions.NewRowGroupedActions[Line]()
 }
 
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[Line], Line] {
-	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[Line], Line](name)
+func MenuAction(name string) *tableactions.MenuAction[Line] {
+	return tableactions.NewMenuAction[Line](name)
 }
 
 // HeaderAction is an action placed within the table header. Its callback
 // receives the table's current state: search, filters, sort, page and the
 // table's front-end id (ctx.TableRequest, ctx.TableFEID).
-func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[Line], *ctxTable.Table[Line], Line] {
-	return action.NewHeaderActionResolvable[Line](name)
+func HeaderAction(name string) *tableactions.HeaderAction[Line] {
+	return tableactions.NewHeaderAction[Line](name)
 }
 
 /*###########*/
@@ -333,29 +291,29 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[Line], 
 // translates their names and values into its own query operations.
 
 // TextFilter is a free-form text input that updates the table query as it changes.
-func TextFilter(name string) *filter.TextFilterResolvable[Line] {
-	return filter.NewTextFilterResolvable[Line](name)
+func TextFilter(name string) *filters.TextFilterResolvable[Line] {
+	return filters.NewText[Line](name)
 }
 
 // TimeFilter is a date / date-time picker.
-func TimeFilter(name string) *filter.TimeFilterResolvable[Line] {
-	return filter.NewTimeFilterResolvable[Line](name)
+func TimeFilter(name string) *filters.TimeFilterResolvable[Line] {
+	return filters.NewTime[Line](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
-func TabFilter(name string) *filter.TabFilterResolvable[Line] {
-	return filter.NewTabFilterResolvable[Line](name)
+func TabFilter(name string) *filters.TabFilterResolvable[Line] {
+	return filters.NewTab[Line](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
-func SwitchFilter(name string) *filter.SwitchFilterResolvable[Line] {
-	return filter.NewSwitchFilterResolvable[Line](name)
+func SwitchFilter(name string) *filters.SwitchFilterResolvable[Line] {
+	return filters.NewSwitch[Line](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
-func SelectFilter(name string) *filter.SelectFilterResolvable[Line] {
-	return filter.NewSelectFilterResolvable[Line](name)
+func SelectFilter(name string) *filters.SelectFilterResolvable[Line] {
+	return filters.NewSelect[Line](name)
 }
 
 /*############*/
@@ -368,7 +326,7 @@ type LineResource = resource.IResource[Line]
 // (List/Create/Edit/View) and the sidebar entry; each page's table or form
 // takes the driver. See core/resource/resource.go for the full setter list.
 func Resource(name string) *resource.BaseResource[Line] {
-	return resource.NewResource[Line](name)
+	return resource.New[Line](name)
 }
 
 /*#########*/
@@ -376,19 +334,19 @@ func Resource(name string) *resource.BaseResource[Line] {
 /*#########*/
 
 // Action constructs a header-level action button on a panel page.
-func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, Line] {
-	return page.NewHeaderActionResolvable[Line](name)
+func Action(name string) *page.HeaderAction[Line] {
+	return page.NewHeaderAction[Line](name)
 }
 
 // RecordAction constructs an action button bound to a single record page. The
 // callback receives a context with the record loaded. Pass a static driver or
 // use DriverFn when the driver depends on the active route scope.
-func RecordAction(name string, drivers ...driver.IDriver[Line]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[Line], *ctxPanel.PanelPageRecord[Line], Line] {
-	return page.NewHeaderRecordActionResolvable[Line](name, drivers...)
+func RecordAction(name string, drivers ...driver.IDriver[Line]) *page.HeaderRecordAction[Line] {
+	return page.NewHeaderRecordAction[Line](name, drivers...)
 }
 
 // ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.
-func ListPage(t *table.TableDefinition[Line]) *panel.PanelTablePage[Line] {
+func ListPage(t *table.TableDefinition[Line]) *pages.PanelTablePage[Line] {
 	return PanelTablePage("List", t).
 		Title("Line").
 		Description("List of Lines").
@@ -397,17 +355,17 @@ func ListPage(t *table.TableDefinition[Line]) *panel.PanelTablePage[Line] {
 
 // ViewPage is a preconfigured read-only detail page for a single record. It
 // disables its own copy of f, so f can also build the edit and create pages.
-func ViewPage(f *form.FormDefinitionResolvable[Line]) *panel.PanelFormRecordPage[Line] {
+func ViewPage(f *form.FormDefinitionResolvable[Line]) *pages.PanelFormRecordPage[Line] {
 	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("Line").
 		Operation(enum.FormOperationView.String()).
-		PageTabHidden().
+		TabHidden().
 		Description("View Line details.")
 }
 
 // CreatePage is a preconfigured "Create" page for a new record, on its own
 // copy of f. A form saves its record unless you give it another Action.
-func CreatePage(f *form.FormDefinitionResolvable[Line]) *panel.PanelFormPage[Line] {
+func CreatePage(f *form.FormDefinitionResolvable[Line]) *pages.PanelFormPage[Line] {
 	return PanelFormPage("Create", f.Copy()).
 		Title("Create Line").
 		Operation(enum.FormOperationCreate.String()).
@@ -416,10 +374,10 @@ func CreatePage(f *form.FormDefinitionResolvable[Line]) *panel.PanelFormPage[Lin
 
 // EditPage is a preconfigured "Edit" page for a single record, on its own
 // copy of f. A form saves its record unless you give it another Action.
-func EditPage(f *form.FormDefinitionResolvable[Line]) *panel.PanelFormRecordPage[Line] {
+func EditPage(f *form.FormDefinitionResolvable[Line]) *pages.PanelFormRecordPage[Line] {
 	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit Line").
-		PageTabHidden().
+		TabHidden().
 		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a Line.")
 }
@@ -429,50 +387,50 @@ func EditPage(f *form.FormDefinitionResolvable[Line]) *panel.PanelFormRecordPage
 // in order to display custom fields.
 // If your custom page requires network routes, feel free to use the CustomRoutes
 // method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
-func PanelCustomPage(name string) *panel.CustomPanelPage {
-	return panel.NewCustomPanelPage(name, name)
+func PanelCustomPage(name string) *pages.CustomPanelPage {
+	return pages.NewCustomPanelPage(name, name)
 }
 
 // PanelNavGroup creates a navigation-only group that can be configured before
 // it is registered with a panel.
-func PanelNavGroup(name string) *panel.PanelNavGroup {
-	return panel.NewPanelNavGroup(name)
+func PanelNavGroup(name string) *pages.PanelNavGroup {
+	return pages.NewPanelNavGroup(name)
 }
 
 // PanelNavLink creates a sidebar link with no backing page or route. Links can
 // be used directly or beneath PanelNavGroup. Call FullURL() when the URL must
 // be used verbatim instead of prefixed with the panel path.
-func PanelNavLink(name string, url string) *panel.PanelNavLink {
-	return panel.NewPanelNavLink(name, url)
+func PanelNavLink(name string, url string) *pages.PanelNavLink {
+	return pages.NewPanelNavLink(name, url)
 }
 
 // PanelTablePage is a table page apart of a panel.
-func PanelTablePage(name string, t *table.TableDefinition[Line]) *panel.PanelTablePage[Line] {
-	return panel.NewPanelTablePage[Line](name, name, t)
+func PanelTablePage(name string, t *table.TableDefinition[Line]) *pages.PanelTablePage[Line] {
+	return pages.NewPanelTablePage[Line](name, name, t)
 }
 
 // PanelFormPage is a form page that does not have an underlying record associated it, as contracts to a PanelFormRecordPage.
 // An example would be say, a "Settings" page that edits a singleton config struct rather than a database record.
-func PanelFormPage(name string, f *form.FormDefinitionResolvable[Line]) *panel.PanelFormPage[Line] {
-	return panel.NewPanelFormPage[Line](name, name, f)
+func PanelFormPage(name string, f *form.FormDefinitionResolvable[Line]) *pages.PanelFormPage[Line] {
+	return pages.NewPanelFormPage[Line](name, name, f)
 }
 
 // PanelFormRecordPage creates a conventional /{id}/{name} record page. Use
 // RecordParam to give the record parameter a domain name. Route is only needed
 // to opt into a non-conventional pattern; NestedPages composes child-resource
 // pages beneath this page without joining its SubPages tab strip.
-func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[Line]) *panel.PanelFormRecordPage[Line] {
-	return panel.NewPanelFormRecordPage[Line](name, "/{id}/"+name, f)
+func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[Line]) *pages.PanelFormRecordPage[Line] {
+	return pages.NewPanelFormRecordPage[Line](name, "/{id}/"+name, f)
 }
 
-// FormPage creates a new FormPage outside of a panel.
-func FormPage(name string, f *form.FormDefinitionResolvable[Line]) *panel.FormPage[Line] {
-	return panel.NewFormPage[Line](name, name, f)
+// StandaloneFormPage creates a form page outside a panel's chrome.
+func StandaloneFormPage(name string, f *form.FormDefinitionResolvable[Line]) *pages.FormPage[Line] {
+	return pages.NewStandaloneFormPage[Line](name, name, f)
 }
 
-// TablePage creates a new TablePage outside of a Panel.
-func TablePage(name string, t *table.TableDefinition[Line]) *panel.TablePage[Line] {
-	return panel.NewTablePage[Line](name, name, t)
+// StandaloneTablePage creates a table page outside a panel's chrome.
+func StandaloneTablePage(name string, t *table.TableDefinition[Line]) *pages.TablePage[Line] {
+	return pages.NewStandaloneTablePage[Line](name, name, t)
 }
 
 // Pair is a shorthand for collections.Pair[string,string].
@@ -485,17 +443,17 @@ func init() {
 // TableWidget creates a new widget based on your supplied table definition.
 // The slug is the relative slug based on the current page. For example, a page at /admin/appointments
 // with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
-func TableWidget(slug string, t *table.TableDefinition[Line]) *widgetTable.TableWidgetResolvable[Line] {
-	return widgetTable.NewTableWidgetResolvable(slug, t)
+func TableWidget(slug string, t *table.TableDefinition[Line]) *tablewidget.TableWidgetResolvable[Line] {
+	return tablewidget.New(slug, t)
 }
 
 // StatWidget creates a new basic statistics widget. You can provide a list of Stats via the Stats
 // method.
 func StatWidget(slug string) *stats.StatsWidgetResolvable {
-	return stats.NewStatsWidgetResolvable(slug)
+	return stats.New(slug)
 }
 
 // Stat is a particular stat that is attached to a StatWidget inside that Widget's Stats method.
 func Stat(name string) *stats.StatResolvable {
-	return stats.NewStatResolvable(name)
+	return stats.NewStat(name)
 }

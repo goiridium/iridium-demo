@@ -6,18 +6,17 @@ import (
 	"io"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func NewShowcase() panelPage.IPanelPage {
-	return panel.NewCustomPanelPage("Explore Iridium", "showcase").
+func NewShowcase() pages.IPanelPage {
+	return pages.NewCustomPanelPage("Explore Iridium", "showcase").
 		Title("Explore Iridium").Description("A working store. Plenty to try. All the Go behind it.").
-		NavigationGroup("Showcase").NavigationOrder(10).NavigationIcon(icons.CodeXml).
+		NavGroup("Showcase").NavOrder(10).NavIcon(icons.CodeXml).
 		HeaderComponents(preview.Button("showcase")).
 		Content(showcaseGuide()).ContentSize(enum.PageSize12Xl)
 }

@@ -3,20 +3,20 @@ package customers
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/preview"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func NewViewPage() panelPage.IPanelPage {
-	driver := gormdriver.Get[database.Customer]()
+func NewViewPage() pages.IPanelPage {
+	driver := gormdriver.New[database.Customer]()
 	return PanelFormRecordPage("view", CustomerDetails()).
 		HeaderComponents(preview.Button("customers-view")).
 		RecordParam("customer").
@@ -40,7 +40,7 @@ func NewViewPage() panelPage.IPanelPage {
 				Label("Edit").
 				Icon(icons.Pencil).
 				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) error {
-					ctx.HXRedirect(fmt.Sprintf("/customers/%d/edit", ctx.Model.ID))
+					ctx.Redirect(fmt.Sprintf("/customers/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-customer", driver).
@@ -65,7 +65,7 @@ func NewViewPage() panelPage.IPanelPage {
 						return err
 					}
 					notification.New("Deleted " + ctx.Model.Name).Type(notification.Success).Send(ctx)
-					ctx.HXRedirect("/customers")
+					ctx.Redirect("/customers")
 					return nil
 				}),
 		).

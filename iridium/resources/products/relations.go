@@ -5,22 +5,22 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/notify"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/table"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
-	badgeConfig "github.com/iridiumgo/iridium/core/table/column/components/config"
 	"gorm.io/gorm"
 )
 
@@ -43,12 +43,12 @@ func SuppliedProductsTable() *ProductTable {
 	return Table().
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Product], error) {
 			supplierID := ctx.Param("supplier")
-			return gormdriver.NewGormDriver[database.Product](database.DB).
+			return gormdriver.NewWithDB[database.Product](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 					return q.Where("products.id IN (SELECT product_id FROM supplier_products WHERE supplier_id = ?)", supplierID)
 				}), nil
 		}).
-		PerPage([]uint{5, 10, 25}).
+		PerPage(5, 10, 25).
 		EmptyMessage("No products linked yet. Use Link products, or receive a delivery from this supplier.").
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
 			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
@@ -90,8 +90,8 @@ func SuppliedProductsTable() *ProductTable {
 }
 
 func linkProductsForm() *form.FormDefinitionResolvable[LinkProducts] {
-	return form.NewForm[LinkProducts](nil).Schema(
-		components.NewSelectResolvable[LinkProducts, string]("ProductIDs").
+	return form.New[LinkProducts](nil).Schema(
+		fields.NewSelect[LinkProducts]("ProductIDs").
 			Label("Products").Multiple().Searchable().Required().
 			// Only products not yet linked are offered, so the options change with the relationship.
 			OptionsFn(func(ctx *ctxForm.Field[LinkProducts]) []collections.Pair[string, string] {
@@ -123,7 +123,7 @@ func linkProductsForm() *form.FormDefinitionResolvable[LinkProducts] {
 		if err := database.DB.Model(&supplier).Association("Products").Append(&products); err != nil {
 			return err
 		}
-		ctx.AppendHXTrigger("refresh-table", nil)
+		ctx.Trigger("refresh-table", nil)
 		notification.New(fmt.Sprintf("Linked %d products to %s", len(products), supplier.Name)).Success().Send(ctx)
 		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Linked %d products to %s", len(products), supplier.Name), fmt.Sprintf("/admin/suppliers/%d/view", supplier.ID))
 		return nil
@@ -143,23 +143,23 @@ func routeSupplier(raw string) (database.Supplier, error) {
 // of the product in the route. It is a Supplier table built from Iridium's
 // generic builders, since this package's aliases are bound to Product.
 func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
-	return table.NewTable[database.Supplier](nil).
+	return table.New[database.Supplier](nil).
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Supplier], error) {
 			productID := ctx.Param("product")
-			return gormdriver.NewGormDriver[database.Supplier](database.DB).
+			return gormdriver.NewWithDB[database.Supplier](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 					return q.Where("suppliers.id IN (SELECT supplier_id FROM supplier_products WHERE product_id = ?)", productID)
 				}), nil
 		}).
-		PerPage([]uint{5, 10}).
+		PerPage(5, 10).
 		EmptyMessage("No supplier provides this product yet.").
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Supplier]) string {
 			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
 		}).
 		Columns(
-			tableComponents.NewTextColumnResolvable[database.Supplier]("Name").Label("Supplier"),
-			tableComponents.NewTextColumnResolvable[database.Supplier]("Country"),
-			tableComponents.NewBadgeColumnResolvable[database.Supplier]("LeadTimeDays").Label("Lead time").
+			columns.NewText[database.Supplier]("Name").Label("Supplier"),
+			columns.NewText[database.Supplier]("Country"),
+			columns.NewBadge[database.Supplier]("LeadTimeDays").Label("Lead time").
 				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Supplier]) string {
 					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays)
 				}).
@@ -172,7 +172,7 @@ func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 		)
 }
 
-func stockBadge() *tableComponents.BadgeColumnResolvable[database.Product] {
+func stockBadge() *columns.BadgeColumnResolvable[database.Product] {
 	return BadgeColumn("Stock").Label("Stock").Sortable().
 		VariantFn(func(ctx *ctxDriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
 			if ctx.Model.Stock < database.LowStockThreshold {
@@ -191,12 +191,12 @@ func stockBadge() *tableComponents.BadgeColumnResolvable[database.Product] {
 // LowStockTable lists active products below the reorder point, lowest first.
 // It is Live, so receiving or restocking updates it everywhere.
 func LowStockTable() *ProductTable {
-	return Table(gormdriver.NewGormDriver[database.Product](database.DB).
+	return Table(gormdriver.NewWithDB[database.Product](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 			return q.Where("status = ? AND stock < ?", "active", database.LowStockThreshold).Order("stock ASC")
 		})).
-		FEID(notify.StockFEID+"-low").Live().
-		PerPage([]uint{5, 10}).
+		ID(notify.StockFEID+"-low").Live().
+		PerPage(5, 10).
 		EmptyMessage("Everything is above its reorder point.").
 		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
 			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)

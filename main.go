@@ -7,18 +7,18 @@ import (
 	"os"
 	"time"
 
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/iridium"
+	"github.com/goiridium/iridium/network/middleware"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/applog"
 	"github.com/iridiumgo/iridium-demo/iridium/floor"
 	"github.com/iridiumgo/iridium-demo/iridium/panels"
 	_ "github.com/iridiumgo/iridium-demo/iridium/policies"
 	"github.com/iridiumgo/iridium-demo/uploads"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	ircontext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/iridium"
-	"github.com/iridiumgo/iridium/network/middleware"
-	"github.com/iridiumgo/iridium/network/sse"
 )
 
 func newHandler() (http.Handler, error) {
@@ -34,7 +34,7 @@ func buildHandler() http.Handler {
 	user.RegisterType[*database.User]()
 	gormdriver.SetGlobalDB(database.DB)
 
-	iridium.NewIridiumApp(newConfig()).
+	iridium.NewApp(newConfig()).
 		RegisterPanels(
 			panels.NewAdminPanel(mux),
 		).
@@ -43,7 +43,7 @@ func buildHandler() http.Handler {
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
 	})
 	mux.HandleFunc("GET /admin/media/{directory}/{id}", func(w http.ResponseWriter, r *http.Request) {
-		ctx := ircontext.NewContext(r, w)
+		ctx := ctxBase.NewContext(r, w)
 		if _, ok := ctx.User(); !ok {
 			http.Error(w, "Sign in to view uploaded files", http.StatusUnauthorized)
 			return
@@ -52,7 +52,7 @@ func buildHandler() http.Handler {
 			http.NotFound(w, r)
 		}
 	})
-	handler := middleware.RecoveryMiddleware(middleware.SecurityHeaders(middleware.CSRFMiddleware(mux)))
+	handler := middleware.Recovery(middleware.SecurityHeaders(middleware.CSRF(mux)))
 	if applog.Dir() != "" {
 		handler = applog.Requests(handler)
 	}

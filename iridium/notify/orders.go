@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxNotification"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/network/sse"
 )
 
 // ViewOrder is a notification button: toasts and inbox entries for an order
@@ -18,9 +18,9 @@ import (
 var ViewOrder = notification.Register[uint](
 	notification.NewAction[uint]("view-order",
 		func(ctx *ctxNotification.Action[uint]) error {
-			// Notification actions run inside the panel, so HXRedirect would add
+			// Notification actions run inside the panel, so Redirect would add
 			// the panel path a second time; this path is already absolute.
-			ctx.HXRedirectRaw(fmt.Sprintf("/admin/orders/%d/view", ctx.Payload))
+			ctx.RedirectRaw(fmt.Sprintf("/admin/orders/%d/view", ctx.Payload))
 			ctx.CloseNotificationPanel()
 			return nil
 		}).
@@ -48,7 +48,7 @@ var MarkProcessing = notification.Register[uint](
 				database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", "Released "+order.OrderNumber+" to the floor", fmt.Sprintf("/admin/orders/%d/view", order.ID))
 				OrdersChanged()
 			}
-			ctx.AppendHXTrigger("refresh-table", nil)
+			ctx.Trigger("refresh-table", nil)
 			notification.New(order.OrderNumber + " is on its way to the floor").Info().Send(ctx)
 			return nil
 		}).

@@ -3,14 +3,14 @@ package panels
 import (
 	"time"
 
+	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/widget/chart"
 	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
-	"github.com/iridiumgo/iridium/core/widget/chart"
 )
 
 // NewOrderStatusChart shows how many orders are at each stage of fulfilment.
 func NewOrderStatusChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
-	return chart.NewChartWidgetResolvable[*ctxWidget.Widget]("order-status").
+	return chart.New[*ctxWidget.Widget]("order-status").
 		Label("Order pipeline").ChartType("bar").
 		ChartDataFn(func(ctx *ctxWidget.Widget) map[string]any {
 			statuses := []string{"pending", "processing", "shipped", "completed", "cancelled"}
@@ -28,7 +28,7 @@ func NewOrderStatusChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
 
 // NewCategoryChart is a bar of products per category.
 func NewCategoryChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
-	return chart.NewChartWidgetResolvable[*ctxWidget.Widget]("products-by-category").
+	return chart.New[*ctxWidget.Widget]("products-by-category").
 		Label("Products by category").ChartType("bar").
 		ChartDataFn(func(ctx *ctxWidget.Widget) map[string]any {
 			var rows []struct {
@@ -56,7 +56,7 @@ func NewCategoryChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
 
 // NewOrdersTrendChart is a line of orders placed per day over the last two weeks.
 func NewOrdersTrendChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
-	return chart.NewChartWidgetResolvable[*ctxWidget.Widget]("orders-trend").
+	return chart.New[*ctxWidget.Widget]("orders-trend").
 		Label("Orders placed (14 days)").ChartType("line").
 		ChartDataFn(func(ctx *ctxWidget.Widget) map[string]any {
 			days := make([]string, 0, 14)

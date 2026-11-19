@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/goiridium/iridium/core/asset"
 	"github.com/iridiumgo/iridium-demo/iridium/panels"
-	"github.com/iridiumgo/iridium/core/asset"
 )
 
 // Only the demo's public teaching examples are embedded, never configuration or local files.

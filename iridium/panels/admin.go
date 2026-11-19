@@ -3,6 +3,12 @@ package panels
 import (
 	"net/http"
 
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/notification/gormstore"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/network/middleware"
 	"github.com/iridiumgo/iridium-demo/database"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/activity"
 	"github.com/iridiumgo/iridium-demo/iridium/pages/fulfilment"
@@ -16,17 +22,11 @@ import (
 	"github.com/iridiumgo/iridium-demo/iridium/resources/suppliers"
 	"github.com/iridiumgo/iridium-demo/iridium/resources/users"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/notification/gormstore"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/network/middleware"
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	registerNotificationCentre()
-	items := []IPanel.IPanelItem{
+	items := []pages.IPanelItem{
 		NewDashboard(),
 		customers.GetCustomerResource(),
 		products.GetProductResource(),
@@ -43,7 +43,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		NewShowcase(),
 	}
 	items = append(items, nativeItems()...)
-	return panel.NewPanel(mux).
+	return panel.New(mux).
 		ID("admin").
 		Path("admin").
 		PanelItems(items...).
