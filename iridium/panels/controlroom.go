@@ -33,7 +33,8 @@ func NewControlRoom() *layoutmgr.LayoutManagerPage {
 		Description("Your own arrangement of live widgets. Unlock it to add, drag, resize or remove them.").
 		HeaderComponents(preview.Button("control-room")).
 		ContentSize(enum.PageSize12Xl).
-		GridColumns(3).
+		// Three columns, and one on phones.
+		GridColumns(map[string]int{"xs": 1, "sm": 3}).
 		LayoutCount(3).
 		Blocks(
 			layoutmgr.WidgetBlock("stats", "Store statistics", widgets.NewStatWidget()),

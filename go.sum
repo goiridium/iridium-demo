@@ -6,8 +6,8 @@ github.com/andybalholm/cascadia v1.3.5 h1:RLjq12WJy58dN6eCIQrz0bAGZkztHWsEPFxP53
 github.com/andybalholm/cascadia v1.3.5/go.mod h1:BLRmbRjpEtNKieZOCCvYj4RqN+KRA41GBe/5O+G93kM=
 github.com/asosick/iridium-logger v0.2.0 h1:uvPn0Ku6a/L0uH9FqI3XkCq74elAqc8/uCm4HmrK/nw=
 github.com/asosick/iridium-logger v0.2.0/go.mod h1:TB8iV84t6DPW1zhHaf+MVw+cGoOu7SsY5euz7t0LHEo=
-github.com/asosick/iridium_layout_manager v0.6.0 h1:nbW+6mu/NfoKEmgvU3HqgzvDYLLZewmRAThJPl8l7I8=
-github.com/asosick/iridium_layout_manager v0.6.0/go.mod h1:bUmvBZ983N/P+zg27UyvIt7pJ2g4++P9YxfeYMNhRyo=
+github.com/asosick/iridium_layout_manager v0.7.0 h1:tGS3g93Yy0eISK5ZH9laUP6e4QQL477RvfA/lFH2Af8=
+github.com/asosick/iridium_layout_manager v0.7.0/go.mod h1:q4O0OFPiT1E1ZyzcbIqwZfELNUO/9/4c4NUMVtpjVB0=
 github.com/go-playground/form v3.1.4+incompatible h1:lvKiHVxE2WvzDIoyMnWcjyiBxKt2+uFJyZcPYWsLnjI=
 github.com/go-playground/form v3.1.4+incompatible/go.mod h1:lhcKXfTuhRtIZCIKUeJ0b5F207aeQCPbZU09ScKjwWg=
 github.com/goiridium/iridium v0.2.0-alpha.4 h1:zBMLN0hUOJFr751MKy65OOkD7xaE+u/2aPhbsiSlc3s=
