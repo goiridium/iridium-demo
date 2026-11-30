@@ -10,8 +10,8 @@ github.com/asosick/iridium_layout_manager v0.6.0 h1:nbW+6mu/NfoKEmgvU3HqgzvDYLLZ
 github.com/asosick/iridium_layout_manager v0.6.0/go.mod h1:bUmvBZ983N/P+zg27UyvIt7pJ2g4++P9YxfeYMNhRyo=
 github.com/go-playground/form v3.1.4+incompatible h1:lvKiHVxE2WvzDIoyMnWcjyiBxKt2+uFJyZcPYWsLnjI=
 github.com/go-playground/form v3.1.4+incompatible/go.mod h1:lhcKXfTuhRtIZCIKUeJ0b5F207aeQCPbZU09ScKjwWg=
-github.com/goiridium/iridium v0.2.0-alpha.3 h1:BEQTwAX/bokIHYf4TJjCw1pX4iDVUgHYBJOWLB1ckmI=
-github.com/goiridium/iridium v0.2.0-alpha.3/go.mod h1:16xy6ASmQMBYPRIXIVJGDrqIjrV7EnbuNbGLGNPE6CU=
+github.com/goiridium/iridium v0.2.0-alpha.4 h1:zBMLN0hUOJFr751MKy65OOkD7xaE+u/2aPhbsiSlc3s=
+github.com/goiridium/iridium v0.2.0-alpha.4/go.mod h1:16xy6ASmQMBYPRIXIVJGDrqIjrV7EnbuNbGLGNPE6CU=
 github.com/goiridium/iridium-widget-gallery v0.2.0 h1:0saNR1oPFXPGa4ft2eHQ0Nq5TwyVpdo/MZlZb2HbXjc=
 github.com/goiridium/iridium-widget-gallery v0.2.0/go.mod h1:N1nUEoNQaiWdOSRTm7WatD7HqFjeqDKj1aiprzUdFfE=
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
