@@ -3,6 +3,9 @@ package products
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -10,9 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 func NewViewPage() pages.IPanelPage {

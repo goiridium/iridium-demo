@@ -5,17 +5,17 @@ package logs
 import (
 	"strings"
 
-	iridiumlogs "github.com/asosick/iridium-logger"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/applog"
+	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-icons/icon/icons"
+	iridiumlogs "github.com/goiridium/iridium-logger"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/applog"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // LogView is the page's form model: the file being watched.

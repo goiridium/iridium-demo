@@ -12,7 +12,7 @@ The demo is published as static files on Cloudflare Pages. Each visitor download
 - Read access to the private module `github.com/goiridium/iridium`:
 
   ```sh
-  export GOPRIVATE='github.com/iridiumgo/*,github.com/goiridium/*'
+  export GOPRIVATE='github.com/goiridium/*'
   git config --global url."git@github.com:".insteadOf "https://github.com/"
   ```
 
@@ -83,7 +83,7 @@ jobs:
         run: git config --global url."https://x-access-token:${{ secrets.IRIDIUM_MODULE_TOKEN }}@github.com/".insteadOf "https://github.com/"
       - run: npm run build
         env:
-          GOPRIVATE: github.com/iridiumgo/*,github.com/goiridium/*
+          GOPRIVATE: github.com/goiridium/*
       - run: npm run test:wasm && npm run test:runtime && npm run test:launch && npm run test:source
       - uses: cloudflare/wrangler-action@v3
         with:

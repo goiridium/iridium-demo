@@ -2,12 +2,12 @@ package shipments
 
 import (
 	"fmt"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
 )
 
 func NewShipmentEditPage() *pages.PanelFormRecordPage[database.Shipment] {

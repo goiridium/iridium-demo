@@ -5,6 +5,9 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/notify"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
@@ -18,9 +21,6 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/notify"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/gorm"
 )
 

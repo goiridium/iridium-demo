@@ -2,16 +2,16 @@ package users
 
 import (
 	"fmt"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/preview"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 func viewPage() pages.IPanelPage {

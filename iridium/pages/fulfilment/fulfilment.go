@@ -10,6 +10,12 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/floor"
+	"github.com/goiridium/iridium-demo/iridium/notify"
+	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/resources/orders"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxTable"
@@ -18,12 +24,6 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/floor"
-	"github.com/iridiumgo/iridium-demo/iridium/notify"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // NewFloorPage shows the packing benches as they work. The table is Live: the

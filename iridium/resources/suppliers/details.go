@@ -6,13 +6,13 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	gallery "github.com/goiridium/iridium-widget-gallery"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/display"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // SupplierDetails is the supplier page: display fields for the profile and

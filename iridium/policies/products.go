@@ -1,8 +1,8 @@
 package policies
 
 import (
+	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/bootstrap/auth/policy"
-	"github.com/iridiumgo/iridium-demo/database"
 )
 
 // Products: any signed-in team member can view and edit the catalogue,

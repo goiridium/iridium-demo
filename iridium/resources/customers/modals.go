@@ -3,9 +3,9 @@ package customers
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/notification"
-	"github.com/iridiumgo/iridium-demo/database"
 )
 
 // customerModalForm is the customer form for a modal over the table: saving

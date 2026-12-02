@@ -10,8 +10,8 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium-demo/database"
 )
 
 // Aisle is one aisle of a hall. ID is its position in the hall, from 1.

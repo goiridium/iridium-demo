@@ -1,11 +1,11 @@
 package categories
 
 import (
+	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 func NewListPage() pages.IPanelPage {

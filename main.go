@@ -7,18 +7,18 @@ import (
 	"os"
 	"time"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/applog"
+	"github.com/goiridium/iridium-demo/iridium/floor"
+	"github.com/goiridium/iridium-demo/iridium/panels"
+	_ "github.com/goiridium/iridium-demo/iridium/policies"
+	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/applog"
-	"github.com/iridiumgo/iridium-demo/iridium/floor"
-	"github.com/iridiumgo/iridium-demo/iridium/panels"
-	_ "github.com/iridiumgo/iridium-demo/iridium/policies"
-	"github.com/iridiumgo/iridium-demo/uploads"
 )
 
 func newHandler() (http.Handler, error) {

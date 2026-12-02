@@ -1,13 +1,13 @@
 package users
 
 import (
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/uploads"
+	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/display"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/uploads"
-	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // userDetails is a team member's profile in display fields. Roles is a

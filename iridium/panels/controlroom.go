@@ -7,17 +7,17 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	layoutmgr "github.com/asosick/iridium_layout_manager"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/pages/activity"
+	"github.com/goiridium/iridium-demo/iridium/pages/fulfilment"
+	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/resources/orders"
+	"github.com/goiridium/iridium-demo/iridium/resources/products"
+	"github.com/goiridium/iridium-demo/iridium/widgets"
+	"github.com/goiridium/iridium-icons/icon/icons"
+	layoutmgr "github.com/goiridium/iridium-layout-manager"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/pages/activity"
-	"github.com/iridiumgo/iridium-demo/iridium/pages/fulfilment"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/products"
-	"github.com/iridiumgo/iridium-demo/iridium/widgets"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // NewControlRoom is a multiview built with the iridium_layout_manager

@@ -1,6 +1,7 @@
 package panels
 
 import (
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
@@ -10,7 +11,6 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/panel"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // Theme is a palette the panel can switch to. Northwind is Iridium's built-in

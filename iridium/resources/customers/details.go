@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/resources/orders"
+	"github.com/goiridium/iridium-demo/uploads"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	gallery "github.com/goiridium/iridium-widget-gallery"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/orders"
-	"github.com/iridiumgo/iridium-demo/uploads"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // CustomerDetails is the customer page, built from display fields: a round

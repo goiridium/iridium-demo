@@ -2,6 +2,7 @@
 package fulfilment
 
 import (
+	"github.com/goiridium/iridium-demo/iridium/floor"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
@@ -25,7 +26,6 @@ import (
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/widget/stats"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
-	"github.com/iridiumgo/iridium-demo/iridium/floor"
 )
 
 // Station resource type aliases

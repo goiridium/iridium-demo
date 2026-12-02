@@ -3,9 +3,9 @@ package products
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/notification"
-	"github.com/iridiumgo/iridium-demo/database"
 )
 
 // productModalForm is the full product form for a modal over the table, with

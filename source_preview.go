@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/goiridium/iridium-demo/iridium/panels"
 	"github.com/goiridium/iridium/core/asset"
-	"github.com/iridiumgo/iridium-demo/iridium/panels"
 )
 
 // Only the demo's public teaching examples are embedded, never configuration or local files.

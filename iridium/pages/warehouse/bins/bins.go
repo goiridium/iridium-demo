@@ -9,13 +9,13 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/notify"
+	"github.com/goiridium/iridium-demo/iridium/warehouse"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/notify"
-	"github.com/iridiumgo/iridium-demo/iridium/warehouse"
 )
 
 // AisleBins lists the bins of the aisle in the route. It reads current stock

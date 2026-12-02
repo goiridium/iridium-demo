@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/floor"
+	"github.com/goiridium/iridium-demo/iridium/notify"
+	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	gallery "github.com/goiridium/iridium-widget-gallery"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/widget"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/floor"
-	"github.com/iridiumgo/iridium-demo/iridium/notify"
-	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/gorm"
 )
 

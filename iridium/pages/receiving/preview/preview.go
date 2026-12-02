@@ -13,11 +13,11 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
-	"github.com/iridiumgo/iridium-demo/database"
 )
 
 // Line is one row of an uploaded delivery note, checked against the catalogue.

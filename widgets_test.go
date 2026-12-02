@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/database"
 )
 
 // Record pages are forms of display fields: values read as text, badges,

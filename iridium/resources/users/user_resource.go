@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	databaseModels "github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/uploads"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -13,9 +16,6 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
-	databaseModels "github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/uploads"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/gorm"
 )
 

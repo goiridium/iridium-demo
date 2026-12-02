@@ -8,6 +8,8 @@ package tablesettings
 import (
 	"slices"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -22,8 +24,6 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/tableactions"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/gorm"
 )
 

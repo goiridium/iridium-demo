@@ -5,6 +5,8 @@ package deliveries
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -15,8 +17,6 @@ import (
 	"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/page/pages"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/gorm"
 )
 

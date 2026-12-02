@@ -1,8 +1,8 @@
 package policies
 
 import (
+	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/iridiumgo/iridium-demo/database"
 )
 
 // The checks every policy here is built from. Each takes the model so it fits

@@ -18,9 +18,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goiridium/iridium-demo/database"
 	gallery "github.com/goiridium/iridium-widget-gallery"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/iridiumgo/iridium-demo/database"
 	"golang.org/x/crypto/bcrypt"
 )
 

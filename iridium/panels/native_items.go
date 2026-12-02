@@ -3,9 +3,9 @@
 package panels
 
 import (
+	"github.com/goiridium/iridium-demo/iridium/applog"
+	"github.com/goiridium/iridium-demo/iridium/pages/logs"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-demo/iridium/applog"
-	"github.com/iridiumgo/iridium-demo/iridium/pages/logs"
 )
 
 // nativeItems are pages only the native server offers: log files need a

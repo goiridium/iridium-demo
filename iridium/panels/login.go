@@ -7,13 +7,13 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/example"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/view/root"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
 )
 
 func NewLoginPage() page.IPage {

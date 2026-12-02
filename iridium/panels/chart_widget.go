@@ -3,9 +3,9 @@ package panels
 import (
 	"time"
 
+	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/widget/chart"
-	"github.com/iridiumgo/iridium-demo/database"
 )
 
 // NewOrderStatusChart shows how many orders are at each stage of fulfilment.

@@ -3,17 +3,17 @@ package suppliers
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/resources/deliveries"
+	"github.com/goiridium/iridium-demo/iridium/resources/products"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-demo/iridium/preview"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/deliveries"
-	"github.com/iridiumgo/iridium-demo/iridium/resources/products"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // The supplier page shows both of its relationships beneath the record: the

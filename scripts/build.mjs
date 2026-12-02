@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
 const cache = path.join(root, '.cache');
 const env = { ...process.env, GOWORK: 'off', GOFLAGS: '-mod=readonly',
-  GOPRIVATE: [process.env.GOPRIVATE, 'github.com/iridiumgo/*', 'github.com/goiridium/*'].filter(Boolean).join(',') };
+  GOPRIVATE: [process.env.GOPRIVATE, 'github.com/goiridium/*'].filter(Boolean).join(',') };
 const go = (args, extra = {}) => execFileSync('go', args, { cwd: root, env: { ...env, ...extra }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 const started = Date.now();
 fs.mkdirSync(cache, { recursive: true });

@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/iridiumgo/iridium-demo/database"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // ViewOrder is a notification button: toasts and inbox entries for an order
