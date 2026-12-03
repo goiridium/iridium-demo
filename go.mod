@@ -7,7 +7,7 @@ require (
 	github.com/goiridium/iridium v0.2.0-alpha.7
 	github.com/goiridium/iridium-icons v1.1.0
 	github.com/goiridium/iridium-layout-manager v0.8.2
-	github.com/goiridium/iridium-logger v0.3.2
+	github.com/goiridium/iridium-logger v0.3.3
 	github.com/goiridium/iridium-widget-gallery v0.3.2
 	github.com/google/uuid v1.6.0
 	github.com/ncruces/go-sqlite3/gormlite v0.34.0

@@ -12,8 +12,8 @@ github.com/goiridium/iridium-icons v1.1.0 h1:OpsRIu3FY8VXEI6pIskhmDxYPBSbwf3gIqH
 github.com/goiridium/iridium-icons v1.1.0/go.mod h1:cyZVRLR16xOJUGRudf8uQ4skeYK6cbaM4t3/tQdyWGw=
 github.com/goiridium/iridium-layout-manager v0.8.2 h1:KCd0wEvyW1ubFphqvdxRzTWXYnL5LrxO5/4xf99tQj0=
 github.com/goiridium/iridium-layout-manager v0.8.2/go.mod h1:cQnpR9okqIf0daLAXhOYA1NSXzN/ZW8fLXnQ/OCf2XE=
-github.com/goiridium/iridium-logger v0.3.2 h1:pgTxHxAChd6Vd+WgzibWHB1JtEDGkmGOsaVDaE8hCzI=
-github.com/goiridium/iridium-logger v0.3.2/go.mod h1:dZP/rlui+DFJgCstyU3vG8IyixA1B4X1CpyjOo+9NcE=
+github.com/goiridium/iridium-logger v0.3.3 h1:+7K5zO+3L1CXSdoJ1W7FZduJRodqIV6Nf1PZG+M/vHQ=
+github.com/goiridium/iridium-logger v0.3.3/go.mod h1:dZP/rlui+DFJgCstyU3vG8IyixA1B4X1CpyjOo+9NcE=
 github.com/goiridium/iridium-widget-gallery v0.3.2 h1:PV0bolY+2WFkTtufVTMiTf3uQZtoi9eTfoRjhGq6QcI=
 github.com/goiridium/iridium-widget-gallery v0.3.2/go.mod h1:fX8po+nf5jTYRJnGR74EXeKTo5uQZQstzsdlz60wMcI=
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
