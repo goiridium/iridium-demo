@@ -5,8 +5,8 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/floor"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -35,7 +35,7 @@ import (
 /*########*/
 
 type StationForm = form.FormDefinitionResolvable[floor.Station]
-type FieldContext = *ctxForm.Field[floor.Station]
+type FieldContext = *ctxform.Field[floor.Station]
 
 func Form(d ...driver.IDriver[floor.Station]) *form.FormDefinitionResolvable[floor.Station] {
 	if len(d) == 0 {
@@ -202,7 +202,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[floor.Station] {
 /*# Table #*/
 /*#########*/
 type StationTable = table.TableDefinition[floor.Station]
-type TableCellContext = *ctxDriver.TableCell[floor.Station]
+type TableCellContext = *ctxdriver.TableCell[floor.Station]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[floor.Station]
 type TableMenuAction = tableactions.MenuAction[floor.Station]
 

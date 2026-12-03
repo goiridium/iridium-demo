@@ -5,8 +5,8 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -35,7 +35,7 @@ import (
 /*########*/
 
 type ActivityForm = form.FormDefinitionResolvable[database.Activity]
-type FieldContext = *ctxForm.Field[database.Activity]
+type FieldContext = *ctxform.Field[database.Activity]
 
 func Form(d ...driver.IDriver[database.Activity]) *form.FormDefinitionResolvable[database.Activity] {
 	if len(d) == 0 {
@@ -202,7 +202,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[database.Activity] {
 /*# Table #*/
 /*#########*/
 type ActivityTable = table.TableDefinition[database.Activity]
-type TableCellContext = *ctxDriver.TableCell[database.Activity]
+type TableCellContext = *ctxdriver.TableCell[database.Activity]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[database.Activity]
 type TableMenuAction = tableactions.MenuAction[database.Activity]
 

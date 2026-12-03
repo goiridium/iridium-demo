@@ -5,7 +5,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-demo/iridium/resources/users/widgets"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
 )
@@ -21,15 +21,15 @@ func listPage() pages.IPanelPage {
 			Action("create").
 				Label("Invite Member").
 				Icon(icons.UserPlus).
-				HiddenFn(func(ctx *ctxPanel.PanelPage) bool {
+				HiddenFn(func(ctx *ctxpanel.PanelPage) bool {
 					return !database.IsAdminContext(ctx)
 				}).
-				Callback(func(ctx *ctxPanel.PanelPage) error {
+				Callback(func(ctx *ctxpanel.PanelPage) error {
 					ctx.Redirect("/team/create")
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxPanel.PanelPage) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPage) bool {
 			return true
 		}).
 		ContentSize(enum.PageSize12Xl)

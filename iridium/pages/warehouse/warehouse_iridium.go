@@ -5,8 +5,8 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/warehouse"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -35,7 +35,7 @@ import (
 /*########*/
 
 type AisleForm = form.FormDefinitionResolvable[warehouse.Aisle]
-type FieldContext = *ctxForm.Field[warehouse.Aisle]
+type FieldContext = *ctxform.Field[warehouse.Aisle]
 
 func Form(d ...driver.IDriver[warehouse.Aisle]) *form.FormDefinitionResolvable[warehouse.Aisle] {
 	if len(d) == 0 {
@@ -202,7 +202,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[warehouse.Aisle] {
 /*# Table #*/
 /*#########*/
 type AisleTable = table.TableDefinition[warehouse.Aisle]
-type TableCellContext = *ctxDriver.TableCell[warehouse.Aisle]
+type TableCellContext = *ctxdriver.TableCell[warehouse.Aisle]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[warehouse.Aisle]
 type TableMenuAction = tableactions.MenuAction[warehouse.Aisle]
 

@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/notify"
 	"github.com/goiridium/iridium-demo/iridium/warehouse"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
@@ -24,7 +24,7 @@ func AisleBins() *BinTable {
 	return Table().
 		ID(notify.StockFEID+"-bins").
 		Live().
-		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[warehouse.Bin], error) {
+		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[warehouse.Bin], error) {
 			hall, err := ctx.IntParam("hall", 1, 99)
 			if err != nil {
 				return nil, err
@@ -38,7 +38,7 @@ func AisleBins() *BinTable {
 		}).
 		PerPage(10, 25).
 		EmptyMessage("This aisle holds no stock. A closed aisle's products move to the hall's other aisles.").
-		ClickURLFn(func(ctx *ctxDriver.TableRow[warehouse.Bin]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[warehouse.Bin]) string {
 			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ProductID)
 		}).
 		Columns(
@@ -54,12 +54,12 @@ func AisleBins() *BinTable {
 			CustomColumn("Units").
 				Label("Fill").
 				Sortable().
-				ComponentFn(func(ctx *ctxDriver.TableCell[warehouse.Bin]) templ.Component {
+				ComponentFn(func(ctx *ctxdriver.TableCell[warehouse.Bin]) templ.Component {
 					return fill(ctx.Model.Units, ctx.Model.Capacity)
 				}),
 			BadgeColumn("Capacity").
 				Label("State").
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[warehouse.Bin]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[warehouse.Bin]) string {
 					switch {
 					case ctx.Model.Units < database.LowStockThreshold:
 						return "Reorder"
@@ -69,7 +69,7 @@ func AisleBins() *BinTable {
 						return "OK"
 					}
 				}).
-				VariantFn(func(ctx *ctxDriver.TableCell[warehouse.Bin]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[warehouse.Bin]) badgeConfig.BadgeVariant {
 					if ctx.Model.Units < database.LowStockThreshold || ctx.Model.Units > ctx.Model.Capacity {
 						return badgeConfig.BadgeDestructive
 					}

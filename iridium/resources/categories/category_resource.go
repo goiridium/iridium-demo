@@ -12,9 +12,9 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/widgets"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"gorm.io/gorm"
@@ -48,13 +48,13 @@ func GetCategoryTable() *CategoryTable {
 		})
 	return Table(tableDriver).
 		PerPage(10, 25, 50).
-		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Category]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Category]) string {
 			return fmt.Sprintf("/admin/categories/%d/view", ctx.Model.ID)
 		}).
 		Columns(
 			CustomColumn("swatch").
 				Label("").
-				ComponentFn(func(ctx *ctxDriver.TableCell[database.Category]) templ.Component {
+				ComponentFn(func(ctx *ctxdriver.TableCell[database.Category]) templ.Component {
 					return widgets.ColorDot(ctx.Model.Color)
 				}),
 			TextColumn("Name").
@@ -64,7 +64,7 @@ func GetCategoryTable() *CategoryTable {
 				Searchable(),
 			TextColumn("ParentID").
 				Label("Parent").
-				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Category]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Category]) string {
 					if ctx.Model.ParentID == nil {
 						return "—"
 					}
@@ -76,7 +76,7 @@ func GetCategoryTable() *CategoryTable {
 				Label("Parent").
 				Nullable().
 				Searchable().
-				OptionsFn(func(ctx *ctxDriver.Column) []collections.Pair[string, string] {
+				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
 					return categoryFilterOptions(ctx.Request.Context())
 				}),
 		).
@@ -84,7 +84,7 @@ func GetCategoryTable() *CategoryTable {
 			RowAction("edit").
 				Label("Edit").
 				Icon(icons.Pencil).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Category]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Category]) error {
 					ctx.Redirect(fmt.Sprintf("/categories/%d/edit", ctx.Model.ID))
 					return nil
 				}),
@@ -107,7 +107,7 @@ func GetCategoryForm() *CategoryForm {
 						PrefixIcon(icons.Tag).
 						Live().
 						Description("Live: editing the name fills in an empty slug.").
-						AfterStateUpdated(func(state string, ctx *ctxForm.Field[database.Category]) (string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxform.Field[database.Category]) (string, error) {
 							slug, err := ctx.GetRawAs[string]("Slug")
 							if err != nil {
 								return state, err
@@ -127,7 +127,7 @@ func GetCategoryForm() *CategoryForm {
 						ColumnSpanFull().
 						Label("Parent category").
 						Searchable().
-						OptionsFn(func(ctx *ctxForm.Field[database.Category]) []collections.Pair[string, string] {
+						OptionsFn(func(ctx *ctxform.Field[database.Category]) []collections.Pair[string, string] {
 							return categoryParentOptions(ctx.Request.Context())
 						}),
 					FormColorPicker("Color").
@@ -179,13 +179,13 @@ func CategoryDetails() *CategoryForm {
 					DisplayText("ParentID").
 						Label("Parent").
 						Placeholder("Top level").
-						StateFn(func(ctx *ctxForm.Field[database.Category]) string {
+						StateFn(func(ctx *ctxform.Field[database.Category]) string {
 							if c := categoryOf(ctx); c.ParentID != nil {
 								return database.CategoryName(ctx.Request.Context(), *c.ParentID)
 							}
 							return ""
 						}).
-						URLFn(func(_ string, ctx *ctxForm.Field[database.Category]) string {
+						URLFn(func(_ string, ctx *ctxform.Field[database.Category]) string {
 							if c := categoryOf(ctx); c.ParentID != nil {
 								return fmt.Sprintf("/admin/categories/%d/view", *c.ParentID)
 							}
@@ -194,7 +194,7 @@ func CategoryDetails() *CategoryForm {
 					DisplayText("Products").
 						Label("Products").
 						Numeric().
-						StateFn(func(ctx *ctxForm.Field[database.Category]) string {
+						StateFn(func(ctx *ctxform.Field[database.Category]) string {
 							var count int64
 							database.DB.WithContext(ctx.Request.Context()).
 								Model(&database.Product{}).
@@ -209,7 +209,7 @@ func CategoryDetails() *CategoryForm {
 		)
 }
 
-func categoryOf(ctx *ctxForm.Field[database.Category]) database.Category {
+func categoryOf(ctx *ctxform.Field[database.Category]) database.Category {
 	if c, err := ctx.Record(); err == nil && c != nil {
 		return *c
 	}

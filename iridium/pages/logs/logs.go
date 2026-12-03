@@ -11,8 +11,8 @@ import (
 	"github.com/goiridium/iridium-icons/icon/icons"
 	iridiumlogs "github.com/goiridium/iridium-logger"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -42,7 +42,7 @@ func NewLogsPage() pages.IPanelPage {
 		NavIcon(icons.Logs).
 		NavOrder(2).
 		HeaderComponents(preview.Button("logs")).
-		CanAccess(func(ctx *ctxPanel.PanelPage) bool { return database.IsAdminContext(ctx) }).
+		CanAccess(func(ctx *ctxpanel.PanelPage) bool { return database.IsAdminContext(ctx) }).
 		CustomRoutes(func(mux wrapper.IMux) {
 			stream.RegisterRoute(mux, "/stream")
 		}).
@@ -67,11 +67,11 @@ func logsForm() *LogViewForm {
 				Live(),
 			iridiumlogs.New[LogView]("Viewer", "/admin/logs/stream").
 				Directory("logs").
-				SourceFn(func(ctx *ctxForm.Field[LogView]) string {
+				SourceFn(func(ctx *ctxform.Field[LogView]) string {
 					file, _ := ctx.GetAs[string]("File")
 					return file
 				}).
-				LevelsFn(func(ctx *ctxForm.Field[LogView]) []string {
+				LevelsFn(func(ctx *ctxform.Field[LogView]) []string {
 					if file, _ := ctx.GetAs[string]("File"); strings.HasPrefix(file, "http") {
 						return []string{"DEBUG", "INFO", "WARN", "ERROR"}
 					}

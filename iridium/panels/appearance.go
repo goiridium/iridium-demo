@@ -5,8 +5,8 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/notification"
@@ -38,7 +38,7 @@ func init() {
 
 // appearanceAction opens the theme picker from the user menu. Saving sends the
 // iridium:theme trigger, which Iridium's client applies and remembers.
-func appearanceAction() *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] {
+func appearanceAction() *actions.MenuActionResolvable[*ctxpanel.PanelMenu, any] {
 	options := make([]collections.Pair[string, string], 0, len(Themes))
 	for _, t := range Themes {
 		options = append(options, collections.Pair[string, string]{Key: t.Key, Value: t.Label + " · " + t.Description})
@@ -51,7 +51,7 @@ func appearanceAction() *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] 
 				Description("Light and dark mode stay on the toolbar switch; each theme has both.").
 				Options(options),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[Appearance]) error {
+		Action(func(ctx *ctxform.FormSubmit[Appearance]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
 				return err

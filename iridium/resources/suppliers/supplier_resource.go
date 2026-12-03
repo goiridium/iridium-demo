@@ -16,9 +16,9 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/notification"
@@ -65,7 +65,7 @@ func GetSupplierTable() *SupplierTable {
 	return Table(tableDriver).
 		PerPage(10, 25).
 		ActiveSortingLabels().
-		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Supplier]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Supplier]) string {
 			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
 		}).
 		Columns(
@@ -73,7 +73,7 @@ func GetSupplierTable() *SupplierTable {
 				Label("Supplier").
 				Sortable().
 				Searchable().
-				ComponentFn(func(ctx *ctxDriver.TableCell[database.Supplier]) templ.Component {
+				ComponentFn(func(ctx *ctxdriver.TableCell[database.Supplier]) templ.Component {
 					return supplierChip(ctx.Model)
 				}),
 			TextColumn("Country").
@@ -82,10 +82,10 @@ func GetSupplierTable() *SupplierTable {
 			BadgeColumn("LeadTimeDays").
 				Label("Lead time").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Supplier]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) string {
 					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays)
 				}).
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Supplier]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Supplier]) badgeConfig.BadgeVariant {
 					if ctx.Model.LeadTimeDays > 21 {
 						return badgeConfig.BadgeDestructive
 					}
@@ -93,24 +93,24 @@ func GetSupplierTable() *SupplierTable {
 				}),
 			CustomColumn("Rating").
 				Sortable().
-				ComponentFn(func(ctx *ctxDriver.TableCell[database.Supplier]) templ.Component {
+				ComponentFn(func(ctx *ctxdriver.TableCell[database.Supplier]) templ.Component {
 					return ratingStars(ctx.Model.Rating)
 				}),
 			// The count reads the many-to-many join table for each row.
 			TextColumn("Products").
 				Label("Products").
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Supplier]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) string {
 					return fmt.Sprint(len(database.SuppliedProductIDs(ctx.Request.Context(), ctx.Model.ID)))
 				}),
 			IconColumn("Preferred").
 				Label("").
-				IconFn(func(ctx *ctxDriver.TableCell[database.Supplier]) *icon.Icon {
+				IconFn(func(ctx *ctxdriver.TableCell[database.Supplier]) *icon.Icon {
 					if ctx.Model.Preferred {
 						return icons.BadgeCheck
 					}
 					return nil
 				}).
-				CellTooltipFn(func(ctx *ctxDriver.TableCell[database.Supplier]) string {
+				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Supplier]) string {
 					if ctx.Model.Preferred {
 						return "Preferred supplier"
 					}
@@ -132,7 +132,7 @@ func GetSupplierTable() *SupplierTable {
 				Label("Country").
 				Multiple().
 				Searchable().
-				OptionsFn(func(ctx *ctxDriver.Column) []collections.Pair[string, string] {
+				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
 					var countries []string
 					database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Supplier{}).
@@ -153,7 +153,7 @@ func GetSupplierTable() *SupplierTable {
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Toggle preferred"}).
 				Icon(icons.BadgeCheck).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Supplier]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Supplier]) error {
 					if !ctx.Model.Preferred && ctx.Model.Rating < 3 {
 						notification.New(ctx.Model.Name + " can't be preferred").
 							Description("Preferred suppliers need a rating of 3 or more. Edit the supplier to change its rating.").
@@ -183,7 +183,7 @@ func GetSupplierTable() *SupplierTable {
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Edit"}).
 				Icon(icons.Pencil).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Supplier]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Supplier]) error {
 					ctx.Redirect(fmt.Sprintf("/suppliers/%d/edit", ctx.Model.ID))
 					return nil
 				}),
@@ -216,7 +216,7 @@ func GetSupplierForm() *SupplierForm {
 						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Mail).
 						// Live uniqueness check: another supplier's address is rejected as you type.
-						ValidateFn(func(ctx *ctxForm.Field[database.Supplier]) error {
+						ValidateFn(func(ctx *ctxform.Field[database.Supplier]) error {
 							email, _ := ctx.Get("Email")
 							var taken int64
 							query := database.DB.WithContext(ctx.Request.Context()).
@@ -247,7 +247,7 @@ func GetSupplierForm() *SupplierForm {
 						Live().
 						Debounce(200*time.Millisecond).
 						PrefixIcon(icons.Clock).
-						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
+						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) string {
 							days, err := ctx.GetAs[int]("LeadTimeDays")
 							switch {
 							case err != nil || days == 0:
@@ -273,7 +273,7 @@ func GetSupplierForm() *SupplierForm {
 						Step(1).
 						DefaultValueAs(3).
 						Live().
-						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
+						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) string {
 							rating, _ := ctx.GetAs[float64]("Rating")
 							return strings.Repeat("★", int(rating)) + strings.Repeat("☆", 5-int(rating)) + ratingNote(int(rating))
 						}),
@@ -281,14 +281,14 @@ func GetSupplierForm() *SupplierForm {
 						ColumnSpanFixed(1).
 						Label("Preferred supplier").
 						Live().
-						DescriptionFn(func(ctx *ctxForm.Field[database.Supplier]) string {
+						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) string {
 							if rating, _ := ctx.GetAs[float64]("Rating"); rating < 3 {
 								return "Needs a rating of 3 or more."
 							}
 							return "Preferred suppliers are suggested first when receiving stock."
 						}).
 						// Cross-field validation runs live whenever either field changes.
-						ValidateFn(func(ctx *ctxForm.Field[database.Supplier]) error {
+						ValidateFn(func(ctx *ctxform.Field[database.Supplier]) error {
 							preferred, _ := ctx.GetAs[bool]("Preferred")
 							rating, _ := ctx.GetAs[float64]("Rating")
 							if preferred && rating < 3 {

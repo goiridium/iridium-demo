@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
@@ -19,40 +19,40 @@ func viewPage() pages.IPanelPage {
 	return PanelFormRecordPage("view", userDetails()).
 		HeaderComponents(preview.Button("users-view")).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) string {
 			return ctx.Model.Name
 		}).
-		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) string {
 			return "You're viewing " + ctx.Model.Name + "'s profile."
 		}).
 		HeaderActions(
 			RecordAction("edit", driver).
-				Can(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool { return database.IsAdminContext(ctx) }).
+				Can(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool { return database.IsAdminContext(ctx) }).
 				Label("Edit").
 				Icon(icons.Pencil).
-				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.User]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.User]) error {
 					ctx.Redirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-account", driver).
-				Can(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
+				Can(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
 					iu, ok := ctx.User()
 					return ok && database.IsAdmin(iu) && iu.GetID() != ctx.Model.ID
 				}).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
-				LabelFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) string {
+				LabelFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) string {
 					return "Delete Account"
 				}).
-				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Account").
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.User]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.User]) error {
 					if err := driver.Delete(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
@@ -63,7 +63,7 @@ func viewPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.User]) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
 			return true
 		}).
 		ContentSize(enum.PageSize7Xl)

@@ -10,9 +10,9 @@ import (
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -41,7 +41,7 @@ func init() {
 // SuppliedProductsTable lists the products linked to the supplier in the route.
 func SuppliedProductsTable() *ProductTable {
 	return Table().
-		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Product], error) {
+		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Product], error) {
 			supplierID := ctx.Param("supplier")
 			return gormdriver.NewWithDB[database.Product](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
@@ -50,7 +50,7 @@ func SuppliedProductsTable() *ProductTable {
 		}).
 		PerPage(5, 10, 25).
 		EmptyMessage("No products linked yet. Use Link products, or receive a delivery from this supplier.").
-		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Product]) string {
 			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
 		}).
 		Columns(
@@ -64,7 +64,7 @@ func SuppliedProductsTable() *ProductTable {
 			TextColumn("Cost").
 				Label("Unit cost").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Product]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Cost)
 				}),
 		).
@@ -87,7 +87,7 @@ func SuppliedProductsTable() *ProductTable {
 				RequiresConfirmation().
 				ConfirmationTitle("Unlink this product?").
 				ConfirmationMessage("The product stays in the catalogue. Only the link to this supplier is removed.").
-				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Product]) error {
 					supplier, err := routeSupplier(ctx.Param("supplier"))
 					if err != nil {
 						return err
@@ -116,7 +116,7 @@ func linkProductsForm() *form.FormDefinitionResolvable[LinkProducts] {
 				Searchable().
 				Required().
 				// Only products not yet linked are offered, so the options change with the relationship.
-				OptionsFn(func(ctx *ctxForm.Field[LinkProducts]) []collections.Pair[string, string] {
+				OptionsFn(func(ctx *ctxform.Field[LinkProducts]) []collections.Pair[string, string] {
 					id, _ := strconv.ParseUint(ctx.Param("supplier"), 10, 32)
 					linked := database.SuppliedProductIDs(ctx.Request.Context(), uint(id))
 					var products []database.Product
@@ -132,7 +132,7 @@ func linkProductsForm() *form.FormDefinitionResolvable[LinkProducts] {
 					return pairs
 				}),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[LinkProducts]) error {
+		Action(func(ctx *ctxform.FormSubmit[LinkProducts]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
 				return err
@@ -174,7 +174,7 @@ func routeSupplier(raw string) (database.Supplier, error) {
 // generic builders, since this package's aliases are bound to Product.
 func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 	return table.New[database.Supplier](nil).
-		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Supplier], error) {
+		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Supplier], error) {
 			productID := ctx.Param("product")
 			return gormdriver.NewWithDB[database.Supplier](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
@@ -183,7 +183,7 @@ func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 		}).
 		PerPage(5, 10).
 		EmptyMessage("No supplier provides this product yet.").
-		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Supplier]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Supplier]) string {
 			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
 		}).
 		Columns(
@@ -192,10 +192,10 @@ func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 			columns.NewText[database.Supplier]("Country"),
 			columns.NewBadge[database.Supplier]("LeadTimeDays").
 				Label("Lead time").
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Supplier]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) string {
 					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays)
 				}).
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Supplier]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Supplier]) badgeConfig.BadgeVariant {
 					if ctx.Model.Preferred {
 						return badgeConfig.BadgePrimary
 					}
@@ -208,13 +208,13 @@ func stockBadge() *columns.BadgeColumnResolvable[database.Product] {
 	return BadgeColumn("Stock").
 		Label("Stock").
 		Sortable().
-		VariantFn(func(ctx *ctxDriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
+		VariantFn(func(ctx *ctxdriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
 			if ctx.Model.Stock < database.LowStockThreshold {
 				return badgeConfig.BadgeDestructive
 			}
 			return badgeConfig.BadgeOutline
 		}).
-		StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
+		StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) string {
 			if ctx.Model.Stock < database.LowStockThreshold {
 				return fmt.Sprintf("Low · %d", ctx.Model.Stock)
 			}
@@ -234,7 +234,7 @@ func LowStockTable() *ProductTable {
 		Live().
 		PerPage(5, 10).
 		EmptyMessage("Everything is above its reorder point.").
-		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Product]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Product]) string {
 			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
 		}).
 		Columns(

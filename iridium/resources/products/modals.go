@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/goiridium/iridium-demo/database"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/notification"
 )
 
@@ -13,7 +13,7 @@ import (
 // the table. The dedicated create and edit pages stay for direct links.
 func productModalForm(verb string) *ProductForm {
 	return GetProductForm().
-		Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
+		Action(func(ctx *ctxform.FormSubmit[database.Product]) error {
 			product, err := ctx.Save()
 			if err != nil {
 				return err

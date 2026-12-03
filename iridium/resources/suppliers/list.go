@@ -3,7 +3,7 @@ package suppliers
 import (
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
 )
@@ -17,7 +17,7 @@ func NewListPage() pages.IPanelPage {
 			Action("create").
 				Label("Add Supplier").
 				Icon(icons.Plus).
-				Callback(func(ctx *ctxPanel.PanelPage) error {
+				Callback(func(ctx *ctxpanel.PanelPage) error {
 					ctx.Redirect("/suppliers/create")
 					return nil
 				}),

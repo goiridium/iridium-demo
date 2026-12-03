@@ -9,8 +9,8 @@ import (
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
@@ -50,7 +50,7 @@ func GetCustomerTable() *CustomerTable {
 			ImageColumn("AvatarURL").
 				Label("").
 				Rounded().
-				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Customer]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Customer]) string {
 					return uploads.Image("customers", value, ctx.Model.Artwork)
 				}),
 			TextColumn("Name").
@@ -63,7 +63,7 @@ func GetCustomerTable() *CustomerTable {
 				Searchable(),
 			BadgeColumn("Tier").
 				Label("Tier").
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Customer]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Customer]) badgeConfig.BadgeVariant {
 					switch ctx.Value {
 					case "gold":
 						return badgeConfig.BadgePrimary
@@ -87,7 +87,7 @@ func GetCustomerTable() *CustomerTable {
 			RowAction("view").
 				Label("View").
 				Icon(icons.Eye).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Customer]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Customer]) error {
 					ctx.Redirect(fmt.Sprintf("/customers/%d/view", ctx.Model.ID))
 					return nil
 				}),

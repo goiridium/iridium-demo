@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/widget/stats"
 )
 
@@ -15,7 +15,7 @@ func NewCustomerStats() *stats.StatsWidgetResolvable {
 			stats.NewStat("").
 				Title("Customers").
 				Icon(icons.Contact).
-				DescriptionFn(func(ctx *ctxWidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) string {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Customer{}).
@@ -27,7 +27,7 @@ func NewCustomerStats() *stats.StatsWidgetResolvable {
 			stats.NewStat("").
 				Title("Gold tier").
 				Icon(icons.Award).
-				DescriptionFn(func(ctx *ctxWidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) string {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Customer{}).

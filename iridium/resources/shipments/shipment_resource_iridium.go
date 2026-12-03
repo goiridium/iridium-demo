@@ -5,8 +5,8 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -35,7 +35,7 @@ import (
 /*########*/
 
 type ShipmentForm = form.FormDefinitionResolvable[database.Shipment]
-type FieldContext = *ctxForm.Field[database.Shipment]
+type FieldContext = *ctxform.Field[database.Shipment]
 
 func Form(d ...driver.IDriver[database.Shipment]) *form.FormDefinitionResolvable[database.Shipment] {
 	if len(d) == 0 {
@@ -202,7 +202,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[database.Shipment] {
 /*# Table #*/
 /*#########*/
 type ShipmentTable = table.TableDefinition[database.Shipment]
-type TableCellContext = *ctxDriver.TableCell[database.Shipment]
+type TableCellContext = *ctxdriver.TableCell[database.Shipment]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[database.Shipment]
 type TableMenuAction = tableactions.MenuAction[database.Shipment]
 

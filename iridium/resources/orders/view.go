@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/resources/shipments"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
@@ -24,7 +24,7 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 	addShipment := RecordAction("add-shipment", driver).
 		Label("Add Shipment").
 		Icon(icons.Truck).
-		Callback(func(ctx *ctxPanel.PanelPageRecord[database.Order]) error {
+		Callback(func(ctx *ctxpanel.PanelPageRecord[database.Order]) error {
 			url, err := shipmentCreate.URL(ctx.Request)
 			if err != nil {
 				return err
@@ -37,10 +37,10 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 		HeaderComponents(preview.Button("orders-view")).
 		RecordParam("order").
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Order]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) string {
 			return ctx.Model.OrderNumber
 		}).
-		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.Order]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) string {
 			return fmt.Sprintf("$%.2f CAD · placed %s", ctx.Model.Total, ctx.Model.CreatedAt.Format("2006-01-02"))
 		}).
 		HeaderActions(
@@ -48,21 +48,21 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 			RecordAction("edit", driver).
 				Label("Edit").
 				Icon(icons.Pencil).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Order]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Order]) error {
 					ctx.Redirect(fmt.Sprintf("/orders/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-order", driver).
-				Can(func(ctx *ctxPanel.PanelPageRecord[database.Order]) bool { return database.IsAdminContext(ctx) }).
+				Can(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool { return database.IsAdminContext(ctx) }).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Order").
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Order").
-				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Order]) bool {
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Order]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Order]) error {
 					var shipments int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Shipment{}).
@@ -94,7 +94,7 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 				Label("Shipments"),
 		).
 		NestedPages("shipments", shipmentEdit, shipmentCreate).
-		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.Order]) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool {
 			return true
 		}).
 		ContentSize(enum.PageSize8Xl)

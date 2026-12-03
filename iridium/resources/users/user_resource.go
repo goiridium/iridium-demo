@@ -10,9 +10,9 @@ import (
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
@@ -55,7 +55,7 @@ func UserResourceTable() *UserTable {
 			ImageColumn("ProfilePictureURL").
 				Label("Photo").
 				Rounded().
-				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) string {
 					return uploads.Image("users", value, ctx.Model.Artwork)
 				}),
 			TextColumn("Name").
@@ -68,17 +68,17 @@ func UserResourceTable() *UserTable {
 			BadgeColumn("Roles").
 				Label("Roles").
 				Variant(badgeConfig.BadgeOutline).
-				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) string {
 					return strings.Join(ctx.Model.Roles, ", ")
 				}),
 			TextColumn("CreatedAt").
 				Label("Created").
 				Sortable().
-				StateFn(func(value string, ctx *ctxDriver.TableCell[databaseModels.User]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) string {
 					return ctx.Model.CreatedAt.Format("2006-01-02")
 				}),
 		).
-		ClickURLFn(func(ctx *ctxDriver.TableRow[databaseModels.User]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[databaseModels.User]) string {
 			return fmt.Sprintf("/admin/team/%d/view", ctx.Model.ID)
 		}).
 		Filters(
@@ -97,10 +97,10 @@ func UserResourceTable() *UserTable {
 			RowAction("edit").
 				Label("Edit").
 				Icon(icons.Pencil).
-				Can(func(ctx *ctxTable.TableRowAction[databaseModels.User]) bool {
+				Can(func(ctx *ctxtable.TableRowAction[databaseModels.User]) bool {
 					return databaseModels.IsAdminContext(ctx)
 				}).
-				Callback(func(ctx *ctxTable.TableRowAction[databaseModels.User]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[databaseModels.User]) error {
 					ctx.Redirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
 					return nil
 				}),
@@ -113,7 +113,7 @@ func userResourceForm() *UserForm {
 		SchemaColumnsFixed(1).
 		Schema(
 			FormCard("Personal Information").
-				DescriptionFn(func(ctx *ctxForm.Field[databaseModels.User]) string {
+				DescriptionFn(func(ctx *ctxform.Field[databaseModels.User]) string {
 					if ctx.Model == nil {
 						return "A user's personal information"
 					}
@@ -145,7 +145,7 @@ func userResourceForm() *UserForm {
 						Password().
 						Label("Password").
 						Description("Leave blank when editing to keep the current password.").
-						RequiredFn(func(ctx *ctxForm.Field[databaseModels.User]) bool { return ctx.GetRecordID() == "" }),
+						RequiredFn(func(ctx *ctxform.Field[databaseModels.User]) bool { return ctx.GetRecordID() == "" }),
 				),
 			FormCard("Profile Picture").
 				Description("Upload a profile picture").

@@ -14,7 +14,7 @@ import (
 	_ "github.com/goiridium/iridium-demo/iridium/policies"
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/network/middleware"
@@ -43,7 +43,7 @@ func buildHandler() http.Handler {
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
 	})
 	mux.HandleFunc("GET /admin/media/{directory}/{id}", func(w http.ResponseWriter, r *http.Request) {
-		ctx := ctxBase.NewContext(r, w)
+		ctx := ctxbase.NewContext(r, w)
 		if _, ok := ctx.User(); !ok {
 			http.Error(w, "Sign in to view uploaded files", http.StatusUnauthorized)
 			return

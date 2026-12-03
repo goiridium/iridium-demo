@@ -11,9 +11,9 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/warehouse"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
@@ -35,7 +35,7 @@ func NewWarehouseNav() pages.IPanelNavGroup {
 			links = append(links,
 				PanelNavLink(fmt.Sprintf("aisle-%d-%d", hall.ID, aisle.ID), fmt.Sprintf("/warehouse/halls/%d/aisles/%d", hall.ID, aisle.ID)).
 					// The label follows renames saved from the aisle form.
-					NavLabelFn(func(*ctxPanel.PanelPage) string { return aisleLabel(hall.ID, aisle.ID) }).
+					NavLabelFn(func(*ctxpanel.PanelPage) string { return aisleLabel(hall.ID, aisle.ID) }).
 					NavOrder(int(aisle.ID)),
 			)
 		}
@@ -72,7 +72,7 @@ func aisleLabel(hallID int, aisleID uint) string {
 	return "Aisle"
 }
 
-func resolveDriver(ctx *ctxDriver.Resolve) (driver.IDriver[warehouse.Aisle], error) {
+func resolveDriver(ctx *ctxdriver.Resolve) (driver.IDriver[warehouse.Aisle], error) {
 	hall, err := ctx.IntParam("hall", 1, 99)
 	if err != nil {
 		return nil, err
@@ -86,11 +86,11 @@ func newAislePage() *pages.PanelFormRecordPage[warehouse.Aisle] {
 		Route("/halls/{hall}/aisles/{aisle}").
 		TabHidden().
 		HeaderComponents(preview.Button("warehouse")).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) string {
 			hall, _ := ctx.IntParam("hall", 1, 99)
 			return fmt.Sprintf("%s · Aisle %s", hallName(hall), ctx.Model.Code)
 		}).
-		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) string {
 			return "The layout is kept in memory, like a configuration file. Bins below show live stock."
 		}).
 		FooterWidgets(bins.TableWidget("bins", bins.AisleBins()).
@@ -99,8 +99,8 @@ func newAislePage() *pages.PanelFormRecordPage[warehouse.Aisle] {
 
 	// Previous and Next walk the hall's aisles by rewriting the route's aisle.
 	// The page's URL is relative to the panel, so Redirect adds its prefix.
-	step := func(offset int) func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) error {
-		return func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) error {
+	step := func(offset int) func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) error {
+		return func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) error {
 			url, err := page.URL(ctx.Request, routes.Set("aisle", int(ctx.Model.ID)+offset))
 			if err != nil {
 				return err
@@ -109,8 +109,8 @@ func newAislePage() *pages.PanelFormRecordPage[warehouse.Aisle] {
 			return nil
 		}
 	}
-	hidden := func(offset int) func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) bool {
-		return func(ctx *ctxPanel.PanelPageRecord[warehouse.Aisle]) bool {
+	hidden := func(offset int) func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) bool {
+		return func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) bool {
 			hall, _ := ctx.IntParam("hall", 1, 99)
 			return ctx.Model == nil || !aisleExists(hall, int(ctx.Model.ID)+offset)
 		}
@@ -181,7 +181,7 @@ func aisleForm() *AisleForm {
 			FormSwitch("Closed").
 				Label("Closed for picking").
 				Live().
-				DescriptionFn(func(ctx *ctxForm.Field[warehouse.Aisle]) string {
+				DescriptionFn(func(ctx *ctxform.Field[warehouse.Aisle]) string {
 					if closed, _ := ctx.GetAs[bool]("Closed"); closed {
 						return "⚠ Its products move to the hall's other aisles."
 					}
@@ -190,7 +190,7 @@ func aisleForm() *AisleForm {
 			FormTextArea("Notes").
 				ColumnSpanFull(),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[warehouse.Aisle]) error {
+		Action(func(ctx *ctxform.FormSubmit[warehouse.Aisle]) error {
 			aisle, err := ctx.Save()
 			if err != nil {
 				return err

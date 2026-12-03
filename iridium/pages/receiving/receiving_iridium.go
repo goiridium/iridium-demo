@@ -4,8 +4,8 @@ package receiving
 import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -34,7 +34,7 @@ import (
 /*########*/
 
 type ReceiveStockForm = form.FormDefinitionResolvable[ReceiveStock]
-type FieldContext = *ctxForm.Field[ReceiveStock]
+type FieldContext = *ctxform.Field[ReceiveStock]
 
 func Form(d ...driver.IDriver[ReceiveStock]) *form.FormDefinitionResolvable[ReceiveStock] {
 	if len(d) == 0 {
@@ -201,7 +201,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[ReceiveStock] {
 /*# Table #*/
 /*#########*/
 type ReceiveStockTable = table.TableDefinition[ReceiveStock]
-type TableCellContext = *ctxDriver.TableCell[ReceiveStock]
+type TableCellContext = *ctxdriver.TableCell[ReceiveStock]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[ReceiveStock]
 type TableMenuAction = tableactions.MenuAction[ReceiveStock]
 

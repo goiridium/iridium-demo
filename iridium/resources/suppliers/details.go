@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	gallery "github.com/goiridium/iridium-widget-gallery"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/display"
 )
@@ -29,25 +29,25 @@ func SupplierDetails() *SupplierForm {
 					DisplayText("Email").
 						Label("Orders email").
 						Copyable().
-						URLFn(func(value string, _ *ctxForm.Field[database.Supplier]) string { return "mailto:" + value }),
+						URLFn(func(value string, _ *ctxform.Field[database.Supplier]) string { return "mailto:" + value }),
 					DisplayText("Country"),
 					DisplayBadge("LeadTimeDays").
 						Label("Lead time").
-						FormatFn(func(value string, _ *ctxForm.Field[database.Supplier]) string { return value + " days" }).
-						IconFn(func(_ string, ctx *ctxForm.Field[database.Supplier]) *icon.Icon {
+						FormatFn(func(value string, _ *ctxform.Field[database.Supplier]) string { return value + " days" }).
+						IconFn(func(_ string, ctx *ctxform.Field[database.Supplier]) *icon.Icon {
 							if supplierOf(ctx).LeadTimeDays > 21 {
 								return icons.Hourglass
 							}
 							return icons.Clock
 						}).
-						VariantFn(func(_ string, ctx *ctxForm.Field[database.Supplier]) display.BadgeVariant {
+						VariantFn(func(_ string, ctx *ctxform.Field[database.Supplier]) display.BadgeVariant {
 							if supplierOf(ctx).LeadTimeDays > 21 {
 								return display.BadgeDestructive
 							}
 							return display.BadgeSecondary
 						}),
 					DisplayText("Rating").
-						FormatFn(func(_ string, ctx *ctxForm.Field[database.Supplier]) string {
+						FormatFn(func(_ string, ctx *ctxform.Field[database.Supplier]) string {
 							r := max(0, min(supplierOf(ctx).Rating, 5))
 							return strings.Repeat("★", r) + strings.Repeat("☆", 5-r)
 						}).
@@ -72,7 +72,7 @@ func SupplierDetails() *SupplierForm {
 		)
 }
 
-func supplierOf(ctx *ctxForm.Field[database.Supplier]) database.Supplier {
+func supplierOf(ctx *ctxform.Field[database.Supplier]) database.Supplier {
 	if s, err := ctx.Record(); err == nil && s != nil {
 		return *s
 	}

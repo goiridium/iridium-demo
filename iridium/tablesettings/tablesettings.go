@@ -15,8 +15,8 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
@@ -54,8 +54,8 @@ func (t Table) For(ctx interface{ User() (user.IUser, bool) }) database.TablePre
 
 // Hidden excludes an optional column the user removed. Pass it to the
 // column's ExcludeFn: an excluded column is neither queried nor rendered.
-func (t Table) Hidden(column string) func(ctx *ctxDriver.Column) bool {
-	return func(ctx *ctxDriver.Column) bool {
+func (t Table) Hidden(column string) func(ctx *ctxdriver.Column) bool {
+	return func(ctx *ctxdriver.Column) bool {
 		return slices.Contains(t.For(ctx).HiddenColumns, column)
 	}
 }
@@ -64,7 +64,7 @@ func (t Table) Hidden(column string) func(ctx *ctxDriver.Column) bool {
 // after the table's own header actions.
 func Apply[T core.Model](t Table, def *table.TableDefinition[T], headerActions ...actions.IActionResolvable[T]) *table.TableDefinition[T] {
 	return def.
-		DensityFn(func(ctx *ctxDriver.Table) config.TableDensity {
+		DensityFn(func(ctx *ctxdriver.Table) config.TableDensity {
 			switch t.For(ctx).Density {
 			case "compact":
 				return config.TableDensityCompact
@@ -73,21 +73,21 @@ func Apply[T core.Model](t Table, def *table.TableDefinition[T], headerActions .
 			}
 			return config.TableDensityDefault
 		}).
-		InfiniteScrollFn(func(ctx *ctxDriver.Table) bool { return t.For(ctx).Infinite }).
+		InfiniteScrollFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).Infinite }).
 		InfiniteScrollingBottomBar().
-		PaginationStyleFn(func(ctx *ctxDriver.Table) config.PaginationStyle {
+		PaginationStyleFn(func(ctx *ctxdriver.Table) config.PaginationStyle {
 			if t.For(ctx).Pagination == string(config.PaginationStyleSimple) {
 				return config.PaginationStyleSimple
 			}
 			return config.PaginationStyleFull
 		}).
-		LiveFn(func(ctx *ctxDriver.Table) bool { return t.For(ctx).Live }).
-		PersistFn(func(ctx *ctxDriver.Table) bool { return t.For(ctx).Persist }).
-		ReorderableFn(func(ctx *ctxDriver.Table) bool { return t.For(ctx).Reorderable }).
-		MultiSortFn(func(ctx *ctxDriver.Table) bool { return t.For(ctx).MultiSort }).
-		ActiveSortingLabelsFn(func(ctx *ctxDriver.Table) bool { return t.For(ctx).SortLabels }).
-		RightClickContextMenuFn(func(ctx *ctxDriver.Table) bool { return t.For(ctx).RightClick }).
-		GroupedActionPositionFn(func(ctx *ctxDriver.Table) config.GroupedActionsPosition {
+		LiveFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).Live }).
+		PersistFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).Persist }).
+		ReorderableFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).Reorderable }).
+		MultiSortFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).MultiSort }).
+		ActiveSortingLabelsFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).SortLabels }).
+		RightClickContextMenuFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).RightClick }).
+		GroupedActionPositionFn(func(ctx *ctxdriver.Table) config.GroupedActionsPosition {
 			if t.For(ctx).MenuLeft {
 				return config.GroupedActionsLeft
 			}
@@ -110,7 +110,7 @@ func settingsAction[T core.Model](t Table) actions.IActionResolvable[T] {
 		ModalForm(settingsForm(t))
 }
 
-type field = ctxForm.Field[database.TablePreferences]
+type field = ctxform.Field[database.TablePreferences]
 
 func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferences] {
 	toggle := func(name, label, description string) *fields.SwitchResolvable[database.TablePreferences] {
@@ -119,7 +119,7 @@ func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferen
 			Description(description)
 	}
 	return form.New[database.TablePreferences](nil).
-		FillModel(func(ctx *ctxForm.FormSubmit[database.TablePreferences]) (*database.TablePreferences, error) {
+		FillModel(func(ctx *ctxform.FormSubmit[database.TablePreferences]) (*database.TablePreferences, error) {
 			prefs := t.For(ctx)
 			return &prefs, nil
 		}).
@@ -161,7 +161,7 @@ func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferen
 					toggle("MenuLeft", "Row menu on the left", "Put the row menu beside the checkboxes."),
 				),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[database.TablePreferences]) error {
+		Action(func(ctx *ctxform.FormSubmit[database.TablePreferences]) error {
 			prefs, err := ctx.FormModel()
 			if err != nil {
 				return err

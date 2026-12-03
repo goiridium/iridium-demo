@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-demo/iridium/resources/orders"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -13,7 +13,7 @@ import (
 func NewDashboard() pages.IPanelPage {
 	createAction := page.NewHeaderAction[any]("create-order").
 		Label("Create Order").
-		Callback(func(ctx *ctxPanel.PanelPage) error {
+		Callback(func(ctx *ctxpanel.PanelPage) error {
 			ctx.Redirect("/orders/create")
 			return nil
 		}).

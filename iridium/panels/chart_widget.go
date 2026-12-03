@@ -4,16 +4,16 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium-demo/database"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/widget/chart"
 )
 
 // NewOrderStatusChart shows how many orders are at each stage of fulfilment.
-func NewOrderStatusChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
-	return chart.New[*ctxWidget.Widget]("order-status").
+func NewOrderStatusChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
+	return chart.New[*ctxwidget.Widget]("order-status").
 		Label("Order pipeline").
 		ChartType("bar").
-		ChartDataFn(func(ctx *ctxWidget.Widget) map[string]any {
+		ChartDataFn(func(ctx *ctxwidget.Widget) map[string]any {
 			statuses := []string{"pending", "processing", "shipped", "completed", "cancelled"}
 			labels := []string{"Pending", "Processing", "Shipped", "Completed", "Cancelled"}
 			counts := make([]int64, len(statuses))
@@ -31,11 +31,11 @@ func NewOrderStatusChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
 }
 
 // NewCategoryChart is a bar of products per category.
-func NewCategoryChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
-	return chart.New[*ctxWidget.Widget]("products-by-category").
+func NewCategoryChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
+	return chart.New[*ctxwidget.Widget]("products-by-category").
 		Label("Products by category").
 		ChartType("bar").
-		ChartDataFn(func(ctx *ctxWidget.Widget) map[string]any {
+		ChartDataFn(func(ctx *ctxwidget.Widget) map[string]any {
 			var rows []struct {
 				Name  string
 				Count int64
@@ -61,11 +61,11 @@ func NewCategoryChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
 }
 
 // NewOrdersTrendChart is a line of orders placed per day over the last two weeks.
-func NewOrdersTrendChart() *chart.ChartWidgetResolvable[*ctxWidget.Widget] {
-	return chart.New[*ctxWidget.Widget]("orders-trend").
+func NewOrdersTrendChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
+	return chart.New[*ctxwidget.Widget]("orders-trend").
 		Label("Orders placed (14 days)").
 		ChartType("line").
-		ChartDataFn(func(ctx *ctxWidget.Widget) map[string]any {
+		ChartDataFn(func(ctx *ctxwidget.Widget) map[string]any {
 			days := make([]string, 0, 14)
 			counts := make([]int64, 0, 14)
 			now := time.Now()

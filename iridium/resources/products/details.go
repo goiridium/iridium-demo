@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/display"
 )
@@ -34,21 +34,21 @@ func ProductDetails() *ProductForm {
 					// A dotted name shows the related category and loads it.
 					DisplayBadge("Category.Name").
 						Label("Category").
-						ColorFn(func(_ string, ctx *ctxForm.Field[database.Product]) string {
+						ColorFn(func(_ string, ctx *ctxform.Field[database.Product]) string {
 							return productOf(ctx).Category.Color
 						}).
 						Placeholder("Uncategorised"),
 					DisplayBadge("Status").
-						FormatFn(func(value string, _ *ctxForm.Field[database.Product]) string {
+						FormatFn(func(value string, _ *ctxform.Field[database.Product]) string {
 							return map[string]string{"active": "Active", "archived": "Archived"}[value]
 						}).
-						IconFn(func(value string, _ *ctxForm.Field[database.Product]) *icon.Icon {
+						IconFn(func(value string, _ *ctxform.Field[database.Product]) *icon.Icon {
 							if value == "archived" {
 								return icons.Archive
 							}
 							return icons.CircleCheck
 						}).
-						VariantFn(func(value string, _ *ctxForm.Field[database.Product]) display.BadgeVariant {
+						VariantFn(func(value string, _ *ctxform.Field[database.Product]) display.BadgeVariant {
 							if value == "archived" {
 								return display.BadgeOutline
 							}
@@ -75,11 +75,11 @@ func ProductDetails() *ProductForm {
 					DisplayImage("ImageURL").
 						Label("").
 						Size("xl").
-						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
+						StateFn(func(ctx *ctxform.Field[database.Product]) string {
 							p := productOf(ctx)
 							return uploads.Image("products", p.ImageURL, p.Artwork)
 						}).
-						AltFn(func(_ string, ctx *ctxForm.Field[database.Product]) string {
+						AltFn(func(_ string, ctx *ctxform.Field[database.Product]) string {
 							return productOf(ctx).Name
 						}),
 				),
@@ -92,13 +92,13 @@ func ProductDetails() *ProductForm {
 						Money("CAD"),
 					DisplayBadge("DiscountPct").
 						Label("Offer").
-						FormatFn(func(value string, ctx *ctxForm.Field[database.Product]) string {
+						FormatFn(func(value string, ctx *ctxform.Field[database.Product]) string {
 							if productOf(ctx).DiscountPct == 0 {
 								return "Full price"
 							}
 							return value + "% off"
 						}).
-						VariantFn(func(_ string, ctx *ctxForm.Field[database.Product]) display.BadgeVariant {
+						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) display.BadgeVariant {
 							if productOf(ctx).DiscountPct == 0 {
 								return display.BadgeOutline
 							}
@@ -107,7 +107,7 @@ func ProductDetails() *ProductForm {
 					DisplayText("SalePrice").
 						Label("Sells for").
 						Money("CAD").
-						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
+						StateFn(func(ctx *ctxform.Field[database.Product]) string {
 							return fmt.Sprint(productOf(ctx).
 								SalePrice())
 						}),
@@ -116,7 +116,7 @@ func ProductDetails() *ProductForm {
 						Money("CAD").
 						Tooltip("Set by the last delivery received."),
 					DisplayBadge("Margin").
-						StateFn(func(ctx *ctxForm.Field[database.Product]) string {
+						StateFn(func(ctx *ctxform.Field[database.Product]) string {
 							p := productOf(ctx)
 							if p.Cost == 0 {
 								return ""
@@ -124,14 +124,14 @@ func ProductDetails() *ProductForm {
 							return fmt.Sprintf("%.0f%%", p.MarginPct())
 						}).
 						Placeholder("Add a cost").
-						VariantFn(func(_ string, ctx *ctxForm.Field[database.Product]) display.BadgeVariant {
+						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) display.BadgeVariant {
 							if productOf(ctx).
 								MarginPct() < 20 {
 								return display.BadgeDestructive
 							}
 							return display.BadgeSecondary
 						}).
-						IconFn(func(_ string, ctx *ctxForm.Field[database.Product]) *icon.Icon {
+						IconFn(func(_ string, ctx *ctxform.Field[database.Product]) *icon.Icon {
 							if productOf(ctx).
 								MarginPct() < 20 {
 								return icons.TrendingDown
@@ -139,7 +139,7 @@ func ProductDetails() *ProductForm {
 							return icons.TrendingUp
 						}),
 					DisplayBadge("Stock").
-						FormatFn(func(value string, ctx *ctxForm.Field[database.Product]) string {
+						FormatFn(func(value string, ctx *ctxform.Field[database.Product]) string {
 							stock := productOf(ctx).Stock
 							switch {
 							case stock == 0:
@@ -149,7 +149,7 @@ func ProductDetails() *ProductForm {
 							}
 							return value + " on hand"
 						}).
-						VariantFn(func(_ string, ctx *ctxForm.Field[database.Product]) display.BadgeVariant {
+						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) display.BadgeVariant {
 							if productOf(ctx).Stock < database.LowStockThreshold {
 								return display.BadgeDestructive
 							}
@@ -172,7 +172,7 @@ func ProductDetails() *ProductForm {
 
 // productOf is the record the page shows. Display fields render from the
 // saved record, so its other values are at hand for formatting.
-func productOf(ctx *ctxForm.Field[database.Product]) database.Product {
+func productOf(ctx *ctxform.Field[database.Product]) database.Product {
 	if p, err := ctx.Record(); err == nil && p != nil {
 		return *p
 	}

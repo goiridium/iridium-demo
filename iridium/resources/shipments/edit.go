@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/preview"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -12,7 +12,7 @@ import (
 
 func NewShipmentEditPage() *pages.PanelFormRecordPage[database.Shipment] {
 	f := ShipmentFormForOrder()
-	f.Action(func(ctx *ctxForm.FormSubmit[database.Shipment]) error {
+	f.Action(func(ctx *ctxform.FormSubmit[database.Shipment]) error {
 		if _, err := ctx.Save(); err != nil {
 			return err
 		}

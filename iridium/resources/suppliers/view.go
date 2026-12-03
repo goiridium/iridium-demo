@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/resources/products"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
@@ -24,10 +24,10 @@ func NewViewPage() pages.IPanelPage {
 		HeaderComponents(preview.Button("suppliers-view")).
 		RecordParam("supplier").
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) string {
 			return ctx.Model.Name
 		}).
-		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) string {
 			return fmt.Sprintf("%s · %d-day lead time · %s", ctx.Model.Country, ctx.Model.LeadTimeDays, ctx.Model.Email)
 		}).
 		HeaderWidgets(SupplierMetrics()).
@@ -41,27 +41,27 @@ func NewViewPage() pages.IPanelPage {
 			RecordAction("receive", driver).
 				Label("Receive stock").
 				Icon(icons.PackagePlus).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) error {
 					ctx.Redirect(fmt.Sprintf("/receive?supplier=%d", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("edit", driver).
 				Label("Edit").
 				Icon(icons.Pencil).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) error {
 					ctx.Redirect(fmt.Sprintf("/suppliers/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-supplier", driver).
-				Can(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) bool { return database.IsAdminContext(ctx) }).
-				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) bool { return !database.IsAdminContext(ctx) }).
+				Can(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) bool { return database.IsAdminContext(ctx) }).
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) bool { return !database.IsAdminContext(ctx) }).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete").
 				RequiresConfirmation().
 				ConfirmationTitle("Delete supplier?").
 				ConfirmationMessage("Suppliers with delivery history are kept. Otherwise the supplier and its product links are removed.").
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Supplier]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) error {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Delivery{}).

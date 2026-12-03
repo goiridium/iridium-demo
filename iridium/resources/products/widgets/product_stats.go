@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/widget/stats"
 )
 
@@ -15,7 +15,7 @@ func NewProductStats() *stats.StatsWidgetResolvable {
 			stats.NewStat("").
 				Title("Products").
 				Icon(icons.Package).
-				DescriptionFn(func(ctx *ctxWidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) string {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Product{}).
@@ -27,7 +27,7 @@ func NewProductStats() *stats.StatsWidgetResolvable {
 			stats.NewStat("").
 				Title("Low stock").
 				Icon(icons.CircleAlert).
-				DescriptionFn(func(ctx *ctxWidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) string {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Product{}).
@@ -40,7 +40,7 @@ func NewProductStats() *stats.StatsWidgetResolvable {
 			stats.NewStat("").
 				Title("Featured").
 				Icon(icons.Star).
-				DescriptionFn(func(ctx *ctxWidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) string {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Product{}).

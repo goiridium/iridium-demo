@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	gallery "github.com/goiridium/iridium-widget-gallery"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/notification"
@@ -34,13 +34,13 @@ func OrderDetails() *OrderForm {
 						Label("Order number").
 						Copyable(),
 					DisplayBadge("Status").
-						FormatFn(func(value string, _ *ctxForm.Field[database.Order]) string {
+						FormatFn(func(value string, _ *ctxform.Field[database.Order]) string {
 							return statusLabels[value]
 						}).
-						ColorFn(func(value string, _ *ctxForm.Field[database.Order]) string {
+						ColorFn(func(value string, _ *ctxform.Field[database.Order]) string {
 							return statusColours[value]
 						}).
-						IconFn(func(value string, _ *ctxForm.Field[database.Order]) *icon.Icon {
+						IconFn(func(value string, _ *ctxform.Field[database.Order]) *icon.Icon {
 							return statusIcons[value]
 						}),
 					DisplayText("Total").
@@ -50,13 +50,13 @@ func OrderDetails() *OrderForm {
 						DateTime("2 Jan 2006, 15:04"),
 					DisplayIcon("Priority").
 						Label("Priority").
-						IconFn(func(_ string, ctx *ctxForm.Field[database.Order]) *icon.Icon {
+						IconFn(func(_ string, ctx *ctxform.Field[database.Order]) *icon.Icon {
 							if orderOf(ctx).Priority {
 								return icons.Zap
 							}
 							return icons.Minus
 						}).
-						ToneFn(func(_ string, ctx *ctxForm.Field[database.Order]) display.Tone {
+						ToneFn(func(_ string, ctx *ctxform.Field[database.Order]) display.Tone {
 							if orderOf(ctx).Priority {
 								return display.ToneWarning
 							}
@@ -76,7 +76,7 @@ func OrderDetails() *OrderForm {
 					// Dotted names show the related customer and load it.
 					DisplayText("Customer.Name").
 						Label("Name").
-						URLFn(func(_ string, ctx *ctxForm.Field[database.Order]) string {
+						URLFn(func(_ string, ctx *ctxform.Field[database.Order]) string {
 							return fmt.Sprintf("/admin/customers/%d/view", orderOf(ctx).CustomerID)
 						}),
 					DisplayText("Customer.Company").
@@ -87,10 +87,10 @@ func OrderDetails() *OrderForm {
 						Copyable(),
 					DisplayBadge("Customer.Tier").
 						Label("Loyalty tier").
-						FormatFn(func(value string, _ *ctxForm.Field[database.Order]) string {
+						FormatFn(func(value string, _ *ctxform.Field[database.Order]) string {
 							return tierLabels[value]
 						}).
-						ColorFn(func(value string, _ *ctxForm.Field[database.Order]) string {
+						ColorFn(func(value string, _ *ctxform.Field[database.Order]) string {
 							return TierColours[value]
 						}).
 						Icon(icons.Award),
@@ -118,7 +118,7 @@ func OrderDetails() *OrderForm {
 		)
 }
 
-func orderOf(ctx *ctxForm.Field[database.Order]) database.Order {
+func orderOf(ctx *ctxform.Field[database.Order]) database.Order {
 	if o, err := ctx.Record(); err == nil && o != nil {
 		return *o
 	}

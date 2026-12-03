@@ -8,9 +8,9 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
@@ -49,7 +49,7 @@ func NewListPage() pages.IPanelPage {
 			SelectFilter("supplier_id").
 				Label("Supplier").
 				Searchable().
-				OptionsFn(func(ctx *ctxDriver.Column) []collections.Pair[string, string] {
+				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
 					return database.SupplierPairs(ctx.Request.Context())
 				}),
 		)).
@@ -59,7 +59,7 @@ func NewListPage() pages.IPanelPage {
 			Action("receive").
 				Label("Receive stock").
 				Icon(icons.PackagePlus).
-				Callback(func(ctx *ctxPanel.PanelPage) error {
+				Callback(func(ctx *ctxpanel.PanelPage) error {
 					ctx.Redirect("/receive")
 					return nil
 				}),
@@ -70,10 +70,10 @@ func NewListPage() pages.IPanelPage {
 func NewViewPage() pages.IPanelPage {
 	return PanelFormRecordPage("view", DeliveryDetails()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Delivery]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Delivery]) string {
 			return "Delivery " + ctx.Model.Reference
 		}).
-		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.Delivery]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Delivery]) string {
 			return fmt.Sprintf("%d units · $%.2f CAD · received %s by %s", ctx.Model.Units, ctx.Model.Value, ctx.Model.CreatedAt.Format("Jan 2, 15:04"), ctx.Model.ReceivedBy)
 		}).
 		ContentSize(enum.PageSize10Xl)
@@ -84,7 +84,7 @@ func NewViewPage() pages.IPanelPage {
 func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
 	return Table(d...).
 		PerPage(5, 10, 25).
-		ClickURLFn(func(ctx *ctxDriver.TableRow[database.Delivery]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Delivery]) string {
 			return fmt.Sprintf("/admin/deliveries/%d/view", ctx.Model.ID)
 		}).
 		EmptyMessage("No deliveries yet.").
@@ -99,18 +99,18 @@ func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
 			TextColumn("Value").
 				Label("Value (CAD)").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Delivery]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Value)
 				}),
 			BadgeColumn("Skipped").
 				Label("Lines skipped").
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Delivery]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) string {
 					if ctx.Model.Skipped == 0 {
 						return "None"
 					}
 					return fmt.Sprint(ctx.Model.Skipped)
 				}).
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Delivery]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Delivery]) badgeConfig.BadgeVariant {
 					if ctx.Model.Skipped > 0 {
 						return badgeConfig.BadgeDestructive
 					}
@@ -121,7 +121,7 @@ func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
 			TextColumn("CreatedAt").
 				Label("Received").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Delivery]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) string {
 					return ctx.Model.CreatedAt.Format("Jan 2, 15:04")
 				}),
 		)
@@ -137,7 +137,7 @@ func RecentDeliveriesTable() *DeliveryTable {
 // scoped by the supplier in the route.
 func SupplierDeliveriesTable() *DeliveryTable {
 	return GetDeliveryTable().
-		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Delivery], error) {
+		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Delivery], error) {
 			supplierID := ctx.Param("supplier")
 			return gormdriver.NewWithDB[database.Delivery](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
@@ -161,7 +161,7 @@ func DeliveryDetails() *DeliveryForm {
 						Copyable(),
 					DisplayText("Supplier.Name").
 						Label("Supplier").
-						URLFn(func(_ string, ctx *ctxForm.Field[database.Delivery]) string {
+						URLFn(func(_ string, ctx *ctxform.Field[database.Delivery]) string {
 							d, err := ctx.Record()
 							if err != nil || d == nil {
 								return ""
@@ -180,13 +180,13 @@ func DeliveryDetails() *DeliveryForm {
 						Money("CAD"),
 					DisplayBadge("Skipped").
 						Label("Lines skipped").
-						FormatFn(func(value string, _ *ctxForm.Field[database.Delivery]) string {
+						FormatFn(func(value string, _ *ctxform.Field[database.Delivery]) string {
 							if value == "0" {
 								return "None"
 							}
 							return value
 						}).
-						VariantFn(func(value string, _ *ctxForm.Field[database.Delivery]) display.BadgeVariant {
+						VariantFn(func(value string, _ *ctxform.Field[database.Delivery]) display.BadgeVariant {
 							if value != "0" {
 								return display.BadgeDestructive
 							}

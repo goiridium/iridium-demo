@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/network/sse"
 )
@@ -17,7 +17,7 @@ import (
 // carry it to jump straight to the order.
 var ViewOrder = notification.Register[uint](
 	notification.NewAction[uint]("view-order",
-		func(ctx *ctxNotification.Action[uint]) error {
+		func(ctx *ctxnotification.Action[uint]) error {
 			// Notification actions run inside the panel, so Redirect would add
 			// the panel path a second time; this path is already absolute.
 			ctx.RedirectRaw(fmt.Sprintf("/admin/orders/%d/view", ctx.Payload))
@@ -33,7 +33,7 @@ var ViewOrder = notification.Register[uint](
 // notification, a state-changing inbox action.
 var MarkProcessing = notification.Register[uint](
 	notification.NewAction[uint]("mark-order-processing",
-		func(ctx *ctxNotification.Action[uint]) error {
+		func(ctx *ctxnotification.Action[uint]) error {
 			var order database.Order
 			if err := database.DB.WithContext(ctx.Request.Context()).
 				First(&order, ctx.Payload).Error; err != nil {

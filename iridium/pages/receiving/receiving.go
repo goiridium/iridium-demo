@@ -25,7 +25,7 @@ import (
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -74,7 +74,7 @@ func receiveForm() *ReceiveStockForm {
 		SubmitLabel("Receive into stock").
 		DisableSuccessNotification().
 		// Confirm only when some lines will be left out.
-		RequiresConfirmationFn(func(ctx *ctxForm.FormSubmit[ReceiveStock]) bool {
+		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[ReceiveStock]) bool {
 			d := draftFor(ctx)
 			if d == nil {
 				return false
@@ -83,7 +83,7 @@ func receiveForm() *ReceiveStockForm {
 			return skipped > 0
 		}).
 		ConfirmationTitle("Some lines will be skipped").
-		ConfirmationMessageFn(func(ctx *ctxForm.FormSubmit[ReceiveStock]) string {
+		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[ReceiveStock]) string {
 			d := draftFor(ctx)
 			if d == nil {
 				return ""
@@ -104,16 +104,16 @@ func receiveForm() *ReceiveStockForm {
 						Required().
 						Searchable().
 						PrefixIcon(icons.Factory).
-						OptionsFn(func(ctx *ctxForm.Field[ReceiveStock]) []collections.Pair[string, string] {
+						OptionsFn(func(ctx *ctxform.Field[ReceiveStock]) []collections.Pair[string, string] {
 							return database.SupplierPairs(ctx.Request.Context())
 						}).
 						// A link from a supplier's page preselects it.
-						DefaultValueFn(func(ctx *ctxForm.Field[ReceiveStock]) string {
+						DefaultValueFn(func(ctx *ctxform.Field[ReceiveStock]) string {
 							return ctx.Request.URL.Query().Get("supplier")
 						}).
 						Live().
 						// Changing supplier re-checks an uploaded file against its products.
-						AfterStateUpdated(func(state string, ctx *ctxForm.Field[ReceiveStock]) (string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxform.Field[ReceiveStock]) (string, error) {
 							if iu, ok := ctx.User(); ok {
 								preview.ChangeSupplier(ctx.Request.Context(), iu.GetID(), parseID(state))
 								ctx.Trigger("refresh-table", nil)
@@ -135,7 +135,7 @@ func receiveForm() *ReceiveStockForm {
 						MaxSizeBytes(uploads.MaxFileBytes).
 						Live().
 						// Parse as soon as the upload finishes, then refresh the preview table.
-						AfterStateUpdatedAs(func(state []string, ctx *ctxForm.Field[ReceiveStock]) ([]string, error) {
+						AfterStateUpdatedAs(func(state []string, ctx *ctxform.Field[ReceiveStock]) ([]string, error) {
 							iu, ok := ctx.User()
 							if !ok {
 								return state, nil
@@ -169,7 +169,7 @@ func receiveForm() *ReceiveStockForm {
 				ComponentFn(summary),
 		).
 		Action(receive).
-		AfterAction(func(ctx *ctxForm.FormSubmit[ReceiveStock]) error {
+		AfterAction(func(ctx *ctxform.FormSubmit[ReceiveStock]) error {
 			if err := ctx.ClearState("Files"); err != nil {
 				return err
 			}
@@ -188,7 +188,7 @@ func draftFor(ctx interface{ User() (user.IUser, bool) }) *preview.Draft {
 
 // receive adds every line that passed its checks to stock, links new products
 // to the supplier and records the delivery, all in one transaction.
-func receive(ctx *ctxForm.FormSubmit[ReceiveStock]) error {
+func receive(ctx *ctxform.FormSubmit[ReceiveStock]) error {
 	model, err := ctx.FormModel()
 	if err != nil {
 		return err
@@ -266,7 +266,7 @@ func receive(ctx *ctxForm.FormSubmit[ReceiveStock]) error {
 
 // summary is a live callout beside the form. It re-renders with every live
 // update, so it follows the upload and the supplier choice.
-func summary(field *ctxForm.Field[ReceiveStock]) templ.Component {
+func summary(field *ctxform.Field[ReceiveStock]) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		d := draftFor(field)
 		if d == nil {
@@ -312,7 +312,7 @@ func warningText(d *preview.Draft) string {
 
 // sampleLink offers a delivery note for the chosen supplier, so the link
 // changes as the supplier does.
-func sampleLink(field *ctxForm.Field[ReceiveStock]) templ.Component {
+func sampleLink(field *ctxform.Field[ReceiveStock]) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		supplier, _ := field.Get("SupplierID")
 		href := "/admin/receive/sample.csv"

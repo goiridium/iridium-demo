@@ -5,7 +5,7 @@ import (
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/display"
 )
@@ -26,18 +26,18 @@ func userDetails() *UserForm {
 					DisplayText("Email").
 						Label("Email address").
 						Copyable().
-						URLFn(func(value string, _ *ctxForm.Field[database.User]) string { return "mailto:" + value }),
+						URLFn(func(value string, _ *ctxform.Field[database.User]) string { return "mailto:" + value }),
 					DisplayBadge("Roles").
-						FormatFn(func(value string, _ *ctxForm.Field[database.User]) string {
+						FormatFn(func(value string, _ *ctxform.Field[database.User]) string {
 							return map[string]string{"admin": "Administrator", "staff": "Staff"}[value]
 						}).
-						IconFn(func(value string, _ *ctxForm.Field[database.User]) *icon.Icon {
+						IconFn(func(value string, _ *ctxform.Field[database.User]) *icon.Icon {
 							if value == "admin" {
 								return icons.ShieldCheck
 							}
 							return icons.User
 						}).
-						VariantFn(func(value string, _ *ctxForm.Field[database.User]) display.BadgeVariant {
+						VariantFn(func(value string, _ *ctxform.Field[database.User]) display.BadgeVariant {
 							if value == "admin" {
 								return display.BadgePrimary
 							}
@@ -55,7 +55,7 @@ func userDetails() *UserForm {
 						Label("").
 						Size("xl").
 						Circular().
-						StateFn(func(ctx *ctxForm.Field[database.User]) string {
+						StateFn(func(ctx *ctxform.Field[database.User]) string {
 							u, err := ctx.Record()
 							if err != nil || u == nil {
 								return ""

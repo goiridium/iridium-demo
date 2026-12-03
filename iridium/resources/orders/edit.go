@@ -4,8 +4,8 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/notify"
 	"github.com/goiridium/iridium-demo/iridium/preview"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -13,7 +13,7 @@ import (
 
 func NewEditPage() pages.IPanelPage {
 	f := GetOrderForm()
-	f.Action(func(ctx *ctxForm.FormSubmit[database.Order]) error {
+	f.Action(func(ctx *ctxform.FormSubmit[database.Order]) error {
 		draft, err := ctx.FormModel()
 		if err != nil {
 			return err
@@ -37,10 +37,10 @@ func NewEditPage() pages.IPanelPage {
 	return PanelFormRecordPage("edit", f).
 		HeaderComponents(preview.Button("orders-edit")).
 		Operation(enum.FormOperationEdit.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Order]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) string {
 			return "Edit " + ctx.Model.OrderNumber
 		}).
-		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.Order]) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool {
 			return true
 		}).
 		ContentSize(enum.PageSize8Xl)

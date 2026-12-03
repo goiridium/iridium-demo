@@ -5,8 +5,8 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/warehouse"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -35,7 +35,7 @@ import (
 /*########*/
 
 type BinForm = form.FormDefinitionResolvable[warehouse.Bin]
-type FieldContext = *ctxForm.Field[warehouse.Bin]
+type FieldContext = *ctxform.Field[warehouse.Bin]
 
 func Form(d ...driver.IDriver[warehouse.Bin]) *form.FormDefinitionResolvable[warehouse.Bin] {
 	if len(d) == 0 {
@@ -202,7 +202,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[warehouse.Bin] {
 /*# Table #*/
 /*#########*/
 type BinTable = table.TableDefinition[warehouse.Bin]
-type TableCellContext = *ctxDriver.TableCell[warehouse.Bin]
+type TableCellContext = *ctxdriver.TableCell[warehouse.Bin]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[warehouse.Bin]
 type TableMenuAction = tableactions.MenuAction[warehouse.Bin]
 

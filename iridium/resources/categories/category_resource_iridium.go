@@ -5,8 +5,8 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -35,7 +35,7 @@ import (
 /*########*/
 
 type CategoryForm = form.FormDefinitionResolvable[database.Category]
-type FieldContext = *ctxForm.Field[database.Category]
+type FieldContext = *ctxform.Field[database.Category]
 
 func Form(d ...driver.IDriver[database.Category]) *form.FormDefinitionResolvable[database.Category] {
 	if len(d) == 0 {
@@ -202,7 +202,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[database.Category] {
 /*# Table #*/
 /*#########*/
 type CategoryTable = table.TableDefinition[database.Category]
-type TableCellContext = *ctxDriver.TableCell[database.Category]
+type TableCellContext = *ctxdriver.TableCell[database.Category]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[database.Category]
 type TableMenuAction = tableactions.MenuAction[database.Category]
 

@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/resources/orders"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
@@ -21,10 +21,10 @@ func NewViewPage() pages.IPanelPage {
 		HeaderComponents(preview.Button("customers-view")).
 		RecordParam("customer").
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) string {
 			return ctx.Model.Name
 		}).
-		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) string {
 			if ctx.Model.Company != "" {
 				return ctx.Model.Company + " · " + ctx.Model.Email
 			}
@@ -40,21 +40,21 @@ func NewViewPage() pages.IPanelPage {
 			RecordAction("edit", driver).
 				Label("Edit").
 				Icon(icons.Pencil).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) error {
 					ctx.Redirect(fmt.Sprintf("/customers/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-customer", driver).
-				Can(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) bool { return database.IsAdminContext(ctx) }).
+				Can(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) bool { return database.IsAdminContext(ctx) }).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Customer").
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Customer").
-				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) bool {
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) error {
 					var orders int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Order{}).
@@ -79,7 +79,7 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.Customer]) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) bool {
 			return true
 		}).
 		ContentSize(enum.PageSize8Xl)

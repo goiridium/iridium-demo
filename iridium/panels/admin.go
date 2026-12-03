@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/resources/suppliers"
 	"github.com/goiridium/iridium-demo/iridium/resources/users"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/gormstore"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -53,7 +53,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		UserMenu(
 			panel.NewUserMenu().
 				Title("Northwind Store").
-				LabelFn(func(ctx *ctxPanel.PanelMenu) string {
+				LabelFn(func(ctx *ctxpanel.PanelMenu) string {
 					if iu, ok := ctx.User(); ok {
 						if account, ok := iu.(*database.User); ok {
 							return account.Name
@@ -66,7 +66,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 					panel.NewMenuAction("logout").
 						Label("Sign out").
 						Icon(icons.LogOut).
-						Callback(func(ctx *ctxPanel.PanelMenu) error {
+						Callback(func(ctx *ctxpanel.PanelMenu) error {
 							return ctx.LogoutUser()
 						}),
 				),

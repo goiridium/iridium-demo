@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/preview"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -12,7 +12,7 @@ import (
 
 func NewCreatePage() pages.IPanelPage {
 	f := GetProductForm()
-	f.Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
+	f.Action(func(ctx *ctxform.FormSubmit[database.Product]) error {
 		model, err := ctx.Save()
 		if err != nil {
 			return err

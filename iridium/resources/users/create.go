@@ -3,8 +3,8 @@ package users
 import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/preview"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -12,7 +12,7 @@ import (
 
 func NewCreatePage() pages.IPanelPage {
 	f := userResourceForm()
-	f.Action(func(ctx *ctxForm.FormSubmit[database.User]) error {
+	f.Action(func(ctx *ctxform.FormSubmit[database.User]) error {
 		if _, err := ctx.Save(); err != nil {
 			return err
 		}
@@ -27,7 +27,7 @@ func NewCreatePage() pages.IPanelPage {
 		Operation(enum.FormOperationCreate.String()).
 		Title("Invite Member").
 		Description("Admins create team accounts. Staff see this page listed as locked.").
-		CanAccess(func(ctx *ctxPanel.PanelPage) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPage) bool {
 			return database.IsAdminContext(ctx)
 		}).
 		ContentSize(enum.PageSize12Xl)

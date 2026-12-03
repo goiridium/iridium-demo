@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	gallery "github.com/goiridium/iridium-widget-gallery"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 )
 
@@ -28,18 +28,18 @@ func CustomerDetails() *CustomerForm {
 				Schema(
 					DisplayText("Email").
 						Copyable().
-						URLFn(func(value string, _ *ctxForm.Field[database.Customer]) string { return "mailto:" + value }),
+						URLFn(func(value string, _ *ctxform.Field[database.Customer]) string { return "mailto:" + value }),
 					DisplayText("Phone").
 						Placeholder("No phone number").
-						URLFn(func(value string, _ *ctxForm.Field[database.Customer]) string { return "tel:" + value }),
+						URLFn(func(value string, _ *ctxform.Field[database.Customer]) string { return "tel:" + value }),
 					DisplayText("Company").
 						Placeholder("Personal account"),
 					DisplayBadge("Tier").
 						Label("Loyalty tier").
-						FormatFn(func(value string, _ *ctxForm.Field[database.Customer]) string {
+						FormatFn(func(value string, _ *ctxform.Field[database.Customer]) string {
 							return map[string]string{"bronze": "Bronze", "silver": "Silver", "gold": "Gold"}[value]
 						}).
-						ColorFn(func(value string, _ *ctxForm.Field[database.Customer]) string {
+						ColorFn(func(value string, _ *ctxform.Field[database.Customer]) string {
 							return orders.TierColours[value]
 						}).
 						Icon(icons.Award),
@@ -57,18 +57,18 @@ func CustomerDetails() *CustomerForm {
 						Label("").
 						Size("xl").
 						Circular().
-						StateFn(func(ctx *ctxForm.Field[database.Customer]) string {
+						StateFn(func(ctx *ctxform.Field[database.Customer]) string {
 							c := customerOf(ctx)
 							return uploads.Image("customers", c.AvatarURL, c.Artwork)
 						}).
-						AltFn(func(_ string, ctx *ctxForm.Field[database.Customer]) string {
+						AltFn(func(_ string, ctx *ctxform.Field[database.Customer]) string {
 							return customerOf(ctx).Name
 						}),
 				),
 		)
 }
 
-func customerOf(ctx *ctxForm.Field[database.Customer]) database.Customer {
+func customerOf(ctx *ctxform.Field[database.Customer]) database.Customer {
 	if c, err := ctx.Record(); err == nil && c != nil {
 		return *c
 	}

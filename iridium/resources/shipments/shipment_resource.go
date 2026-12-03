@@ -10,8 +10,8 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/notification"
@@ -24,7 +24,7 @@ import (
 // order parameter names the ancestor route value.
 func ShipmentTableForOrder() *ShipmentTable {
 	return Table().
-		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[database.Shipment], error) {
+		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Shipment], error) {
 			orderID := ctx.Request.PathValue("order")
 			return shipmentDriver(orderID), nil
 		}).
@@ -36,7 +36,7 @@ func ShipmentTableForOrder() *ShipmentTable {
 				Label("Tracking").
 				ClickToCopy(),
 			BadgeColumn("Status").
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Shipment]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Shipment]) badgeConfig.BadgeVariant {
 					switch ctx.Value {
 					case "delivered":
 						return badgeConfig.BadgePrimary
@@ -49,7 +49,7 @@ func ShipmentTableForOrder() *ShipmentTable {
 			TextColumn("ShippedAt").
 				Label("Shipped").
 				Sortable().
-				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Shipment]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Shipment]) string {
 					if ctx.Model.ShippedAt.IsZero() {
 						return "—"
 					}
@@ -60,11 +60,11 @@ func ShipmentTableForOrder() *ShipmentTable {
 			RowAction("delivered").
 				Label("Mark delivered").
 				Icon(icons.PackageCheck).
-				HiddenFn(func(ctx *ctxTable.TableRowAction[database.Shipment]) bool { return ctx.Model.Status == "delivered" }).
-				DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[database.Shipment], error) {
+				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Shipment]) bool { return ctx.Model.Status == "delivered" }).
+				DriverFn(func(ctx *ctxdriver.Resolve) (driver.IDriver[database.Shipment], error) {
 					return shipmentDriver(ctx.Param("order")), nil
 				}).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Shipment]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Shipment]) error {
 					ctx.Model.Status = "delivered"
 					if _, err := shipmentDriver(ctx.Param("order")).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
@@ -83,7 +83,7 @@ func ShipmentTableForOrder() *ShipmentTable {
 // order named in the route, so a nested edit page can only touch its own order.
 func ShipmentFormForOrder() *ShipmentForm {
 	return Form().
-		DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[database.Shipment], error) {
+		DriverFn(func(ctx *ctxdriver.Resolve) (driver.IDriver[database.Shipment], error) {
 			orderID := ctx.Request.PathValue("order")
 			return shipmentDriver(orderID), nil
 		}).

@@ -14,7 +14,7 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium-demo/database"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	badgeConfig "github.com/goiridium/iridium/core/table/column/columns/config"
@@ -231,7 +231,7 @@ func check(ctx context.Context, raw [][]string, supplierID uint) []Line {
 func PreviewTable() *LineTable {
 	return newTable().
 		ID("receiving-preview").
-		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Line], error) {
+		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[Line], error) {
 			var lines []Line
 			if iu, ok := ctx.User(); ok {
 				if d := For(iu.GetID()); d != nil {
@@ -258,7 +258,7 @@ func newTable() *LineTable {
 			TextColumn("Product").
 				Searchable().
 				Sortable().
-				StateFn(func(v string, ctx *ctxDriver.TableCell[Line]) string {
+				StateFn(func(v string, ctx *ctxdriver.TableCell[Line]) string {
 					if v == "" {
 						return "—"
 					}
@@ -270,22 +270,22 @@ func newTable() *LineTable {
 			TextColumn("UnitCost").
 				Label("Unit cost").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[Line]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[Line]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.UnitCost)
 				}),
 			TextColumn("Stock").
 				Label("Stock after").
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[Line]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[Line]) string {
 					if ctx.Model.Status == Skipped {
 						return fmt.Sprint(ctx.Model.Stock)
 					}
 					return fmt.Sprintf("%d → %d", ctx.Model.Stock, ctx.Model.Stock+ctx.Model.Quantity)
 				}),
 			BadgeColumn("Status").
-				StateFn(func(v string, _ *ctxDriver.TableCell[Line]) string {
+				StateFn(func(v string, _ *ctxdriver.TableCell[Line]) string {
 					return map[string]string{Ready: "Ready", Warning: "Check", Skipped: "Skipped"}[v]
 				}).
-				VariantFn(func(ctx *ctxDriver.TableCell[Line]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[Line]) badgeConfig.BadgeVariant {
 					switch ctx.Model.Status {
 					case Skipped:
 						return badgeConfig.BadgeDestructive

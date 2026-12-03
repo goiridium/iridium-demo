@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
@@ -19,28 +19,28 @@ func NewViewPage() pages.IPanelPage {
 	return PanelFormRecordPage("view", CategoryDetails()).
 		HeaderComponents(preview.Button("categories-view")).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Category]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Category]) string {
 			return ctx.Model.Name
 		}).
 		HeaderActions(
 			RecordAction("edit", driver).
 				Label("Edit").
 				Icon(icons.Pencil).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Category]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Category]) error {
 					ctx.Redirect(fmt.Sprintf("/categories/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-category", driver).
-				Can(func(ctx *ctxPanel.PanelPageRecord[database.Category]) bool { return database.IsAdminContext(ctx) }).
+				Can(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool { return database.IsAdminContext(ctx) }).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Category").
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Category").
-				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Category]) bool {
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Category]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Category]) error {
 					var products, children int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Product{}).
@@ -71,7 +71,7 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.Category]) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool {
 			return true
 		}).
 		ContentSize(enum.PageSize6Xl)

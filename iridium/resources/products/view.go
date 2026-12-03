@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
@@ -22,10 +22,10 @@ func NewViewPage() pages.IPanelPage {
 		// Named, because the suppliers table's own routes use {id}.
 		RecordParam("product").
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[database.Product]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) string {
 			return ctx.Model.Name
 		}).
-		DescriptionFn(func(ctx *ctxPanel.PanelPageRecord[database.Product]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) string {
 			return "Viewing product #" + fmt.Sprint(ctx.Model.ID)
 		}).
 		// The other side of the supplier relationship.
@@ -37,22 +37,22 @@ func NewViewPage() pages.IPanelPage {
 			RecordAction("edit", driver).
 				Label("Edit").
 				Icon(icons.Pencil).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Product]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Product]) error {
 					ctx.Redirect(fmt.Sprintf("/products/%d/edit", ctx.Model.ID))
 					return nil
 				}),
 			RecordAction("delete-product", driver).
-				Can(func(ctx *ctxPanel.PanelPageRecord[database.Product]) bool { return database.IsAdminContext(ctx) }).
+				Can(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool { return database.IsAdminContext(ctx) }).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Product").
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Product").
 				ConfirmationMessage("This permanently removes the product from the catalogue.").
-				HiddenFn(func(ctx *ctxPanel.PanelPageRecord[database.Product]) bool {
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
-				Callback(func(ctx *ctxPanel.PanelPageRecord[database.Product]) error {
+				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Product]) error {
 					var orders int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Order{}).
@@ -77,7 +77,7 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxPanel.PanelPageRecord[database.Product]) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool {
 			return true
 		}).
 		ContentSize(enum.PageSize10Xl)

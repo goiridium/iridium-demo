@@ -19,9 +19,9 @@ import (
 	"github.com/goiridium/iridium-icons/icon/icons"
 	buttonConfig "github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/notification"
@@ -86,7 +86,7 @@ func GetProductTable() *ProductTable {
 		Columns(
 			ImageColumn("ImageURL").
 				Label("Photo").
-				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) string {
 					return uploads.Image("products", value, ctx.Model.Artwork)
 				}),
 			TextColumn("SKU").
@@ -100,7 +100,7 @@ func GetProductTable() *ProductTable {
 			BadgeColumn("DiscountPct").
 				Label("Offer").
 				Variant(badgeConfig.BadgeSecondary).
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Product]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) string {
 					if ctx.Model.DiscountPct == 0 {
 						return "—"
 					}
@@ -113,11 +113,11 @@ func GetProductTable() *ProductTable {
 					{Key: "archived", Value: "Archived"},
 				}).
 				Required().
-				AuthorizeUsing(func(ctx *ctxTable.InlineEdit[database.Product]) bool {
+				AuthorizeUsing(func(ctx *ctxtable.InlineEdit[database.Product]) bool {
 					_, ok := ctx.User()
 					return ok
 				}).
-				UpdateUsing(func(state string, ctx *ctxTable.InlineEdit[database.Product]) error {
+				UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[database.Product]) error {
 					ctx.Model.Status = state
 					_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)
 					return err
@@ -127,36 +127,36 @@ func GetProductTable() *ProductTable {
 				Label("Price (CAD)").
 				Sortable().
 				Toggleable().
-				StateFn(func(value string, ctx *ctxDriver.TableCell[database.Product]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) string {
 					return fmt.Sprintf("$%.2f", ctx.Model.Price)
 				}),
 			BadgeColumn("Cost").
 				Label("Margin").
 				Toggleable().
-				StateFn(func(_ string, ctx *ctxDriver.TableCell[database.Product]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) string {
 					if ctx.Model.Cost == 0 {
 						return "—"
 					}
 					return fmt.Sprintf("%.0f%%", ctx.Model.MarginPct())
 				}).
-				VariantFn(func(ctx *ctxDriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
 					if ctx.Model.Cost > 0 && ctx.Model.MarginPct() < 20 {
 						return badgeConfig.BadgeDestructive
 					}
 					return badgeConfig.BadgeSecondary
 				}).
-				CellTooltipFn(func(ctx *ctxDriver.TableCell[database.Product]) string {
+				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Product]) string {
 					return fmt.Sprintf("Sells for $%.2f, costs $%.2f", ctx.Model.SalePrice(), ctx.Model.Cost)
 				}),
 			IconColumn("Featured").
 				Label("").
-				IconFn(func(ctx *ctxDriver.TableCell[database.Product]) *icon.Icon {
+				IconFn(func(ctx *ctxdriver.TableCell[database.Product]) *icon.Icon {
 					if ctx.Model.Featured {
 						return icons.Star
 					}
 					return nil
 				}).
-				CellTooltipFn(func(ctx *ctxDriver.TableCell[database.Product]) string {
+				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Product]) string {
 					if ctx.Model.Featured {
 						return "Featured"
 					}
@@ -165,7 +165,7 @@ func GetProductTable() *ProductTable {
 			CustomColumn("Category").
 				Label("Category").
 				Toggleable().
-				ComponentFn(func(ctx *ctxDriver.TableCell[database.Product]) templ.Component {
+				ComponentFn(func(ctx *ctxdriver.TableCell[database.Product]) templ.Component {
 					return categoryChip(ctx.Request.Context(), ctx.Model.CategoryID)
 				}),
 		).
@@ -179,7 +179,7 @@ func GetProductTable() *ProductTable {
 			SelectFilter("category_id").
 				Label("Category").
 				Searchable().
-				OptionsFn(func(ctx *ctxDriver.Column) []collections.Pair[string, string] {
+				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
 					return database.CategoryPairs(ctx.Request.Context())
 				}),
 			SwitchFilter("featured").
@@ -207,7 +207,7 @@ func GetProductTable() *ProductTable {
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Restock 10"}).
 				Icon(icons.Plus).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Product]) error {
 					ctx.Model.Stock += 10
 					if _, err := gormdriver.New[database.Product]().
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
@@ -227,7 +227,7 @@ func GetProductTable() *ProductTable {
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Toggle featured"}).
 				Icon(icons.Star).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Product]) error {
 					ctx.Model.Featured = !ctx.Model.Featured
 					if _, err := gormdriver.New[database.Product]().
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
@@ -249,7 +249,7 @@ func GetProductTable() *ProductTable {
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "View"}).
 				Icon(icons.Eye).
-				Callback(func(ctx *ctxTable.TableRowAction[database.Product]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[database.Product]) error {
 					ctx.Redirect(fmt.Sprintf("/products/%d/view", ctx.Model.ID))
 					return nil
 				}),
@@ -259,7 +259,7 @@ func GetProductTable() *ProductTable {
 				Label("Selected inventory value").
 				Icon(icons.DollarSign).
 				Style(buttonConfig.ButtonStyleOutline).
-				Callback(func(ctx *ctxTable.TableBulkAction[database.Product]) error {
+				Callback(func(ctx *ctxtable.TableBulkAction[database.Product]) error {
 					var value float64
 					for _, model := range ctx.Models {
 						value += model.Price * float64(model.Stock)
@@ -273,15 +273,15 @@ func GetProductTable() *ProductTable {
 			BulkAction("archive").
 				Label("Archive selected").
 				Icon(icons.Archive).
-				Can(func(ctx *ctxTable.TableBulkAction[database.Product]) bool { return database.IsAdminContext(ctx) }).
+				Can(func(ctx *ctxtable.TableBulkAction[database.Product]) bool { return database.IsAdminContext(ctx) }).
 				RequiresConfirmation().
 				ConfirmationTitle("Archive selected products?").
 				ConfirmationMessage("These products can be restored using the status column.").
 				Style(buttonConfig.ButtonStyleOutline).
-				HiddenFn(func(ctx *ctxTable.Table[database.Product]) bool {
+				HiddenFn(func(ctx *ctxtable.Table[database.Product]) bool {
 					return !database.IsAdminContext(ctx)
 				}).
-				Callback(func(ctx *ctxTable.TableBulkAction[database.Product]) error {
+				Callback(func(ctx *ctxtable.TableBulkAction[database.Product]) error {
 					var count int
 					for _, model := range ctx.Models {
 						if model.Status == "active" {
@@ -310,12 +310,12 @@ func GetProductForm() *ProductForm {
 	driver := gormdriver.New[database.Product]()
 	return Form(driver).
 		WarnOnUnsavedChanges().
-		RequiresConfirmationFn(func(ctx *ctxForm.FormSubmit[database.Product]) bool {
+		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[database.Product]) bool {
 			model, err := ctx.FormModel()
 			return err == nil && model.Price > 0 && model.MarginPct() < 0
 		}).
 		ConfirmationTitle("Sell below cost?").
-		ConfirmationMessageFn(func(ctx *ctxForm.FormSubmit[database.Product]) string {
+		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[database.Product]) string {
 			model, err := ctx.FormModel()
 			if err != nil {
 				return ""
@@ -341,12 +341,12 @@ func GetProductForm() *ProductForm {
 						Label("Category").
 						Required().
 						Searchable().
-						OptionsFn(func(ctx *ctxForm.Field[database.Product]) []collections.Pair[string, string] {
+						OptionsFn(func(ctx *ctxform.Field[database.Product]) []collections.Pair[string, string] {
 							return database.CategoryPairs(ctx.Request.Context())
 						}).
 						Live().
 						// Suggest the next SKU for the category while the SKU is empty.
-						AfterStateUpdated(func(state string, ctx *ctxForm.Field[database.Product]) (string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxform.Field[database.Product]) (string, error) {
 							if sku, _ := ctx.Get("SKU"); sku == "" && state != "" {
 								if next := nextSKU(ctx.Request.Context(), state); next != "" {
 									return state, ctx.Set("SKU", next)
@@ -363,7 +363,7 @@ func GetProductForm() *ProductForm {
 						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Hash).
 						Description("Such as CMP-042. A category suggests one.").
-						ValidateFn(func(ctx *ctxForm.Field[database.Product]) error {
+						ValidateFn(func(ctx *ctxform.Field[database.Product]) error {
 							sku, _ := ctx.Get("SKU")
 							var others []database.Product
 							query := database.DB.WithContext(ctx.Request.Context()).
@@ -432,7 +432,7 @@ func GetProductForm() *ProductForm {
 						Live().
 						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.ShoppingBag).
-						DescriptionFn(func(ctx *ctxForm.Field[database.Product]) string {
+						DescriptionFn(func(ctx *ctxform.Field[database.Product]) string {
 							stock, err := ctx.GetAs[int]("Stock")
 							switch {
 							case err != nil:
@@ -490,7 +490,7 @@ func GetProductForm() *ProductForm {
 }
 
 // marginPanel reads the live draft and explains what the price earns.
-func marginPanel(field *ctxForm.Field[database.Product]) templ.Component {
+func marginPanel(field *ctxform.Field[database.Product]) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		price, _ := field.GetAs[float64]("Price")
 		cost, _ := field.GetAs[float64]("Cost")
@@ -583,7 +583,7 @@ func QuickProductForm() *ProductForm {
 				Required().
 				MinValue(0),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[database.Product]) error {
+		Action(func(ctx *ctxform.FormSubmit[database.Product]) error {
 			if _, err := ctx.Save(); err != nil {
 				return err
 			}
