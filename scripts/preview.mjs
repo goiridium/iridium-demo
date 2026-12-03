@@ -1,4 +1,4 @@
-// A static file server with the same application fallback as Pages.
+// A static file server with the same application fallback as the deployed site.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

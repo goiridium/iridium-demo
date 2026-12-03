@@ -1,4 +1,4 @@
-// Builds a static Pages artifact using the cached private Iridium module.
+// Builds the static site using the cached private Iridium module.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ process.stdout.write('Building browser WASM…\n');
 go(['build', '-trimpath', '-ldflags=-s -w', '-o', path.join(cache, 'iridium.wasm'), '.'], { GOOS: 'js', GOARCH: 'wasm', CGO_ENABLED: '0' });
 const wasm = fs.readFileSync(path.join(cache, 'iridium.wasm'));
 const gz = zlib.gzipSync(wasm, { level: 9 });
-if (gz.length > 25 * 1048576) throw new Error('Compressed WASM exceeds the Cloudflare Pages 25 MiB file limit');
+if (gz.length > 25 * 1048576) throw new Error('Compressed WASM exceeds the 25 MiB Cloudflare static asset limit');
 const hash = createHash('sha256').update(gz).digest('hex').slice(0, 16);
 const name = `iridium.${hash}.wasm.gz`;
 fs.rmSync(dist, { recursive: true, force: true });
@@ -38,7 +38,7 @@ for (const [p, directory] of walk(assets)) fs.chmodSync(p, directory ? 0o755 : 0
 fs.writeFileSync(path.join(rt, 'manifest.json'), JSON.stringify({ wasm: name, iridium: irVersion, go: go(['version']).trim(), rawBytes: wasm.length, gzipBytes: gz.length }, null, 2) + '\n');
 const worker = path.join(dist, 'sw.js');
 fs.writeFileSync(worker, fs.readFileSync(worker, 'utf8').replace('__IRIDIUM_BUILD__', hash));
-for (const [p, directory] of walk(dist)) if (!directory && fs.statSync(p).size > 25 * 1048576) throw new Error(`${p} exceeds the Pages file limit`);
+for (const [p, directory] of walk(dist)) if (!directory && fs.statSync(p).size > 25 * 1048576) throw new Error(`${p} exceeds the 25 MiB Cloudflare static asset limit`);
 const mb = n => (n / 1048576).toFixed(2) + ' MiB';
 console.log(`Iridium ${irVersion}: ${mb(wasm.length)} raw → ${mb(gz.length)} gzip; ${((Date.now()-started)/1000).toFixed(1)}s build`);
 

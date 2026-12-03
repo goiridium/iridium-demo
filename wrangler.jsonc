@@ -1,0 +1,7 @@
+{
+  // Static demo: an assets-only Worker serving dist/ on the custom domain.
+  "name": "iridium-demo",
+  "compatibility_date": "2026-10-11",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "demo.goiridium.dev", "custom_domain": true }]
+}
