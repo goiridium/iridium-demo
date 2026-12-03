@@ -16,6 +16,9 @@ func newConfig() *config.IridiumConfig {
 	cfg.AppEnv = config.EnvDevelopment
 	cfg.AppPort = "8080"
 	cfg.InternalLogLevel = config.LogLevelError
+	// The app answers from the same machine as the browser, so inputs refresh
+	// on every keystroke instead of waiting for the user to pause.
+	cfg.InputDebounceMs = 0
 	cfg.AppKey = nativeKey("IRIDIUM_APP_KEY", 64)
 	cfg.AppEncryptionKey = nativeKey("IRIDIUM_APP_ENCRYPTION_KEY", 32)
 	return cfg

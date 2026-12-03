@@ -8,7 +8,6 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-demo/database"
@@ -213,7 +212,6 @@ func GetSupplierForm() *SupplierForm {
 						Required().
 						Email().
 						Live().
-						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Mail).
 						// Live uniqueness check: another supplier's address is rejected as you type.
 						ValidateFn(func(ctx *ctxform.Field[database.Supplier]) error {
@@ -245,7 +243,6 @@ func GetSupplierForm() *SupplierForm {
 						MaxValue(90).
 						DefaultValueAs(7).
 						Live().
-						Debounce(200*time.Millisecond).
 						PrefixIcon(icons.Clock).
 						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) string {
 							days, err := ctx.GetAs[int]("LeadTimeDays")

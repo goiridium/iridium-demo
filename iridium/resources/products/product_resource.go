@@ -8,7 +8,6 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-demo/database"
@@ -360,7 +359,6 @@ func GetProductForm() *ProductForm {
 						Required().
 						Pattern(`^[A-Z]{3}-[0-9]{3,5}$`).
 						Live().
-						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Hash).
 						Description("Such as CMP-042. A category suggests one.").
 						ValidateFn(func(ctx *ctxform.Field[database.Product]) error {
@@ -403,7 +401,6 @@ func GetProductForm() *ProductForm {
 						MinValue(0).
 						Label("Price (CAD)").
 						Live().
-						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.DollarSign),
 					FormInput("Cost").
 						ColumnSpanFixed(1).
@@ -413,7 +410,6 @@ func GetProductForm() *ProductForm {
 						Label("Unit cost (CAD)").
 						Description("Set by deliveries.").
 						Live().
-						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.Banknote),
 					FormRange("DiscountPct").
 						ColumnSpanFixed(1).
@@ -430,7 +426,6 @@ func GetProductForm() *ProductForm {
 						MinValue(0).
 						Label("Stock").
 						Live().
-						Debounce(250*time.Millisecond).
 						PrefixIcon(icons.ShoppingBag).
 						DescriptionFn(func(ctx *ctxform.Field[database.Product]) string {
 							stock, err := ctx.GetAs[int]("Stock")

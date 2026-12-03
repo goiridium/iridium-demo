@@ -518,7 +518,6 @@ func GetOrderForm() *OrderForm {
 								Required().
 								MaxLength(32).
 								Live().
-								Debounce(150*time.Millisecond).
 								PrefixIcon(icons.Hash),
 							FormRadio("Status").
 								ColumnSpanFull().
@@ -572,7 +571,6 @@ func GetOrderForm() *OrderForm {
 										Number().
 										ModeNumeric().
 										Live().
-										Debounce(150*time.Millisecond).
 										Required().
 										MinValue(1).
 										MaxValue(10000),
@@ -582,7 +580,6 @@ func GetOrderForm() *OrderForm {
 										Float().
 										ModeDecimal().
 										Live().
-										Debounce(150*time.Millisecond).
 										Required().
 										MinValue(0),
 								),
