@@ -8,7 +8,7 @@
     window.Alpine.interceptInit(element => {
       // Pending charts are empty. Ignoring them also skips Alpine's initialisation marker,
       // allowing the chart loader and attribute observer to create separate chart scopes.
-      if (element.hasAttribute('data-apex-chart-pending')) element.removeAttribute('x-ignore');
+      if (element.hasAttribute('data-chart-pending')) element.removeAttribute('x-ignore');
     });
   }, { once: true });
 
