@@ -6,8 +6,8 @@ github.com/andybalholm/cascadia v1.3.5 h1:RLjq12WJy58dN6eCIQrz0bAGZkztHWsEPFxP53
 github.com/andybalholm/cascadia v1.3.5/go.mod h1:BLRmbRjpEtNKieZOCCvYj4RqN+KRA41GBe/5O+G93kM=
 github.com/go-playground/form v3.1.4+incompatible h1:lvKiHVxE2WvzDIoyMnWcjyiBxKt2+uFJyZcPYWsLnjI=
 github.com/go-playground/form v3.1.4+incompatible/go.mod h1:lhcKXfTuhRtIZCIKUeJ0b5F207aeQCPbZU09ScKjwWg=
-github.com/goiridium/iridium v0.2.0-alpha.8 h1:wH8JnjomQ54tPLaHoWrrapl7dQe476TiAhao9fF2cOM=
-github.com/goiridium/iridium v0.2.0-alpha.8/go.mod h1:DPxdvd15uK8INcKMU9KARTlxWGaSaSVQLB+m1bt0QVI=
+github.com/goiridium/iridium v0.2.0-alpha.9 h1:nJgnopXHfGIhxIE10jg3TqrJCF5N2HJ3dumtBawvaB8=
+github.com/goiridium/iridium v0.2.0-alpha.9/go.mod h1:DPxdvd15uK8INcKMU9KARTlxWGaSaSVQLB+m1bt0QVI=
 github.com/goiridium/iridium-icons v1.1.0 h1:OpsRIu3FY8VXEI6pIskhmDxYPBSbwf3gIqHdX6k9K9s=
 github.com/goiridium/iridium-icons v1.1.0/go.mod h1:cyZVRLR16xOJUGRudf8uQ4skeYK6cbaM4t3/tQdyWGw=
 github.com/goiridium/iridium-layout-manager v0.8.3 h1:ddVZqRsw0tO72x4aN7lf0PJlRf+ZEr3RFZQZpjObbZ0=
