@@ -45,6 +45,11 @@ html.demo-source-open { overflow: hidden; }
   .demo-source-status { position: sticky; bottom: 0; background: var(--source-bg); }
   .demo-source-status:empty { min-height: 0; padding-block: 0; border-top-width: 0; }
 }
+/* On a phone or a touch screen, long lines wrap rather than scroll sideways: a code block that also
+   scrolls sideways takes the swipes meant for scrolling down through the file. */
+@media (max-width: 640px), (pointer: coarse) {
+  .demo-source-code { overflow-x: hidden; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+}
 @media (prefers-reduced-motion: reduce) { .demo-source-drawer[open] { animation: none; } }
 .demo-login-source { display: flex; justify-content: center; margin-top: 1.25rem; }
 .demo-color-dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 9999px; border: 1px solid rgba(0, 0, 0, .18); vertical-align: -1px; }
