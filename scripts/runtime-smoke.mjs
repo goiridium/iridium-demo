@@ -10,14 +10,17 @@ let manifest = JSON.parse(fs.readFileSync(path.join(root, 'dist/runtime/manifest
 const gzip = fs.readFileSync(path.join(root, 'dist/runtime', manifest.wasm));
 const handlers = new Map();
 let downloads = 0;
+// The browser kept a 404 for a build it asked for before the edge had it.
+let cachedNotFound = false;
 globalThis.crypto ??= webcrypto;
 globalThis.self = globalThis;
 globalThis.location = new URL('http://localhost');
 globalThis.addEventListener = (name, handler) => handlers.set(name, handler);
 globalThis.importScripts = () => vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/runtime/wasm_exec.js'), 'utf8'));
-globalThis.fetch = async url => {
+globalThis.fetch = async (url, options = {}) => {
   if (url === '/runtime/manifest.json') return Response.json(manifest);
   assert.equal(url, '/runtime/' + manifest.wasm, 'Only the runtime goes to the network');
+  if (cachedNotFound && options.cache !== 'reload') return new Response('Not found', { status: 404 });
   downloads++;
   let offset = 0;
   return new Response(new ReadableStream({ pull(controller) {
@@ -74,11 +77,12 @@ try {
   reader = stream.body.getReader();
   assert.equal((await reader.read()).done, false);
   manifest = { ...manifest, wasm: 'iridium.0000000000000000.wasm.gz' };
+  cachedNotFound = true;
   const restarted = await boot();
   assert.notEqual(first.instance, restarted.instance, 'A new build must restart Go');
   assert.equal(downloads, 2);
   while (!(await reader.read()).done) {}
-  console.log('Worker: download byte progress, split gzip header, boot deduplication, routing, request limits and restart with active SSE passed');
+  console.log('Worker: download byte progress, split gzip header, boot deduplication, routing, request limits and restart with active SSE, past a cached 404, passed');
 } finally {
   await reader?.cancel();
   globalThis.irStop?.();

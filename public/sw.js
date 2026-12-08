@@ -46,7 +46,11 @@ function start(manifest) {
     const m = await manifest;
     running = m.wasm;
     report('download', 0, m.gzipBytes);
-    const response = await fetch(RT + m.wasm);
+    let response = await fetch(RT + m.wasm);
+    // The WASM is cached as immutable, and the host applies that header to a
+    // 404 too. A browser that asked for a new build before it reached the
+    // edge keeps that 404, so ask the server once more past the cache.
+    if (response.status === 404) response = await fetch(RT + m.wasm, { cache: 'reload' });
     if (!response.ok) throw new Error(`${m.wasm}: ${response.status}`);
     // Inspect the payload because a server may already have decoded gzip.
     const reader = response.body.getReader();
