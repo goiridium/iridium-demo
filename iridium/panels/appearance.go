@@ -1,6 +1,7 @@
 package panels
 
 import (
+	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -72,5 +73,8 @@ func appearanceAction() *actions.MenuActionResolvable[*ctxpanel.PanelMenu, any] 
 		Icon(icons.Palette).
 		ModalTitle("Appearance").
 		ModalDescription("Pick a palette. Your choice is saved in this browser.").
-		ModalForm(picker)
+		ModalForm(picker).
+		// On a phone the user menu sits in the sidebar, which covers the modal
+		// unless it closes first. closeMobileSidebar does nothing on a desktop.
+		Attributes(templ.Attributes{"x-on:click": "closeMobileSidebar()"})
 }
