@@ -4,11 +4,11 @@ go 1.27.2
 
 require (
 	github.com/a-h/templ v0.3.1118
-	github.com/goiridium/iridium v0.3.0-alpha.4
+	github.com/goiridium/iridium v0.3.0-alpha.5
 	github.com/goiridium/iridium-icons v1.2.0
-	github.com/goiridium/iridium-layout-manager v0.8.5
-	github.com/goiridium/iridium-logger v0.3.6
-	github.com/goiridium/iridium-widget-gallery v0.3.5
+	github.com/goiridium/iridium-layout-manager v0.8.6
+	github.com/goiridium/iridium-logger v0.3.7
+	github.com/goiridium/iridium-widget-gallery v0.3.6
 	github.com/google/uuid v1.6.0
 	github.com/ncruces/go-sqlite3/gormlite v0.34.0
 	golang.org/x/crypto v0.58.0
