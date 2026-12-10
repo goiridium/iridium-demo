@@ -115,6 +115,8 @@ func importForm() *ImportForm {
 					}
 					if err := inventory.Store(id, name, data); err != nil {
 						ctx.Fail(err.Error())
+					} else {
+						notifyLoaded(ctx, id)
 					}
 					ctx.Trigger("refresh-table", nil)
 					ctx.Trigger(inventory.Changed, nil)
@@ -200,10 +202,27 @@ func loadSample() *page.HeaderAction[Import] {
 				return nil
 			}
 			inventory.LoadSample(id)
+			notifyLoaded(ctx, id)
 			ctx.Trigger("refresh-table", nil)
 			ctx.Trigger(inventory.Changed, nil)
 			return nil
 		})
+}
+
+// notifyLoaded says how many hosts the inventory holds and how many need
+// fixing. On a phone the table sits below the fold, so without it Load sample
+// and an upload seem to do nothing.
+func notifyLoaded(ctx ctxbase.CustomContext, userID uint) {
+	_, lines := inventory.Lines(userID)
+	_, _, skipped, _ := inventory.Counts(lines)
+	description := "All of them are ready to add. Review them in the table below."
+	if skipped > 0 {
+		description = fmt.Sprintf("%d of them need fixing. Fix them in the table below.", skipped)
+	}
+	notification.New("Loaded " + inventory.Hosts(len(lines))).
+		Description(description).
+		Success().
+		Send(ctx)
 }
 
 // downloadSample links to the sample file, to edit and upload again.
