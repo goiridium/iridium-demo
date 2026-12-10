@@ -82,6 +82,9 @@ html { scroll-behavior: smooth; }
 /* The control room's layout grid keeps its columns at every width. When it is too narrow for them, on a phone or beside the sidebar on a tablet, each block takes a full row. */
 .lm-grid[data-lm-grid] { container-type: inline-size; }
 @container (max-width: 40rem) { .lm-grid[data-lm-grid] > .lm-block { grid-column: 1 / -1; } }
+.demo-status-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; height: auto; padding: .7rem 1rem; }
+.demo-status-line strong { font-size: .92rem; }
+.demo-status-line span { color: var(--demo-muted); }
 .demo-callout-ok { border-color: color-mix(in oklab, #16a34a 45%, var(--demo-border)); }
 .demo-callout-warn { border-color: color-mix(in oklab, #d97706 60%, var(--demo-border)); background: color-mix(in oklab, #f59e0b 9%, var(--demo-surface)); }
 .demo-callout-bad { border-color: color-mix(in oklab, #dc2626 55%, var(--demo-border)); background: color-mix(in oklab, #ef4444 8%, var(--demo-surface)); }

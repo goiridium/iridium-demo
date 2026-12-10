@@ -354,7 +354,7 @@ func TestFleetImport(t *testing.T) {
 	before := len(telemetry.Default.Snapshot())
 
 	_, page := s.get("/ops/import")
-	for _, want := range []string{"Load sample", "/ops/import/sample.csv", "Defaults for new hosts", "NO INVENTORY YET", "table-settings"} {
+	for _, want := range []string{"Load sample", "/ops/import/sample.csv", "Defaults for new hosts", "No inventory yet", "table-settings"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("the import page is missing %q", want)
 		}

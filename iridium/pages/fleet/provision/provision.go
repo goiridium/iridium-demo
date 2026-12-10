@@ -68,7 +68,7 @@ func NewImportPage() pages.IPanelPage {
 }
 
 func profileOptions() []collections.Pair[string, string] {
-	out := []collections.Pair[string, string]{{Key: "", Value: "Each role's default"}}
+	var out []collections.Pair[string, string]
 	for _, p := range telemetry.ProfileOptions() {
 		out = append(out, collections.Pair[string, string]{Key: p[0], Value: p[1]})
 	}
@@ -81,7 +81,7 @@ func importForm() *ImportForm {
 		ID("import-hosts-form").
 		SubmitLabel("Add hosts").
 		DisableSuccessNotification().
-		SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
+		SchemaColumnsFixed(1).
 		// Confirm only when some hosts will be left behind.
 		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[Import]) bool {
 			_, lines := inventory.Lines(userID(ctx))
@@ -125,21 +125,20 @@ func importForm() *ImportForm {
 				ComponentFn(summaryField),
 			FormFieldSet("defaults").
 				Label("Defaults for new hosts").
-				ColumnSpanFull().
-				SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
+				SchemaColumns(map[string]int{"xs": 1, "md": 3}).
 				Schema(
-					FormRadio("FanProfile").
-						Label("Fan curve for hosts that don't set one").
-						DefaultValue("").
+					FormSelect("FanProfile").
+						Label("Fan curve").
+						Description("For hosts that don't set one.").
+						Placeholder("Each role's default").
 						Options(profileOptions()),
 					FormSwitch("Maintenance").
 						Label("Start in maintenance").
-						Description("The alert rules skip new hosts until you end maintenance on each one."),
-					FormTextArea("Notes").
+						Description("Alert rules skip them until it ends."),
+					FormInput("Notes").
 						Label("Notes").
-						ColumnSpanFull().
 						Placeholder("Ticket, purchase order, who racked them…").
-						MaxLength(500),
+						MaxLength(200),
 				),
 		).
 		Action(addHosts).
@@ -260,27 +259,32 @@ func summaryField(field *ctxform.Field[Import]) templ.Component {
 	return summary(userID(field))
 }
 
-// summary counts the inventory. It reloads itself whenever the table, a modal
-// or Load sample changes the inventory.
+// summary is one status line under the upload with the inventory's counts.
+// It reloads itself whenever the table, a modal or Load sample
+// changes the inventory.
 func summary(id uint) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		file, lines := inventory.Lines(id)
+		room := telemetry.Default.Room()
 		attrs := fmt.Sprintf(`hx-get="/ops%s/summary" hx-trigger="%s from:body" hx-target="this" hx-swap="outerHTML"`, Route, inventory.Changed)
-		if len(lines) == 0 {
-			_, err := fmt.Fprintf(w, `<div class="demo-callout" role="status" %s><p class="demo-eyebrow">NO INVENTORY YET</p><p>Upload a file, or use Load sample in the header. Its hosts appear in the table below, each checked against the fleet.</p><p>The server room has space for %d more hosts.</p></div>`,
-				attrs, telemetry.Default.Room())
-			return err
+		tone, headline, detail := "", "No inventory yet", fmt.Sprintf("Upload a file, or use Load sample in the header. Room for %d more.", room)
+		if len(lines) > 0 {
+			ready, check, skipped, left := inventory.Counts(lines)
+			tone, headline = "demo-callout-ok", hosts(ready+check)+" ready to add"
+			switch {
+			case ready+check == 0:
+				tone, headline = "demo-callout-bad", "No host can be added yet"
+			case skipped > 0:
+				tone, headline = "demo-callout-warn", fmt.Sprintf("%d of %s need fixing", skipped, hosts(len(lines)))
+			}
+			fix := ""
+			if skipped > 0 {
+				fix = " Click a skipped host to fix it."
+			}
+			detail = fmt.Sprintf("Ready %d · Check %d · Skipped %d · Left out %d. %s.%s Room for %d more.", ready, check, skipped, left, file, fix, room)
 		}
-		ready, check, skipped, left := inventory.Counts(lines)
-		tone, headline := "demo-callout-ok", hosts(ready+check)+" ready to add"
-		switch {
-		case ready+check == 0:
-			tone, headline = "demo-callout-bad", "No host can be added yet"
-		case skipped > 0:
-			tone, headline = "demo-callout-warn", fmt.Sprintf("%d of %s need fixing", skipped, hosts(len(lines)))
-		}
-		_, err := fmt.Fprintf(w, `<div class="demo-callout %s" role="status" %s><p class="demo-eyebrow">%s</p><strong>%s</strong><dl><div><dt>Ready</dt><dd>%d</dd></div><div><dt>Check</dt><dd>%d</dd></div><div><dt>Skipped</dt><dd>%d</dd></div><div><dt>Left out</dt><dd>%d</dd></div></dl><p>Fix skipped hosts in the table: click one to edit it, or change its role or rack in the cells. Room for %d more hosts.</p></div>`,
-			tone, attrs, templ.EscapeString(file), templ.EscapeString(headline), ready, check, skipped, left, telemetry.Default.Room())
+		_, err := fmt.Fprintf(w, `<div class="demo-callout demo-status-line %s" role="status" %s><strong>%s</strong><span>%s</span></div>`,
+			tone, attrs, templ.EscapeString(headline), templ.EscapeString(detail))
 		return err
 	})
 }
