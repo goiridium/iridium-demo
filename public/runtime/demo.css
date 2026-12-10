@@ -82,9 +82,11 @@ html { scroll-behavior: smooth; }
 /* The control room's layout grid keeps its columns at every width. When it is too narrow for them, on a phone or beside the sidebar on a tablet, each block takes a full row. */
 .lm-grid[data-lm-grid] { container-type: inline-size; }
 @container (max-width: 40rem) { .lm-grid[data-lm-grid] > .lm-block { grid-column: 1 / -1; } }
-.demo-status-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; height: auto; padding: .7rem 1rem; }
-.demo-status-line strong { font-size: .92rem; }
-.demo-status-line span { color: var(--demo-muted); }
+.demo-badges { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; min-width: 0; max-width: 100%; align-self: center; }
+.demo-badge { --badge: var(--demo-muted); display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--badge) 35%, transparent); background: color-mix(in oklab, var(--badge) 12%, transparent); color: var(--badge); font-size: .75rem; font-weight: 550; line-height: 1.2; white-space: nowrap; }
+.demo-badge b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.demo-badge[data-zero="true"] { opacity: .55; }
+.demo-badge-plain { border-color: var(--demo-border); background: transparent; color: var(--demo-muted); }
 .demo-callout-ok { border-color: color-mix(in oklab, #16a34a 45%, var(--demo-border)); }
 .demo-callout-warn { border-color: color-mix(in oklab, #d97706 60%, var(--demo-border)); background: color-mix(in oklab, #f59e0b 9%, var(--demo-surface)); }
 .demo-callout-bad { border-color: color-mix(in oklab, #dc2626 55%, var(--demo-border)); background: color-mix(in oklab, #ef4444 8%, var(--demo-surface)); }
@@ -126,6 +128,9 @@ html { scroll-behavior: smooth; }
 .demo-popover h2 { margin: 0 0 .6rem; font-size: 1rem; font-weight: 600; }
 .demo-popover ul { margin: 0 0 1rem; padding-left: 1.1rem; display: grid; gap: .4rem; font-size: .875rem; line-height: 1.45; color: var(--muted-foreground); }
 .demo-popover strong { color: var(--foreground); }
+.demo-popover p { margin: 0 0 1rem; font-size: .875rem; line-height: 1.45; color: var(--muted-foreground); }
+.demo-popover code { font-size: .8em; padding: .05rem .3rem; border-radius: .25rem; background: var(--muted, rgb(127 127 127 / .15)); color: var(--foreground); }
+.demo-idea { padding-inline: .6rem; }
 
 /* On a phone the gallery's metric tiles stack one per row, which pushes the
    table under them far down. Two per row, a little smaller, keeps it close. */

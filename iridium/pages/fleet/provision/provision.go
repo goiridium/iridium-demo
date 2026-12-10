@@ -6,7 +6,6 @@
 package provision
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -54,10 +53,11 @@ func NewImportPage() pages.IPanelPage {
 		NavGroup("Configure").
 		NavIcon(icons.ServerCog).
 		NavOrder(2).
-		HeaderComponents(preview.Button("fleet-import")).
+		HeaderComponents(idea(), preview.Button("fleet-import")).
 		HeaderActions(loadSample(), downloadSample(), removeImported()).
 		CustomRoutes(func(mux wrapper.IMux) {
 			mux.HandleFunc("GET /sample.csv", sampleCSV)
+			// The status line above the inventory table reloads from here.
 			mux.HandleFunc("GET /summary", summaryRoute)
 		}).
 		FooterColumns(map[string]int{"xs": 1}).
@@ -92,12 +92,13 @@ func importForm() *ImportForm {
 		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[Import]) string {
 			_, lines := inventory.Lines(userID(ctx))
 			ready, check, skipped, _ := inventory.Counts(lines)
-			return fmt.Sprintf("%s fail their checks and won't be added. Fix them in the table first, or go ahead and add the other %s.", hosts(skipped), hosts(ready+check))
+			return fmt.Sprintf("%s fail their checks and won't be added. Fix them in the table first, or go ahead and add the other %s.", inventory.Hosts(skipped), inventory.Hosts(ready+check))
 		}).
 		Schema(
 			FormFileUpload("Files", uploads.Driver()).
 				Label("Inventory file (CSV)").
-				Description(uploadHint()).
+				Description(uploadWarning()).
+				Tooltip(uploadColumns).
 				Path(uploadPath).
 				Draggable().
 				AllowedExtensions([]string{".csv"}).
@@ -120,23 +121,22 @@ func importForm() *ImportForm {
 					ctx.Trigger(inventory.Changed, nil)
 					return state, nil
 				}),
-			FormCustom("summary").
-				ReadOnly().
-				ComponentFn(summaryField),
 			FormFieldSet("defaults").
 				Label("Defaults for new hosts").
-				SchemaColumns(map[string]int{"xs": 1, "md": 3}).
+				// One column on phones, two on tablets, one row on wide screens.
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 3}).
 				Schema(
 					FormSelect("FanProfile").
 						Label("Fan curve").
-						Description("For hosts that don't set one.").
+						Tooltip("For hosts that don't set their own.").
 						Placeholder("Each role's default").
 						Options(profileOptions()),
 					FormSwitch("Maintenance").
 						Label("Start in maintenance").
-						Description("Alert rules skip them until it ends."),
+						Tooltip("Alert rules skip the new hosts until you end maintenance on each one."),
 					FormInput("Notes").
 						Label("Notes").
+						ColumnSpan(map[string]int{"sm": 2, "lg": 1}).
 						Placeholder("Ticket, purchase order, who racked them…").
 						MaxLength(200),
 				),
@@ -147,22 +147,15 @@ func importForm() *ImportForm {
 		})
 }
 
-// uploadHint describes the file. File uploads don't work in the browser
-// build, so there it points to the sample instead.
-func uploadHint() string {
-	const columns = "Columns: name, role, rack, address, and optionally fan_profile and power_cap. Up to 64 hosts."
-	if uploads.Hint("") != "" {
-		return "File uploads don't work in the browser (WebAssembly) demo. Use Load sample in the header: it fills the table as an upload would. " + columns
-	}
-	return columns
-}
+const uploadColumns = "Columns: name, role, rack, address, and optionally fan_profile and power_cap. Up to 64 hosts."
 
-// hosts counts hosts in words: "1 host", "3 hosts".
-func hosts(n int) string {
-	if n == 1 {
-		return "1 host"
+// uploadWarning is empty, except in the browser build, where file uploads
+// don't work, so it points to the sample instead.
+func uploadWarning() string {
+	if uploads.Hint("") != "" {
+		return "File uploads don't work in the browser (WebAssembly) demo. Use Load sample in the header: it fills the table as an upload would."
 	}
-	return fmt.Sprintf("%d hosts", n)
+	return ""
 }
 
 func userID(ctx interface{ User() (user.IUser, bool) }) uint {
@@ -193,7 +186,7 @@ func addHosts(ctx *ctxform.FormSubmit[Import]) error {
 		return ctx.Halt("Nothing was added: " + err.Error() + ".")
 	}
 	inventory.Clear(id)
-	n := notification.New("Added " + hosts(len(added)) + " to the server room").
+	n := notification.New("Added " + inventory.Hosts(len(added)) + " to the server room").
 		Description("They boot cold and warm up over the next samples.").
 		Success()
 	n.Send(ctx)
@@ -248,45 +241,11 @@ func removeImported() *page.HeaderAction[Import] {
 		ConfirmationMessage("Every host added on this page leaves the fleet, and its alerts resolve.").
 		Callback(func(ctx *ctxpanel.PanelPage) error {
 			n := telemetry.Default.RemoveImported(database.ActorName(ctx))
-			notification.New("Removed " + hosts(n)).
+			notification.New("Removed " + inventory.Hosts(n)).
 				Send(ctx)
 			ctx.Reload()
 			return nil
 		})
-}
-
-func summaryField(field *ctxform.Field[Import]) templ.Component {
-	return summary(userID(field))
-}
-
-// summary is one status line under the upload with the inventory's counts.
-// It reloads itself whenever the table, a modal or Load sample
-// changes the inventory.
-func summary(id uint) templ.Component {
-	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
-		file, lines := inventory.Lines(id)
-		room := telemetry.Default.Room()
-		attrs := fmt.Sprintf(`hx-get="/ops%s/summary" hx-trigger="%s from:body" hx-target="this" hx-swap="outerHTML"`, Route, inventory.Changed)
-		tone, headline, detail := "", "No inventory yet", fmt.Sprintf("Upload a file, or use Load sample in the header. Room for %d more.", room)
-		if len(lines) > 0 {
-			ready, check, skipped, left := inventory.Counts(lines)
-			tone, headline = "demo-callout-ok", hosts(ready+check)+" ready to add"
-			switch {
-			case ready+check == 0:
-				tone, headline = "demo-callout-bad", "No host can be added yet"
-			case skipped > 0:
-				tone, headline = "demo-callout-warn", fmt.Sprintf("%d of %s need fixing", skipped, hosts(len(lines)))
-			}
-			fix := ""
-			if skipped > 0 {
-				fix = " Click a skipped host to fix it."
-			}
-			detail = fmt.Sprintf("Ready %d · Check %d · Skipped %d · Left out %d. %s.%s Room for %d more.", ready, check, skipped, left, file, fix, room)
-		}
-		_, err := fmt.Fprintf(w, `<div class="demo-callout demo-status-line %s" role="status" %s><strong>%s</strong><span>%s</span></div>`,
-			tone, attrs, templ.EscapeString(headline), templ.EscapeString(detail))
-		return err
-	})
 }
 
 func signedInUser(w http.ResponseWriter, r *http.Request) (uint, bool) {
@@ -306,7 +265,7 @@ func summaryRoute(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_ = summary(id).Render(r.Context(), w)
+	_ = inventory.Status(id).Render(r.Context(), w)
 }
 
 func sampleCSV(w http.ResponseWriter, _ *http.Request) {
@@ -314,4 +273,20 @@ func sampleCSV(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Disposition", `attachment; filename="inventory.csv"`)
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = io.WriteString(w, inventory.SampleCSV)
+}
+
+// idea is a lightbulb button in the header that opens a short note on how
+// the page is built.
+func idea() templ.Component {
+	return templ.Raw(`<button type="button" class="ir-btn-outline demo-idea" popovertarget="import-idea" aria-label="How this page works" title="How this page works"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></button>
+<div id="import-idea" popover class="demo-popover">
+<h2>How this page works</h2>
+<ul>
+<li>An upload or <strong>Load sample</strong> parses the CSV into a draft on the server, then sends two htmx events from Go: <code>refresh-table</code> reloads the table, and <code>fleet-import</code> reloads the badges.</li>
+<li>The badges are a templ component in the table's toolbar view hook. They listen for <code>fleet-import</code> and fetch a fresh copy from a custom route on this page.</li>
+<li>The tabs filter the table by each host's status. Every cell edit, modal save or <strong>Leave out</strong> checks the hosts again and sends the same events.</li>
+</ul>
+<p>Iridium renders the page; htmx events let custom pieces like these update with it.</p>
+<button type="button" class="ir-btn-outline" popovertarget="import-idea" popovertargetaction="hide">Close</button>
+</div>`)
 }

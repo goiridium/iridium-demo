@@ -3,6 +3,7 @@ package inventory
 import (
 	"context"
 	"fmt"
+	irtable "github.com/goiridium/iridium/core/table"
 	"io"
 
 	"github.com/a-h/templ"
@@ -177,6 +178,8 @@ func InventoryTable() *CandidateTable {
 			TextColumn("Note").
 				Placeholder("—"),
 		).
+		// The counts sit in the table's toolbar as badges.
+		ViewHookFn(irtable.HookToolbarStart, statusHook).
 		Filters(
 			TabFilter("Status").
 				AboveTable().
@@ -234,37 +237,52 @@ func candidateForm() *CandidateForm {
 		DriverFn(func(ctx *ctxdriver.Resolve) (driver.IDriver[Candidate], error) {
 			return Driver(userID(ctx)), nil
 		}).
-		SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
+		SchemaColumnsFixed(1).
 		Schema(
 			FormCustom("problem").
-				ColumnSpanFull().
 				ReadOnly().
 				ComponentFn(problemNote),
-			FormInput("Name").
-				Required().
-				MaxLength(31).
-				Description("Lowercase letters, digits and dashes."),
-			FormInput("Address").
-				Required().
-				Description("In 10.20.0.0/16."),
-			FormSelect("Role").
-				Required().
-				Native().
-				Options(options(telemetry.RoleOptions())),
-			FormSelect("Rack").
-				Required().
-				Native().
-				Options(rackOptions()),
-			FormSelect("FanProfile").
-				Label("Fan curve").
-				Native().
-				Nullable().
-				Placeholder("Default").
-				Options(options(telemetry.ProfileOptions())),
-			FormInput("PowerCap").
-				Label("Power cap (W)").
-				Numeric().
-				Description("0 uses the role's default."),
+			FormFieldSet("host").
+				Label("Host").
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
+				Schema(
+					FormInput("Name").
+						Required().
+						MaxLength(31).
+						Tooltip("Lowercase letters, digits and dashes, starting with a letter."),
+					FormInput("Address").
+						Required().
+						Tooltip("An IPv4 address in the server room's network, 10.20.0.0/16."),
+				),
+			FormFieldSet("placement").
+				Label("Placement").
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
+				Schema(
+					FormSelect("Role").
+						Required().
+						Native().
+						Options(options(telemetry.RoleOptions())),
+					FormSelect("Rack").
+						Required().
+						Native().
+						Options(rackOptions()),
+				),
+			FormFieldSet("power").
+				Label("Power and cooling").
+				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
+				Schema(
+					FormSelect("FanProfile").
+						Label("Fan curve").
+						Native().
+						Nullable().
+						Placeholder("Default").
+						Tooltip("Empty uses the fan curve set above the table.").
+						Options(options(telemetry.ProfileOptions())),
+					FormInput("PowerCap").
+						Label("Power cap (W)").
+						Numeric().
+						Tooltip("0 uses the role's default cap."),
+				),
 		).
 		Action(func(ctx *ctxform.FormSubmit[Candidate]) error {
 			if _, err := ctx.Save(); err != nil {
