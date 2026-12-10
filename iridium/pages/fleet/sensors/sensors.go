@@ -8,8 +8,10 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/pages/fleet/fleetui"
 	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/tablesettings"
 	"github.com/goiridium/iridium-demo/iridium/telemetry"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
@@ -64,12 +66,25 @@ func readings(hostID uint) *slicedriver.SliceDriver[telemetry.Reading] {
 }
 
 // GetSensorsTable is the live table of every sensor.
+// SensorTableSettings are the sensors table's per-user settings and defaults.
+var SensorTableSettings = tablesettings.Table{
+	Key:   "fleet-sensors",
+	Title: "Sensors table",
+	Defaults: database.TablePreferences{
+		Density: "comfortable", Pagination: "full", Infinite: true, Live: true, RowColours: true,
+	},
+	OptionalColumns: []collections.Pair[string, string]{
+		{Key: "Rack", Value: "Rack"},
+		{Key: "Kind", Value: "Kind"},
+		{Key: "Warn", Value: "Thresholds"},
+	},
+	Tabs:     pairs(telemetry.SensorKinds()),
+	RowTints: true,
+}
+
 func GetSensorsTable() *ReadingTable {
-	return Table().
+	t := Table().
 		ID(telemetry.FEID+"-sensors").
-		Live().
-		InfiniteScroll().
-		InfiniteScrollingBottomBar().
 		PerPage(40, 80, 160).
 		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[telemetry.Reading], error) {
 			return readings(0), nil
@@ -77,7 +92,12 @@ func GetSensorsTable() *ReadingTable {
 		TitleIcon(icons.Thermometer).
 		Title("Sensor readings").
 		EmptyMessage("No sensors match these filters.").
-		RowBackgroundColorFn(rowTint).
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Reading]) string {
+			if !SensorTableSettings.For(ctx).RowColours {
+				return ""
+			}
+			return rowTint(ctx)
+		}).
 		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Reading]) string {
 			return fleetui.HostURL(ctx.Model.HostID)
 		}).
@@ -85,7 +105,8 @@ func GetSensorsTable() *ReadingTable {
 		Filters(
 			TabFilter("Kind").
 				AboveTable().
-				Tabs(pairs(telemetry.SensorKinds())),
+				TabsFn(SensorTableSettings.VisibleTabs).
+				HiddenFn(SensorTableSettings.NoTabs),
 			SelectFilter("HostID").
 				Label("Host").
 				Multiple().
@@ -106,6 +127,7 @@ func GetSensorsTable() *ReadingTable {
 				Pinned().
 				Inline(),
 		)
+	return tablesettings.Apply(SensorTableSettings, t)
 }
 
 // HostSensors is one host's sensors, for the host's page.
@@ -142,6 +164,11 @@ func rowTint(ctx *ctxtable.TableRowAction[telemetry.Reading]) string {
 var stateColors = map[string]string{telemetry.SensorOK: "#16a34a", telemetry.SensorWarn: "#d97706", telemetry.SensorCrit: "#dc2626", telemetry.SensorOff: "#64748b"}
 
 func readingColumns(withHost bool) []table.IColumnResolvable[telemetry.Reading] {
+	// The sensors page can hide columns in its settings; a host's own sensor
+	// table shows them all.
+	hidden := func(column string) func(*ctxdriver.Column) bool {
+		return func(ctx *ctxdriver.Column) bool { return withHost && SensorTableSettings.Hidden(column)(ctx) }
+	}
 	var cols []table.IColumnResolvable[telemetry.Reading]
 	if withHost {
 		cols = append(cols,
@@ -149,6 +176,7 @@ func readingColumns(withHost bool) []table.IColumnResolvable[telemetry.Reading] 
 				Sortable().
 				Searchable(),
 			TextColumn("Rack").
+				ExcludeFn(hidden("Rack")).
 				Sortable().
 				Toggleable(),
 		)
@@ -158,6 +186,7 @@ func readingColumns(withHost bool) []table.IColumnResolvable[telemetry.Reading] 
 			Sortable().
 			Searchable(),
 		TextColumn("Kind").
+			ExcludeFn(hidden("Kind")).
 			Sortable().
 			Toggleable().
 			StateFn(func(v string, _ *ctxdriver.TableCell[telemetry.Reading]) string {
@@ -181,6 +210,7 @@ func readingColumns(withHost bool) []table.IColumnResolvable[telemetry.Reading] 
 			}),
 		TextColumn("Warn").
 			Label("Thresholds").
+			ExcludeFn(hidden("Warn")).
 			StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Reading]) string {
 				r := ctx.Model
 				if r.Warn == 0 && r.Crit == 0 {

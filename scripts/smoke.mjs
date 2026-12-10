@@ -283,6 +283,31 @@ try {
   await streamReader.cancel();
   await reading;
   streamReader = undefined;
+  // The Fleet monitor is the demo's first page. Its sampler runs in the
+  // service worker, so the live tables change between two requests.
+  const landing = await request('/');
+  assert.equal(landing.status, 303);
+  assert.equal(landing.headers.get('Location'), '/ops', 'The demo must open on the Fleet monitor');
+  for (const route of ['/ops/overview', '/ops/hosts', '/ops/hosts/1', '/ops/sensors', '/ops/alerts', '/ops/rules', '/ops/import']) {
+    const page = await request(route);
+    assert.equal(page.status, 200, route);
+    assert(page.html.includes(' | Iridium demo</title>'), `${route} must name the demo in its title`);
+  }
+  const firstSample = (await request('/ops/hosts')).html.match(/<tbody[\s\S]*<\/tbody>/)[0];
+  await new Promise(resolve => setTimeout(resolve, 4500));
+  const laterSample = (await request('/ops/hosts')).html.match(/<tbody[\s\S]*<\/tbody>/)[0];
+  assert.notEqual(firstSample, laterSample, 'The sampler must move the readings in the browser build');
+  const importPage = await request('/ops/import');
+  assert(importPage.html.includes("File uploads don't work in the browser (WebAssembly) demo"), 'The import page must explain that uploads are not available');
+  const sample = await request('/ops/import/sample', 'POST', new URLSearchParams());
+  assert.equal(sample.status, 204);
+  assert((await request('/ops/import/summary')).html.includes('3 of 9 hosts need fixing'));
+  const wizard = form((await request('/ops/import')).html);
+  wizard.fields.set('_iridium_confirmation', 'confirmed');
+  const added = await request(wizard.action, 'POST', wizard.fields);
+  assert.equal(added.status, 200, added.html);
+  assert((await request('/ops/hosts')).html.includes('web-05'), 'Imported hosts must join the fleet');
+  console.log('Fleet monitor: landing page, live sampler and host import passed');
   const signedOut = await request('/admin/menu/menu-actions/logout', 'POST', new URLSearchParams());
   assert.equal(signedOut.headers.get('HX-Redirect'), '/admin/login');
   assert.equal((await request('/admin/products')).status, 303, 'Signing out must clear the authenticated session');

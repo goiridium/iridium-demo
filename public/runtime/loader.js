@@ -61,7 +61,7 @@
       progress.value = 100;
       percent.textContent = '100%';
       // A first visit to a deep link must keep its path, query and fragment.
-      location.replace(['/', '/index.html', '/runtime/launch.html'].includes(location.pathname) ? '/admin' + location.search + location.hash : location.href);
+      location.replace(['/', '/index.html', '/runtime/launch.html'].includes(location.pathname) ? '/ops' + location.search + location.hash : location.href);
     } catch (error) {
       download.setAttribute('data-error', '');
       status.textContent = error.message;

@@ -299,6 +299,8 @@ var OrderTableSettings = tablesettings.Table{
 		{Key: "Priority", Value: "Priority flag"},
 		{Key: "CreatedAt", Value: "Placed"},
 	},
+	RowTints: true,
+	RowMenu:  true,
 }
 
 // statusTints colour a row by its order's status, mixed with transparency so

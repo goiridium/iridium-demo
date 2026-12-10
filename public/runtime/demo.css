@@ -116,3 +116,22 @@ html { scroll-behavior: smooth; }
 
 /* The gallery's timeline draws nothing when it has no events; say so. */
 .irwg-timeline:empty::before { content: "No events yet."; display: block; padding: 1.5rem 0; text-align: center; font-size: .875rem; color: var(--muted-foreground); }
+
+/* A native popover for short help text, such as the Fleet overview's. */
+.demo-popover { margin: auto; max-width: min(28rem, calc(100vw - 2rem)); padding: 1.25rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--card, var(--background)); color: var(--foreground); box-shadow: 0 20px 50px rgb(0 0 0 / .35); }
+.demo-popover::backdrop { background: rgb(0 0 0 / .4); }
+.demo-popover h2 { margin: 0 0 .6rem; font-size: 1rem; font-weight: 600; }
+.demo-popover ul { margin: 0 0 1rem; padding-left: 1.1rem; display: grid; gap: .4rem; font-size: .875rem; line-height: 1.45; color: var(--muted-foreground); }
+.demo-popover strong { color: var(--foreground); }
+
+/* On a phone the gallery's metric tiles stack one per row, which pushes the
+   table under them far down. Two per row, a little smaller, keeps it close. */
+@container (max-width: 28rem) {
+  .irwg .irwg-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .irwg-metrics .irwg-metric { padding: .75rem; }
+  .irwg-metrics .irwg-metric-value { font-size: 1.375rem; }
+}
+
+/* Buttons and links at the foot of a callout, such as the import page's. */
+.demo-callout-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .25rem; }
+.demo-callout-actions a { font-size: .85rem; font-weight: 600; color: var(--demo-accent); text-decoration: underline; text-underline-offset: 3px; }

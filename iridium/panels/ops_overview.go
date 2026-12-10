@@ -2,6 +2,7 @@ package panels
 
 import (
 	"fmt"
+	"github.com/a-h/templ"
 	"math"
 	"net/http"
 	"sort"
@@ -34,11 +35,11 @@ func NewOpsOverview() *layoutmgr.LayoutManagerPage {
 	timeline := fleetEvents()
 	return layoutmgr.NewLayoutManagerPage("Overview", "/overview").
 		Title("Fleet overview").
-		Description("Sixteen simulated hosts in three racks, sampled every two seconds. Live tables refresh when the sampler runs; the other widgets poll. Inject a fault on the Hosts page, or with the snowflake on a rack, to watch the readings climb and the alerts fire. Unlock the layout to rearrange it or add pages of your own.").
+		Description("A simulated server room, sampled every two seconds.").
 		NavGroup("Monitor").
 		NavIcon(icons.LayoutDashboard).
 		NavOrder(0).
-		HeaderComponents(preview.Button("fleet-overview")).
+		HeaderComponents(fleetHelp(), preview.Button("fleet-overview")).
 		ContentSize(enum.PageSize12Xl).
 		// Compact padding: a page on the default spacing has 0.5rem between
 		// its blocks at every screen size.
@@ -279,4 +280,20 @@ func fleetChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 				},
 			}
 		})
+}
+
+// fleetHelp is a "How it works" button whose popover explains the panel, so
+// the page description can stay one line.
+func fleetHelp() templ.Component {
+	return templ.Raw(`<button type="button" class="ir-btn-outline" popovertarget="fleet-help">How it works</button>
+<div id="fleet-help" popover class="demo-popover">
+<h2>How the Fleet monitor works</h2>
+<ul>
+<li>Sixteen simulated hosts in three racks report every two seconds. <strong>Import hosts</strong> adds more.</li>
+<li>Live tables refresh over SSE on every sample; the other widgets poll.</li>
+<li>Inject a fault on the Hosts page, or fail a rack's cooling with the snowflake, and watch readings climb and alerts fire.</li>
+<li>Click <strong>Edit</strong> to rearrange this page, add widgets or add pages of your own.</li>
+</ul>
+<button type="button" class="ir-btn-outline" popovertarget="fleet-help" popovertargetaction="hide">Close</button>
+</div>`)
 }

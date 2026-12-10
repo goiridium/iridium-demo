@@ -48,6 +48,7 @@ type TablePreferences struct {
 	SortLabels    bool     `json:"sort_labels"`
 	MenuLeft      bool     `json:"menu_left"`
 	RightClick    bool     `json:"right_click"`
+	HiddenTabs    []string `json:"hidden_tabs"`
 }
 
 // IsAdmin reports whether the account carries the admin role.

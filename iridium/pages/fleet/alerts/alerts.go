@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/pages/fleet/fleetui"
 	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/tablesettings"
 	"github.com/goiridium/iridium-demo/iridium/telemetry"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	gallery "github.com/goiridium/iridium-widget-gallery"
@@ -74,18 +75,40 @@ func resolveForm(*ctxdriver.Resolve) (driver.IDriver[telemetry.Alert], error) {
 }
 
 // GetAlertsTable is the live alert list.
+// AlertTableSettings are the alerts table's per-user settings and defaults.
+var AlertTableSettings = tablesettings.Table{
+	Key:   "fleet-alerts",
+	Title: "Alerts table",
+	Defaults: database.TablePreferences{
+		Density: "comfortable", Pagination: "full", Infinite: true, Live: true, RowColours: true,
+	},
+	OptionalColumns: []collections.Pair[string, string]{
+		{Key: "Rack", Value: "Rack"},
+		{Key: "Condition", Value: "Condition"},
+		{Key: "RaisedAt", Value: "Raised"},
+	},
+	Tabs: []collections.Pair[string, string]{
+		{Key: "open", Value: "Open"},
+		{Key: telemetry.Firing, Value: "Firing"},
+		{Key: telemetry.Acknowledged, Value: "Acknowledged"},
+		{Key: telemetry.Silenced, Value: "Silenced"},
+		{Key: telemetry.Resolved, Value: "Resolved"},
+	},
+	RowTints: true,
+}
+
 func GetAlertsTable() *AlertTable {
-	return Table().
+	t := Table().
 		ID(telemetry.FEID+"-alerts").
-		Live().
-		InfiniteScroll().
-		InfiniteScrollingBottomBar().
 		PerPage(25, 50, 100).
 		DriverFn(resolveTable).
 		TitleIcon(icons.Siren).
 		Title("Alerts").
 		EmptyMessage("No alerts match these filters. Inject a fault on the hosts page to raise one.").
 		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) string {
+			if !AlertTableSettings.For(ctx).RowColours {
+				return ""
+			}
 			if ctx.Model.Status != telemetry.Firing {
 				return ""
 			}
@@ -110,9 +133,11 @@ func GetAlertsTable() *AlertTable {
 				Sortable().
 				Searchable(),
 			TextColumn("Rack").
+				ExcludeFn(AlertTableSettings.Hidden("Rack")).
 				Sortable().
 				Toggleable(),
-			TextColumn("Condition"),
+			TextColumn("Condition").
+				ExcludeFn(AlertTableSettings.Hidden("Condition")),
 			CustomColumn("Current").
 				Label("Reading").
 				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) templ.Component {
@@ -139,6 +164,7 @@ func GetAlertsTable() *AlertTable {
 					return fleetui.AlertStatusColors[ctx.Model.Status]
 				}),
 			TextColumn("RaisedAt").
+				ExcludeFn(AlertTableSettings.Hidden("RaisedAt")).
 				Label("Raised").
 				Sortable().
 				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
@@ -166,13 +192,8 @@ func GetAlertsTable() *AlertTable {
 		Filters(
 			TabFilter("Status").
 				AboveTable().
-				Tabs([]collections.Pair[string, string]{
-					{Key: "open", Value: "Open"},
-					{Key: telemetry.Firing, Value: "Firing"},
-					{Key: telemetry.Acknowledged, Value: "Acknowledged"},
-					{Key: telemetry.Silenced, Value: "Silenced"},
-					{Key: telemetry.Resolved, Value: "Resolved"},
-				}),
+				TabsFn(AlertTableSettings.VisibleTabs).
+				HiddenFn(AlertTableSettings.NoTabs),
 			SelectFilter("Severity").
 				Multiple().
 				Options([]collections.Pair[string, string]{
@@ -271,6 +292,7 @@ func GetAlertsTable() *AlertTable {
 					return nil
 				}),
 		)
+	return tablesettings.Apply(AlertTableSettings, t)
 }
 
 func ids(models []telemetry.Alert) []uint {

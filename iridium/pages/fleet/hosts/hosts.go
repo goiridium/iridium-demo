@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/pages/fleet/fleetui"
 	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/tablesettings"
 	"github.com/goiridium/iridium-demo/iridium/telemetry"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
@@ -115,10 +116,32 @@ func resolveDriver(*ctxdriver.TableResolve) (driver.IDriver[telemetry.Host], err
 }
 
 // GetHostsTable is the live hosts table.
+// HostTableSettings are the hosts table's per-user settings and defaults.
+var HostTableSettings = tablesettings.Table{
+	Key:   "fleet-hosts",
+	Title: "Hosts table",
+	Defaults: database.TablePreferences{
+		Density: "comfortable", Pagination: "full", Live: true, RowColours: true,
+	},
+	OptionalColumns: []collections.Pair[string, string]{
+		{Key: "Rack", Value: "Rack"},
+		{Key: "Role", Value: "Role"},
+		{Key: "Memory", Value: "Memory"},
+		{Key: "FanRPM", Value: "Fan"},
+		{Key: "Power", Value: "Power"},
+	},
+	Tabs: []collections.Pair[string, string]{
+		{Key: telemetry.Critical, Value: "Critical"},
+		{Key: telemetry.Warning, Value: "Warning"},
+		{Key: telemetry.Healthy, Value: "Healthy"},
+		{Key: telemetry.Maintenance, Value: "Maintenance"},
+	},
+	RowTints: true,
+}
+
 func GetHostsTable() *HostTable {
-	return Table().
+	t := Table().
 		ID(TableID).
-		Live().
 		DriverFn(resolveDriver).
 		PerPage(25, 50).
 		TitleIcon(icons.Server).
@@ -126,6 +149,9 @@ func GetHostsTable() *HostTable {
 		TitleDescription("Critical rows are red, warnings amber. Hosts in maintenance or rebooting are grey.").
 		EmptyMessage("No hosts match these filters.").
 		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) string {
+			if !HostTableSettings.For(ctx).RowColours {
+				return ""
+			}
 			return fleetui.RowTint(ctx.Model.Status)
 		}).
 		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Host]) string {
@@ -137,8 +163,10 @@ func GetHostsTable() *HostTable {
 				Sortable().
 				Searchable(),
 			TextColumn("Rack").
+				ExcludeFn(HostTableSettings.Hidden("Rack")).
 				Sortable(),
 			TextColumn("Role").
+				ExcludeFn(HostTableSettings.Hidden("Role")).
 				Sortable().
 				StateFn(func(v string, _ *ctxdriver.TableCell[telemetry.Host]) string { return telemetry.RoleLabel(v) }),
 			BadgeColumn("Status").
@@ -157,6 +185,7 @@ func GetHostsTable() *HostTable {
 					return fleetui.Bar(h.CPU, 100, label, fleetui.Tone(h.CPU, 85, 95))
 				}),
 			CustomColumn("Memory").
+				ExcludeFn(HostTableSettings.Hidden("Memory")).
 				Sortable().
 				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) templ.Component {
 					return fleetui.Bar(ctx.Model.Memory, 100, fmt.Sprintf("%.0f%%", ctx.Model.Memory), fleetui.Tone(ctx.Model.Memory, 85, 93))
@@ -168,11 +197,13 @@ func GetHostsTable() *HostTable {
 					return fleetui.Chip(fmt.Sprintf("%.1f °C", ctx.Model.Temp), fleetui.Tone(ctx.Model.Temp, 76, 88))
 				}),
 			TextColumn("FanRPM").
+				ExcludeFn(HostTableSettings.Hidden("FanRPM")).
 				Label("Fan").
 				Sortable().
 				Numeric().
 				Suffix(" RPM"),
 			TextColumn("Power").
+				ExcludeFn(HostTableSettings.Hidden("Power")).
 				Sortable().
 				Numeric().
 				Suffix(" W"),
@@ -189,12 +220,8 @@ func GetHostsTable() *HostTable {
 		Filters(
 			TabFilter("Status").
 				AboveTable().
-				Tabs([]collections.Pair[string, string]{
-					{Key: telemetry.Critical, Value: "Critical"},
-					{Key: telemetry.Warning, Value: "Warning"},
-					{Key: telemetry.Healthy, Value: "Healthy"},
-					{Key: telemetry.Maintenance, Value: "Maintenance"},
-				}),
+				TabsFn(HostTableSettings.VisibleTabs).
+				HiddenFn(HostTableSettings.NoTabs),
 			SelectFilter("Rack").
 				Options(pairs(rackOptions())),
 			SelectFilter("Role").
@@ -319,6 +346,7 @@ func GetHostsTable() *HostTable {
 					return nil
 				}),
 		)
+	return tablesettings.Apply(HostTableSettings, t)
 }
 
 func rackOptions() [][2]string {

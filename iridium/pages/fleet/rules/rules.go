@@ -13,6 +13,7 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/pages/fleet/fleetui"
 	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/tablesettings"
 	"github.com/goiridium/iridium-demo/iridium/telemetry"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
@@ -55,10 +56,23 @@ func resolveForm(*ctxdriver.Resolve) (driver.IDriver[telemetry.Rule], error) {
 }
 
 // GetRulesTable lists the rules with how many alerts each has open.
+// RuleTableSettings are the rules table's per-user settings and defaults.
+var RuleTableSettings = tablesettings.Table{
+	Key:   "fleet-rules",
+	Title: "Rules table",
+	Defaults: database.TablePreferences{
+		Density: "comfortable", Pagination: "full", Live: true, RowColours: true,
+	},
+	OptionalColumns: []collections.Pair[string, string]{
+		{Key: "Scope", Value: "Scope"},
+		{Key: "ID", Value: "Open alerts"},
+	},
+	RowTints: true,
+}
+
 func GetRulesTable() *RuleTable {
-	return Table().
+	t := Table().
 		ID(telemetry.FEID+"-rules").
-		Live().
 		DriverFn(resolveTable).
 		PerPage(25).
 		TitleIcon(icons.ListChecks).
@@ -72,6 +86,9 @@ func GetRulesTable() *RuleTable {
 		ClickModalSubmitLabel("Save rule").
 		ClickModalLG().
 		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) string {
+			if !RuleTableSettings.For(ctx).RowColours {
+				return ""
+			}
 			if !ctx.Model.Enabled {
 				return fleetui.RowTint(telemetry.Maintenance)
 			}
@@ -94,8 +111,10 @@ func GetRulesTable() *RuleTable {
 					return fleetui.SeverityColors[ctx.Model.Severity]
 				}),
 			TextColumn("Scope").
+				ExcludeFn(RuleTableSettings.Hidden("Scope")).
 				Placeholder("All racks"),
 			TextColumn("ID").
+				ExcludeFn(RuleTableSettings.Hidden("ID")).
 				Label("Open alerts").
 				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Rule]) string {
 					n := 0
@@ -181,6 +200,7 @@ func GetRulesTable() *RuleTable {
 					return nil
 				}),
 		)
+	return tablesettings.Apply(RuleTableSettings, t)
 }
 
 func severityOptions() []collections.Pair[string, string] {

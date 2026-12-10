@@ -41,8 +41,9 @@ func buildHandler() http.Handler {
 			panels.NewOpsPanel(mux),
 		).
 		Initialize(mux)
+	// The demo opens on the Fleet monitor; Switch demo leads to the store.
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/admin", http.StatusSeeOther)
+		http.Redirect(w, r, "/ops", http.StatusSeeOther)
 	})
 	mux.HandleFunc("GET /admin/media/{directory}/{id}", func(w http.ResponseWriter, r *http.Request) {
 		ctx := ctxbase.NewContext(r, w)

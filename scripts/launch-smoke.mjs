@@ -62,7 +62,7 @@ function browser(route = '/', instance = '') {
   };
 }
 
-for (const [route, destination] of [['/?from=launch#demo', '/admin?from=launch#demo'], ['/runtime/launch.html', '/admin'], ['/admin/login?next=products#form', 'http://localhost/admin/login?next=products#form']]) {
+for (const [route, destination] of [['/?from=launch#demo', '/ops?from=launch#demo'], ['/runtime/launch.html', '/ops'], ['/admin/login?next=products#form', 'http://localhost/admin/login?next=products#form']]) {
   const page = browser(route);
   await tick();
   assert.equal(page.registrations, 0, 'The first visit must wait for the launch button');
@@ -101,7 +101,7 @@ assert.equal(retry.boots, 2, 'Retry must start a new handshake');
 retry.claim();
 retry.ready();
 await again;
-assert.equal(retry.redirects[0], '/admin');
+assert.equal(retry.redirects[0], '/ops');
 
 const stale = browser('/admin/login', 'previous');
 await tick();

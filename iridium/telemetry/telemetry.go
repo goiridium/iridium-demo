@@ -66,6 +66,7 @@ type Host struct {
 	PowerCap    int    // W
 	Maintenance bool
 	Notes       string
+	Imported    bool // added through the import page
 	UpdatedAt   time.Time
 }
 

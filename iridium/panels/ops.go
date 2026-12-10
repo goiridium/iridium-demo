@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/pages/fleet/alerts"
 	"github.com/goiridium/iridium-demo/iridium/pages/fleet/hosts"
+	"github.com/goiridium/iridium-demo/iridium/pages/fleet/provision"
 	"github.com/goiridium/iridium-demo/iridium/pages/fleet/rules"
 	"github.com/goiridium/iridium-demo/iridium/pages/fleet/sensors"
 	"github.com/goiridium/iridium-demo/iridium/telemetry"
@@ -38,6 +39,7 @@ func NewOpsPanel(mux *http.ServeMux) *panel.Panel {
 		sensors.NewSensorsPage(),
 		alerts.NewAlertsPage(),
 		rules.NewRulesPage(),
+		provision.NewImportPage(),
 	}
 	return panel.New(mux).
 		ID("ops").

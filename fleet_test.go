@@ -3,6 +3,7 @@
 package main
 
 import (
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/pages/fleet/provision/inventory"
 	"github.com/goiridium/iridium-demo/iridium/telemetry"
 	"github.com/goiridium/iridium/core/notification"
 )
@@ -89,12 +91,18 @@ func TestDemoSwitcherMovesBetweenPanels(t *testing.T) {
 // and the panel's root opens it.
 func TestFleetOverviewIsALayout(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
+	if res, _ := s.get("/"); res.StatusCode != 303 || res.Header.Get("Location") != "/ops" {
+		t.Fatalf("/ = %d %q; the demo should open on the Fleet monitor", res.StatusCode, res.Header.Get("Location"))
+	}
 	for _, root := range []string{"/ops", "/ops/"} {
 		if res, _ := s.get(root); res.StatusCode != 303 || res.Header.Get("Location") != "/ops/overview" {
 			t.Fatalf("%s = %d %q", root, res.StatusCode, res.Header.Get("Location"))
 		}
 	}
 	_, page := s.get("/ops/overview")
+	if !strings.Contains(page, "<title>Fleet overview | Iridium demo</title>") {
+		t.Error("the tab title should name the page and the demo, not the store")
+	}
 	if !strings.Contains(page, "/ops/overview/lm/settings") {
 		t.Error("the overview has no layout settings")
 	}
@@ -292,4 +300,111 @@ func fieldName(t *testing.T, values url.Values, field string) string {
 		}
 	}
 	return field
+}
+
+// Every Fleet table has the store's table settings, and hiding a tab or a
+// column changes the table for that user.
+func TestFleetTableSettings(t *testing.T) {
+	s := signIn(t, database.DemoEmail)
+	settings := regexp.MustCompile(`hx-get="([^"]*table-settings[^"]*)"`)
+	for _, route := range []string{"/ops/hosts", "/ops/sensors", "/ops/alerts", "/ops/rules"} {
+		if _, page := s.get(route); !settings.MatchString(page) {
+			t.Errorf("%s has no table settings button", route)
+		}
+	}
+
+	_, page := s.get("/ops/hosts")
+	if !strings.Contains(page, `data-col-key="Rack"`) || !strings.Contains(page, ">Maintenance<") {
+		t.Fatal("the hosts table did not start with its defaults")
+	}
+	save := func(tabs ...string) {
+		t.Helper()
+		_, page := s.get("/ops/hosts")
+		_, form := s.get(htmlUnescape(settings.FindStringSubmatch(page)[1]))
+		if !strings.Contains(form, "Hide tabs") || strings.Contains(form, "Right-click menu") {
+			t.Fatal("the hosts settings should offer tabs and no row menu options")
+		}
+		action, values := browserForm(t, form)
+		values["HiddenTabs"] = tabs
+		values["HiddenColumns"] = []string{"Rack"}
+		values.Set("Density", "compact")
+		if res, body := s.post(action, values); res.StatusCode != 200 || res.Header.Get("HX-Redirect") == "" {
+			t.Fatalf("saving the hosts settings failed: %d %s", res.StatusCode, body)
+		}
+	}
+	save(telemetry.Maintenance)
+	_, page = s.get("/ops/hosts")
+	if strings.Contains(page, `data-col-key="Rack"`) || strings.Contains(page, ">Maintenance<") || !strings.Contains(page, ">Critical<") {
+		t.Fatal("the saved settings did not hide the Rack column and the Maintenance tab")
+	}
+	save(telemetry.Critical, telemetry.Warning, telemetry.Healthy, telemetry.Maintenance)
+	if _, page = s.get("/ops/hosts"); strings.Contains(page, ">Critical<") || strings.Contains(page, ">Healthy<") {
+		t.Fatal("hiding every tab should remove the tab bar")
+	}
+}
+
+// The import wizard loads the sample inventory without an upload, checks each
+// host against the fleet, and adds the hosts that pass to the live fleet.
+func TestFleetImportWizard(t *testing.T) {
+	s := signIn(t, database.DemoEmail)
+	var admin database.User
+	database.DB.Where("email = ?", database.DemoEmail).First(&admin)
+	inventory.Clear(admin.ID)
+	t.Cleanup(func() { telemetry.Default.RemoveImported("test") })
+	before := len(telemetry.Default.Snapshot())
+
+	_, page := s.get("/ops/import")
+	for _, want := range []string{"Load sample inventory", ">Inventory<", ">Defaults<", ">Review<", "NO INVENTORY YET", "table-settings"} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("the import page is missing %q", want)
+		}
+	}
+	res, _ := s.post("/ops/import/sample", url.Values{})
+	if res.StatusCode != http.StatusNoContent || !strings.Contains(res.Header.Get("HX-Trigger"), inventory.Changed) {
+		t.Fatalf("loading the sample = %d %q", res.StatusCode, res.Header.Get("HX-Trigger"))
+	}
+	if _, summary := s.get("/ops/import/summary"); !strings.Contains(summary, "3 of 9 hosts need fixing") {
+		t.Fatalf("the summary did not count the sample: %s", summary)
+	}
+	_, page = s.get("/ops/import")
+	for _, want := range []string{"stor-03", "Another host already has this name", "Address must be in the server room", "Unknown role"} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("the inventory table is missing %q", want)
+		}
+	}
+
+	// Fixing an address in the table makes the host ready.
+	d := inventory.For(admin.ID)
+	d.Mu.Lock()
+	d.Lines[7].Address = "10.20.2.47"
+	d.Mu.Unlock()
+	inventory.Recheck(admin.ID)
+	if _, lines := inventory.Lines(admin.ID); lines[7].Status != inventory.Ready {
+		t.Fatalf("the fixed host was not rechecked: %+v", lines[7])
+	}
+
+	action, values := browserForm(t, page)
+	values.Set(fieldName(t, values, "Maintenance"), "true")
+	res, body := s.post(action, values)
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("HX-Trigger"), "Some hosts will be skipped") {
+		t.Fatalf("adding with skipped hosts did not ask for confirmation: %d %s", res.StatusCode, body)
+	}
+	values.Set("_iridium_confirmation", "confirmed")
+	if res, body = s.post(action, values); res.StatusCode != 200 {
+		t.Fatalf("the import failed: %d %s", res.StatusCode, body)
+	}
+	hosts := telemetry.Default.Snapshot()
+	if len(hosts) != before+7 {
+		t.Fatalf("the fleet has %d hosts, want %d", len(hosts), before+7)
+	}
+	last := hosts[len(hosts)-1]
+	if !last.Imported || last.Name != "stor-03" || last.Status != telemetry.Maintenance {
+		t.Fatalf("the imported host is wrong: %+v", last)
+	}
+	if _, lines := inventory.Lines(admin.ID); len(lines) != 0 {
+		t.Fatal("the inventory was not cleared after the import")
+	}
+	if n := telemetry.Default.RemoveImported("test"); n != 7 || len(telemetry.Default.Snapshot()) != before {
+		t.Fatalf("removing the imported hosts removed %d", n)
+	}
 }

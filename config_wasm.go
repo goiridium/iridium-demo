@@ -14,7 +14,7 @@ var browserInstanceID = uuid.NewString()
 
 func newConfig() *config.IridiumConfig {
 	cfg := config.New()
-	cfg.AppName = "Northwind Store"
+	cfg.AppName = "Iridium demo"
 	cfg.InternalLogLevel = config.LogLevelError
 	// The app answers from the same machine as the browser, so inputs refresh
 	// on every keystroke instead of waiting for the user to pause.

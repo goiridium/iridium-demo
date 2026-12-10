@@ -1,5 +1,5 @@
 // Package tablesettings lets each user tune a table: density, scrolling,
-// live updates, row colours, columns, sorting and the row menu. Every setting
+// live updates, row colours, columns, tabs, sorting and the row menu. Every setting
 // maps to one of Iridium's per-request table options (DensityFn,
 // InfiniteScrollFn, LiveFn, ExcludeFn and so on), so the same table definition
 // renders differently for each user.
@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	irfield "github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
@@ -31,13 +32,17 @@ func init() {
 	batch.RegisterUserType[database.TablePreferences]()
 }
 
-// Table describes a table that offers settings: its defaults and the columns
-// a user may remove.
+// Table describes a table that offers settings: its defaults, and the
+// columns and tabs a user may remove. The form only offers what the table
+// has: row colours when RowTints is set, the row menu options when RowMenu is.
 type Table struct {
 	Key             string
 	Title           string
 	Defaults        database.TablePreferences
 	OptionalColumns []collections.Pair[string, string]
+	Tabs            []collections.Pair[string, string]
+	RowTints        bool
+	RowMenu         bool
 }
 
 // For returns the signed-in user's settings for a table, or its defaults.
@@ -60,8 +65,27 @@ func (t Table) Hidden(column string) func(ctx *ctxdriver.Column) bool {
 	}
 }
 
+// VisibleTabs are the table's tabs without those the user hid. Pass it to
+// the tab filter's TabsFn.
+func (t Table) VisibleTabs(ctx *ctxdriver.Column) []collections.Pair[string, string] {
+	hidden := t.For(ctx).HiddenTabs
+	var tabs []collections.Pair[string, string]
+	for _, tab := range t.Tabs {
+		if !slices.Contains(hidden, tab.Key) {
+			tabs = append(tabs, tab)
+		}
+	}
+	return tabs
+}
+
+// NoTabs hides the tab bar when the user hid every tab. Pass it to the tab
+// filter's HiddenFn.
+func (t Table) NoTabs(ctx *ctxdriver.Column) bool {
+	return len(t.VisibleTabs(ctx)) == 0
+}
+
 // Apply wires the user's settings into a table and adds a settings button
-// after the table's own header actions.
+// after the table's own header actions, those already set and any passed.
 func Apply[T core.Model](t Table, def *table.TableDefinition[T], headerActions ...actions.IActionResolvable[T]) *table.TableDefinition[T] {
 	return def.
 		DensityFn(func(ctx *ctxdriver.Table) config.TableDensity {
@@ -93,7 +117,7 @@ func Apply[T core.Model](t Table, def *table.TableDefinition[T], headerActions .
 			}
 			return config.GroupedActionsRight
 		}).
-		HeaderActions(append(headerActions, settingsAction[T](t))...)
+		HeaderActions(append(append(slices.Clone(def.HeaderActionsArr), headerActions...), settingsAction[T](t))...)
 }
 
 func settingsAction[T core.Model](t Table) actions.IActionResolvable[T] {
@@ -118,6 +142,55 @@ func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferen
 			Label(label).
 			Description(description)
 	}
+	// The form offers only what this table has.
+	layoutFields := []irfield.IFormFieldResolvable[database.TablePreferences]{
+		fields.NewSelect[database.TablePreferences]("Density").
+			Label("Row density").
+			Options([]collections.Pair[string, string]{{Key: "comfortable", Value: "Comfortable"}, {Key: "compact", Value: "Compact"}, {Key: "mini", Value: "Mini"}}),
+	}
+	if len(t.OptionalColumns) > 0 {
+		layoutFields = append(layoutFields, fields.NewSelect[database.TablePreferences]("HiddenColumns").
+			Label("Hide columns").
+			Multiple().
+			Nullable().
+			Options(t.OptionalColumns))
+	}
+	if len(t.Tabs) > 0 {
+		layoutFields = append(layoutFields, fields.NewSelect[database.TablePreferences]("HiddenTabs").
+			Label("Hide tabs").
+			Description("Hide every tab to remove the tab bar.").
+			Multiple().
+			Nullable().
+			Options(t.Tabs))
+	}
+	layoutFields = append(layoutFields,
+		toggle("Infinite", "Infinite scrolling", "Load more rows as you scroll instead of turning pages.").
+			Live(),
+		fields.NewSelect[database.TablePreferences]("Pagination").
+			Label("Page controls").
+			Options([]collections.Pair[string, string]{{Key: "full", Value: "Numbered pages"}, {Key: "simple", Value: "Previous and next"}}).
+			// Only paged tables have page controls.
+			HiddenFn(func(ctx *field) bool {
+				infinite, _ := ctx.GetAs[bool]("Infinite")
+				return infinite
+			}),
+	)
+	if t.RowTints {
+		layoutFields = append(layoutFields, toggle("RowColours", "Colour rows by status", "Tint each row with its status colour."))
+	}
+	layoutFields = append(layoutFields, toggle("Reorderable", "Reorder columns", "Drag column headers to rearrange them."))
+	behaviourFields := []irfield.IFormFieldResolvable[database.TablePreferences]{
+		toggle("Live", "Live updates", "Refresh over SSE as soon as rows change."),
+		toggle("Persist", "Remember filters", "Restore search, filters and sorting when you come back."),
+		toggle("MultiSort", "Sort by several columns", "Each sorted column adds to the order."),
+		toggle("SortLabels", "Show active sorts", "List the sorts above the table."),
+	}
+	if t.RowMenu {
+		behaviourFields = append(behaviourFields,
+			toggle("RightClick", "Right-click menu", "Open the row menu with a right click."),
+			toggle("MenuLeft", "Row menu on the left", "Put the row menu beside the checkboxes."),
+		)
+	}
 	return form.New[database.TablePreferences](nil).
 		FillModel(func(ctx *ctxform.FormSubmit[database.TablePreferences]) (*database.TablePreferences, error) {
 			prefs := t.For(ctx)
@@ -127,39 +200,11 @@ func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferen
 			layout.NewCard[database.TablePreferences]("layout").
 				Label("Layout").
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
-				Schema(
-					fields.NewSelect[database.TablePreferences]("Density").
-						Label("Row density").
-						Options([]collections.Pair[string, string]{{Key: "comfortable", Value: "Comfortable"}, {Key: "compact", Value: "Compact"}, {Key: "mini", Value: "Mini"}}),
-					fields.NewSelect[database.TablePreferences]("HiddenColumns").
-						Label("Hide columns").
-						Multiple().
-						Nullable().
-						Options(t.OptionalColumns),
-					toggle("Infinite", "Infinite scrolling", "Load more rows as you scroll instead of turning pages.").
-						Live(),
-					fields.NewSelect[database.TablePreferences]("Pagination").
-						Label("Page controls").
-						Options([]collections.Pair[string, string]{{Key: "full", Value: "Numbered pages"}, {Key: "simple", Value: "Previous and next"}}).
-						// Only paged tables have page controls.
-						HiddenFn(func(ctx *field) bool {
-							infinite, _ := ctx.GetAs[bool]("Infinite")
-							return infinite
-						}),
-					toggle("RowColours", "Colour rows by status", "Tint each row with its status colour."),
-					toggle("Reorderable", "Reorder columns", "Drag column headers to rearrange them."),
-				),
+				Schema(layoutFields...),
 			layout.NewCard[database.TablePreferences]("behaviour").
 				Label("Behaviour").
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
-				Schema(
-					toggle("Live", "Live updates", "Refresh over SSE as soon as rows change."),
-					toggle("Persist", "Remember filters", "Restore search, filters and sorting when you come back."),
-					toggle("MultiSort", "Sort by several columns", "Each sorted column adds to the order."),
-					toggle("SortLabels", "Show active sorts", "List the sorts above the table."),
-					toggle("RightClick", "Right-click menu", "Open the row menu with a right click."),
-					toggle("MenuLeft", "Row menu on the left", "Put the row menu beside the checkboxes."),
-				),
+				Schema(behaviourFields...),
 		).
 		Action(func(ctx *ctxform.FormSubmit[database.TablePreferences]) error {
 			prefs, err := ctx.FormModel()
