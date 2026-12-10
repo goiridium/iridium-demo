@@ -131,6 +131,15 @@ html { scroll-behavior: smooth; }
 .demo-popover p { margin: 0 0 1rem; font-size: .875rem; line-height: 1.45; color: var(--muted-foreground); }
 .demo-popover code { font-size: .8em; padding: .05rem .3rem; border-radius: .25rem; background: var(--muted, rgb(127 127 127 / .15)); color: var(--foreground); }
 .demo-idea { padding-inline: .6rem; }
+/* The bulb asks to be opened: a short wiggle every few seconds and a soft
+   amber glow, until the note has been opened once. */
+.demo-idea:not([data-seen]) { color: #d97706; border-color: color-mix(in oklab, #f59e0b 55%, var(--border)); animation: demo-idea-glow 2.4s ease-in-out infinite; }
+.demo-idea:not([data-seen]) svg { animation: demo-idea-wiggle 4s ease-in-out infinite; transform-origin: 50% 85%; }
+.demo-idea:not([data-seen]):hover, .demo-idea:not([data-seen]):focus-visible { animation: none; }
+.demo-idea:not([data-seen]):hover svg, .demo-idea:not([data-seen]):focus-visible svg { animation: none; }
+@keyframes demo-idea-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(245 158 11 / 0); } 50% { box-shadow: 0 0 0 4px rgb(245 158 11 / .22); } }
+@keyframes demo-idea-wiggle { 0%, 80%, 100% { transform: rotate(0); } 84% { transform: rotate(-14deg); } 88% { transform: rotate(12deg); } 92% { transform: rotate(-8deg); } 96% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .demo-idea:not([data-seen]), .demo-idea:not([data-seen]) svg { animation: none; } }
 
 /* On a phone the gallery's metric tiles stack one per row, which pushes the
    table under them far down. Two per row, a little smaller, keeps it close. */

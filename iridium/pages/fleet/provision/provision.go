@@ -276,9 +276,10 @@ func sampleCSV(w http.ResponseWriter, _ *http.Request) {
 }
 
 // idea is a lightbulb button in the header that opens a short note on how
-// the page is built.
+// the page is built. It wiggles and glows until the note has been opened
+// once; the browser remembers that in localStorage.
 func idea() templ.Component {
-	return templ.Raw(`<button type="button" class="ir-btn-outline demo-idea" popovertarget="import-idea" aria-label="How this page works" title="How this page works"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></button>
+	return templ.Raw(`<button type="button" class="ir-btn-outline demo-idea" popovertarget="import-idea" aria-label="How this page works" title="How this page works" x-data x-init="localStorage.getItem('demo-idea-seen') && ($el.dataset.seen = '')" @click="localStorage.setItem('demo-idea-seen', '1'); $el.dataset.seen = ''"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></button>
 <div id="import-idea" popover class="demo-popover">
 <h2>How this page works</h2>
 <ul>
