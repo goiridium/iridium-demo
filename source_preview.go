@@ -114,6 +114,23 @@ func sourceCatalogue() map[string]sourcePage {
 		"", "iridium/pages/warehouse/warehouse.go", "iridium/pages/warehouse/bins/bins.go", "iridium/warehouse/layout.go")
 	add("floor", "Fulfilment floor", "A Live table over in-memory benches. A background goroutine advances the floor and pushes refreshes over SSE; shipping an order notifies the user who released it and warns any open edit form.",
 		"", "iridium/pages/fulfilment/fulfilment.go", "iridium/floor/floor.go", "iridium/notify/orders.go")
+	add("fleet-overview", "Fleet overview", "The Fleet monitor is a second panel in the same app, at /ops. Its dashboard uses widget gallery tiles, gauges, a rack status board, a bar list, a tracker and a timeline that poll every two seconds, a Live table of open alerts, and Iridium's own line chart.",
+		"The rack board's snowflake button is a gallery item action: a Go callback that injects a cooling fault and refreshes the timeline. The simulation is in iridium/telemetry.",
+		"iridium/panels/ops_overview.go", "iridium/panels/ops.go", "iridium/telemetry/telemetry.go", "iridium/telemetry/sim.go", "main.go")
+	add("fleet-hosts", "Hosts", "A Live table over a slice driver. Each request serves its own snapshot of the in-memory hosts; the sampler pushes an SSE refresh to every table whose ID starts with \"fleet\" every two seconds. Tab, select and switch filters; custom bar and chip cells; tinted rows; row actions for maintenance and reboot with confirmation; bulk actions; and a modal power and cooling form.",
+		"The inject fault form's model, telemetry.FaultOrder, has no alias package, so it uses Iridium's generic builders (form.New, fields.NewSelect). The KPI tiles are a Metrics widget from the widget gallery that polls.",
+		"iridium/pages/fleet/hosts/hosts.go", "iridium/pages/fleet/hosts/forms.go", "iridium/pages/fleet/fleetui/fleetui.go", "iridium/telemetry/telemetry.go")
+	add("fleet-host", "Host", "A record page chosen by the {host} route parameter. Its form edits the fan curve and power cap; every field is Live, so each change goes to the server and the prediction beside it updates. Saving writes only the settings through telemetry.Configure. WarnOnRecordChange shows an advisory if someone reboots the host while you edit.",
+		"Gauges, details and events are widget gallery widgets that poll. The sensors table is Live and scoped to the host by a request-scoped DriverFn. The chart is Iridium's own and is drawn when the page loads.",
+		"iridium/pages/fleet/hosts/host.go", "iridium/pages/fleet/hosts/forms.go", "iridium/pages/fleet/sensors/sensors.go", "iridium/telemetry/telemetry.go")
+	add("fleet-sensors", "Sensors", "128 readings in a Live table with infinite scroll. The driver builds the rows from the latest sample on every request; a multiple-select host filter and a \"past a threshold\" switch use the slice driver's WithFilter.",
+		"", "iridium/pages/fleet/sensors/sensors.go", "iridium/telemetry/alerts.go")
+	add("fleet-alerts", "Alerts", "A Live table of the alerts the rule engine raises and resolves. Status tabs include an \"open\" tab implemented with WithFilter. Acknowledge and silence open modal forms that mix display fields with inputs; resolve asks for confirmation; bulk actions work on the selection.",
+		"The category bar above the table is a widget gallery widget that polls.", "iridium/pages/fleet/alerts/alerts.go", "iridium/telemetry/alerts.go")
+	add("fleet-rules", "Alert rules", "A table that edits the fleet's rules in place through a slice driver sharing the fleet's mutex. Clicking a row opens the rule form in a modal. Metric, comparison, threshold and scope are Live: changing the metric resets the comparison and threshold in AfterStateUpdated, the slider takes the metric's range through MinFn, MaxFn and StepFn, and a FormCustom preview lists the hosts the rule would fire on now.",
+		"", "iridium/pages/fleet/rules/rules.go", "iridium/telemetry/alerts.go")
+	add("fleet-login", "Fleet monitor login", "Both panels sign in to the same session, so an account signed in to the store is signed in here too.",
+		"The page uses the same custom View around Iridium's example login form as the store's.", "iridium/panels/login.go", "iridium/panels/ops.go")
 	definitions := map[string]string{
 		"users": "user_resource.go", "products": "product_resource.go",
 		"categories": "category_resource.go", "customers": "customer_resource.go",

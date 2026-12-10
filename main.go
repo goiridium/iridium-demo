@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/floor"
 	"github.com/goiridium/iridium-demo/iridium/panels"
 	_ "github.com/goiridium/iridium-demo/iridium/policies"
+	"github.com/goiridium/iridium-demo/iridium/telemetry"
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
@@ -37,6 +38,7 @@ func buildHandler() http.Handler {
 	iridium.NewApp(newConfig()).
 		RegisterPanels(
 			panels.NewAdminPanel(mux),
+			panels.NewOpsPanel(mux),
 		).
 		Initialize(mux)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -85,6 +87,11 @@ func main() {
 	defer stop()
 	if os.Getenv("DEMO_FLOOR") != "off" {
 		floor.Start(ctx, 1500*time.Millisecond)
+	}
+	// The Fleet monitor's sampler reads the simulated hosts every two seconds.
+	// DEMO_FLEET=off holds the readings still.
+	if os.Getenv("DEMO_FLEET") != "off" {
+		telemetry.Start(ctx, telemetry.Interval)
 	}
 	if pool, err := database.DB.DB(); err == nil {
 		defer pool.Close()

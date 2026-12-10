@@ -22,7 +22,7 @@ func NewDashboard() pages.IPanelPage {
 	return pages.NewCustomPanelPage("Overview", "/{$}").
 		Title("Overview").
 		NavOrder(0).
-		Description("Orders, inventory, and the people who keep it all moving.").
+		Description("Orders, stock, fulfilment and recent activity.").
 		NavGroup("Store").
 		NavIcon(icons.LayoutDashboard).
 		HeaderActions(createAction).

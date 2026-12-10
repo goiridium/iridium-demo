@@ -49,6 +49,9 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		PanelItems(items...).
 		StandalonePages(NewLoginPage()).
 		PersistedNotifications(notification.GetPersistedCentre()).
+		NavTopTitle("Northwind Store").
+		NavTopLink("/admin").
+		HeaderActions(switchDemo("admin")).
 		NavStyle(panel.NavLeft).
 		UserMenu(
 			panel.NewUserMenu().

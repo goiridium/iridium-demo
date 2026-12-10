@@ -90,4 +90,22 @@ html { scroll-behavior: smooth; }
 .demo-progress-idle > span { width: 0; }
 .demo-progress-label { margin-left: .5rem; font-size: .72rem; color: var(--demo-muted); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .demo-progress > span { transition: none; } }
+/* Fleet monitor: usage bars and reading chips in the live tables. */
+.demo-meter { display: inline-block; width: 4.5rem; height: .45rem; border-radius: 999px; background: color-mix(in oklab, var(--demo-muted) 22%, transparent); overflow: hidden; vertical-align: middle; }
+.demo-meter > span { display: block; height: 100%; border-radius: inherit; background: #16a34a; transition: width .6s ease; }
+.demo-meter[data-tone="warn"] > span { background: #d97706; }
+.demo-meter[data-tone="crit"] > span { background: #dc2626; }
+.demo-meter-label { margin-left: .5rem; font-size: .75rem; color: var(--demo-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.demo-chip { display: inline-block; padding: .1rem .45rem; border-radius: .35rem; font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: #15803d; background: color-mix(in oklab, #16a34a 12%, transparent); }
+.demo-chip[data-tone="warn"] { color: #b45309; background: color-mix(in oklab, #f59e0b 16%, transparent); }
+.demo-chip[data-tone="crit"] { color: #b91c1c; background: color-mix(in oklab, #dc2626 16%, transparent); }
+.dark .demo-chip { color: #4ade80; }
+.dark .demo-chip[data-tone="warn"] { color: #fbbf24; }
+.dark .demo-chip[data-tone="crit"] { color: #f87171; }
+.demo-callout ul li { font-variant-numeric: tabular-nums; }
+/* In a form, a preview panel is only as tall as its content. */
+.ir-form .demo-callout { height: auto; padding: .9rem 1rem; gap: .5rem; }
+.demo-callout ul.demo-callout-chips { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; list-style: none; }
+.demo-callout-chips li { padding: .1rem .5rem; border: 1px solid var(--demo-border); border-radius: 999px; background: var(--demo-surface); font-size: .75rem; }
+@media (prefers-reduced-motion: reduce) { .demo-meter > span { transition: none; } }
 .demo-inline-link { color: var(--demo-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

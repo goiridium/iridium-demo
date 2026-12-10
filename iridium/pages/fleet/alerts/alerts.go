@@ -1,0 +1,461 @@
+//go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Alert -source=./iridium/telemetry/alerts.go
+
+package alerts
+
+import (
+	"fmt"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-demo/database"
+	"github.com/goiridium/iridium-demo/iridium/pages/fleet/fleetui"
+	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium-demo/iridium/telemetry"
+	"github.com/goiridium/iridium-icons/icon/icons"
+	gallery "github.com/goiridium/iridium-widget-gallery"
+	buttonConfig "github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxtable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page/pages"
+)
+
+// NewAlertsPage lists the alerts the rule engine raises and resolves.
+func NewAlertsPage() pages.IPanelPage {
+	return PanelTablePage("alerts", GetAlertsTable()).
+		Title("Alerts").
+		NavLabel("Alerts").
+		Description("Alerts open when a rule's condition holds and resolve when it clears. Acknowledge one to say you're on it, or silence it for a while.").
+		NavGroup("Monitor").
+		NavIcon(icons.Siren).
+		NavOrder(3).
+		HeaderComponents(preview.Button("fleet-alerts")).
+		HeaderWidgets(OpenAlertsBar("alerts-by-severity")).
+		ContentSize(enum.PageSize12Xl)
+}
+
+// Driver serves a copy of the alerts, newest first. The "Status" filter's
+// "open" tab keeps every alert that is not resolved.
+func Driver() *slicedriver.SliceDriver[telemetry.Alert] {
+	rows := telemetry.Default.AlertsSnapshot()
+	return slicedriver.New(&rows, &sync.RWMutex{}).
+		WithFilter("Status", func(a *telemetry.Alert, f driver.Filter) bool {
+			switch f.Get() {
+			case "":
+				return true
+			case "open":
+				return a.Open()
+			}
+			return a.Status == f.Get()
+		}).
+		WithFilter("HostID", func(a *telemetry.Alert, f driver.Filter) bool {
+			for _, v := range f.GetAll() {
+				if v == strconv.Itoa(int(a.HostID)) {
+					return true
+				}
+			}
+			return len(f.GetAll()) == 0
+		})
+}
+
+func resolveTable(*ctxdriver.TableResolve) (driver.IDriver[telemetry.Alert], error) {
+	return Driver(), nil
+}
+
+func resolveForm(*ctxdriver.Resolve) (driver.IDriver[telemetry.Alert], error) {
+	return Driver(), nil
+}
+
+// GetAlertsTable is the live alert list.
+func GetAlertsTable() *AlertTable {
+	return Table().
+		ID(telemetry.FEID+"-alerts").
+		Live().
+		InfiniteScroll().
+		InfiniteScrollingBottomBar().
+		PerPage(25, 50, 100).
+		DriverFn(resolveTable).
+		TitleIcon(icons.Siren).
+		Title("Alerts").
+		EmptyMessage("No alerts match these filters. Inject a fault on the hosts page to raise one.").
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) string {
+			if ctx.Model.Status != telemetry.Firing {
+				return ""
+			}
+			if ctx.Model.Severity == "critical" {
+				return fleetui.RowTint(telemetry.Critical)
+			}
+			return fleetui.RowTint(telemetry.Warning)
+		}).
+		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Alert]) string {
+			return fmt.Sprintf("/hosts/%d", ctx.Model.HostID)
+		}).
+		Columns(
+			BadgeColumn("Severity").
+				Sortable().
+				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+					return fleetui.SeverityColors[ctx.Model.Severity]
+				}),
+			TextColumn("Rule").
+				Sortable().
+				Searchable(),
+			TextColumn("Host").
+				Sortable().
+				Searchable(),
+			TextColumn("Rack").
+				Sortable().
+				Toggleable(),
+			TextColumn("Condition"),
+			CustomColumn("Current").
+				Label("Reading").
+				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) templ.Component {
+					a := ctx.Model
+					tone := "ok"
+					if a.Open() {
+						tone = map[string]string{"critical": "crit", "warning": "warn"}[a.Severity]
+					}
+					label := telemetry.FormatValue(a.Current, a.Unit)
+					if a.Current != a.Value {
+						label += " · fired at " + telemetry.FormatValue(a.Value, a.Unit)
+					}
+					return fleetui.Chip(label, tone)
+				}),
+			BadgeColumn("Status").
+				Sortable().
+				StateFn(func(v string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+					if v == telemetry.Silenced {
+						return "silenced until " + ctx.Model.SilencedUntil.Local().Format("15:04")
+					}
+					return v
+				}).
+				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+					return fleetui.AlertStatusColors[ctx.Model.Status]
+				}),
+			TextColumn("RaisedAt").
+				Label("Raised").
+				Sortable().
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+					return ago(ctx.Model.RaisedAt)
+				}),
+			TextColumn("ResolvedAt").
+				Label("Lasted").
+				Toggleable().
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+					end := ctx.Model.ResolvedAt
+					if end.IsZero() {
+						end = telemetry.Default.Now()
+					}
+					return end.Sub(ctx.Model.RaisedAt).Round(time.Second).String()
+				}),
+			TextColumn("AckedBy").
+				Label("Owner").
+				Placeholder("—").
+				Toggleable(),
+			TextColumn("Note").
+				Placeholder("—").
+				Limit(40).
+				Toggleable(),
+		).
+		Filters(
+			TabFilter("Status").
+				AboveTable().
+				Tabs([]collections.Pair[string, string]{
+					{Key: "open", Value: "Open"},
+					{Key: telemetry.Firing, Value: "Firing"},
+					{Key: telemetry.Acknowledged, Value: "Acknowledged"},
+					{Key: telemetry.Silenced, Value: "Silenced"},
+					{Key: telemetry.Resolved, Value: "Resolved"},
+				}),
+			SelectFilter("Severity").
+				Multiple().
+				Options([]collections.Pair[string, string]{
+					{Key: "critical", Value: "Critical"},
+					{Key: "warning", Value: "Warning"},
+					{Key: "info", Value: "Info"},
+				}),
+			SelectFilter("Rack").
+				Options(func() []collections.Pair[string, string] {
+					var out []collections.Pair[string, string]
+					for _, r := range telemetry.Racks {
+						out = append(out, collections.Option(r, r))
+					}
+					return out
+				}()),
+			SelectFilter("HostID").
+				Label("Host").
+				Multiple().
+				Searchable().
+				OptionsFn(func(*ctxdriver.Column) []collections.Pair[string, string] {
+					var out []collections.Pair[string, string]
+					for _, h := range telemetry.Default.Snapshot() {
+						out = append(out, collections.Option(strconv.Itoa(int(h.ID)), h.Name))
+					}
+					return out
+				}),
+		).
+		RowActions(
+			RowAction("acknowledge").
+				Label("").
+				Tooltip("Acknowledge").
+				Ghost().
+				Icon(icons.Check).
+				Attributes(templ.Attributes{"aria-label": "Acknowledge"}).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) bool {
+					return ctx.Model.Status != telemetry.Firing && ctx.Model.Status != telemetry.Silenced
+				}).
+				ModalTitle("Acknowledge alert").
+				ModalSubmitLabel("Acknowledge").
+				ModalMD().
+				ModalForm(acknowledgeForm()),
+			RowAction("silence").
+				Label("").
+				Tooltip("Silence").
+				Ghost().
+				Icon(icons.BellOff).
+				Attributes(templ.Attributes{"aria-label": "Silence"}).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) bool { return !ctx.Model.Open() }).
+				ModalTitle("Silence alert").
+				ModalDescription("A silenced alert stays open. If its condition still holds when the silence ends, it fires again.").
+				ModalSubmitLabel("Silence").
+				ModalMD().
+				ModalForm(silenceForm()),
+			RowAction("resolve").
+				Label("").
+				Tooltip("Resolve").
+				Ghost().
+				Icon(icons.CircleCheck).
+				Attributes(templ.Attributes{"aria-label": "Resolve"}).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) bool { return !ctx.Model.Open() }).
+				RequiresConfirmation().
+				ConfirmationTitle("Resolve this alert?").
+				ConfirmationMessage("If the condition still holds, the rule raises a new alert on its next check.").
+				Callback(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) error {
+					telemetry.Default.Resolve([]uint{ctx.Model.ID}, database.ActorName(ctx))
+					notification.New("Alert resolved").
+						Success().
+						Send(ctx)
+					return nil
+				}),
+		).
+		BulkActions(
+			BulkAction("acknowledge").
+				Label("Acknowledge").
+				Icon(icons.CheckCheck).
+				Style(buttonConfig.ButtonStyleOutline).
+				Callback(func(ctx *ctxtable.TableBulkAction[telemetry.Alert]) error {
+					n := telemetry.Default.Acknowledge(ids(ctx.Models), "", database.ActorName(ctx))
+					notification.New(fmt.Sprintf("Acknowledged %d alerts", n)).
+						Success().
+						Send(ctx)
+					return nil
+				}),
+			BulkAction("resolve").
+				Label("Resolve").
+				Icon(icons.CircleCheck).
+				Style(buttonConfig.ButtonStyleOutline).
+				RequiresConfirmation().
+				ConfirmationTitle("Resolve the selected alerts?").
+				ConfirmationMessage("Rules raise new alerts for conditions that still hold.").
+				Callback(func(ctx *ctxtable.TableBulkAction[telemetry.Alert]) error {
+					n := telemetry.Default.Resolve(ids(ctx.Models), database.ActorName(ctx))
+					notification.New(fmt.Sprintf("Resolved %d alerts", n)).
+						Success().
+						Send(ctx)
+					return nil
+				}),
+		)
+}
+
+func ids(models []telemetry.Alert) []uint {
+	out := make([]uint, 0, len(models))
+	for _, m := range models {
+		out = append(out, m.ID)
+	}
+	return out
+}
+
+// summary shows the clicked alert at the top of its modal.
+func summary() *AlertForm {
+	return Form().
+		DriverFn(resolveForm)
+}
+
+func acknowledgeForm() *AlertForm {
+	return summary().
+		Schema(
+			FormGrid("summary").
+				SchemaColumnsFixed(2).
+				Schema(
+					DisplayText("Rule"),
+					DisplayText("Host"),
+					DisplayText("Condition"),
+					DisplayText("Current").
+						Label("Reading").
+						StateFn(func(ctx FieldContext) string {
+							m := ctx.Model
+							if m == nil {
+								return ""
+							}
+							return telemetry.FormatValue(m.Current, m.Unit)
+						}),
+				),
+			FormTextArea("Note").
+				Label("Note for the team").
+				Placeholder("What you're doing about it").
+				MaxLength(280),
+		).
+		Action(func(ctx *ctxform.FormSubmit[telemetry.Alert]) error {
+			m, err := ctx.FormModel()
+			if err != nil {
+				return err
+			}
+			if telemetry.Default.Acknowledge([]uint{m.ID}, m.Note, database.ActorName(ctx)) == 0 {
+				return ctx.Halt("This alert was resolved or acknowledged in the meantime.")
+			}
+			notification.New("Alert acknowledged").
+				Description(m.Rule + " on " + m.Host).
+				Success().
+				Send(ctx)
+			return nil
+		})
+}
+
+func silenceForm() *AlertForm {
+	return summary().
+		Schema(
+			DisplayText("Rule").
+				StateFn(func(ctx FieldContext) string {
+					if m := ctx.Model; m != nil {
+						return m.Rule + " on " + m.Host
+					}
+					return ""
+				}),
+			FormRadio("SilenceMinutes").
+				Label("Silence for").
+				Required().
+				Inline().
+				Options([]collections.Pair[string, string]{
+					{Key: "1", Value: "1 minute"},
+					{Key: "5", Value: "5 minutes"},
+					{Key: "15", Value: "15 minutes"},
+					{Key: "60", Value: "1 hour"},
+				}),
+			FormTextArea("Note").
+				Placeholder("Why it's safe to ignore for now").
+				MaxLength(280),
+		).
+		Action(func(ctx *ctxform.FormSubmit[telemetry.Alert]) error {
+			m, err := ctx.FormModel()
+			if err != nil {
+				return err
+			}
+			if telemetry.Default.Silence([]uint{m.ID}, m.SilenceMinutes, m.Note, database.ActorName(ctx)) == 0 {
+				return ctx.Halt("This alert was resolved in the meantime.")
+			}
+			notification.New(fmt.Sprintf("Silenced for %d min", m.SilenceMinutes)).
+				Description(m.Rule + " on " + m.Host).
+				Info().
+				Send(ctx)
+			return nil
+		})
+}
+
+// OpenAlertsBar splits open alerts by severity. It polls with the sampler.
+func OpenAlertsBar(slug string) *gallery.CategoryBar {
+	return gallery.NewCategoryBar(slug).
+		Title("Open alerts").
+		Icon(icons.Siren).
+		Poll(telemetry.Interval).
+		SpanFull().
+		TotalFn(func(gallery.Ctx) string {
+			c, w, i := telemetry.Default.OpenAlerts()
+			return strconv.Itoa(c + w + i)
+		}).
+		SegmentsFn(func(gallery.Ctx) []gallery.Segment {
+			c, w, i := telemetry.Default.OpenAlerts()
+			return []gallery.Segment{
+				gallery.NewSegment("Critical", float64(c)).
+					WithTone(gallery.ToneDanger),
+				gallery.NewSegment("Warning", float64(w)).
+					WithTone(gallery.ToneWarning),
+				gallery.NewSegment("Info", float64(i)).
+					WithTone(gallery.ToneInfo),
+			}
+		})
+}
+
+func ago(t time.Time) string {
+	d := telemetry.Default.Now().Sub(t).Round(time.Second)
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds ago", int(d.Seconds()))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm ago", int(d.Minutes()))
+	}
+	return t.Local().Format("15:04")
+}
+
+// OpenAlertsTable is a compact live list of open alerts, for the overview.
+func OpenAlertsTable() *AlertTable {
+	return Table().
+		ID(telemetry.FEID+"-open-alerts").
+		Live().
+		PerPage(8).
+		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[telemetry.Alert], error) {
+			return Driver().
+				WithGlobalQuery(func(get func(int) *telemetry.Alert, n int) []int {
+					var keep []int
+					for i := range n {
+						if get(i).
+							Open() {
+							keep = append(keep, i)
+						}
+					}
+					return keep
+				}), nil
+		}).
+		EmptyMessage("No open alerts. Inject a fault on the hosts page to raise one.").
+		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Alert]) string {
+			return fmt.Sprintf("/hosts/%d", ctx.Model.HostID)
+		}).
+		Columns(
+			BadgeColumn("Severity").
+				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+					return fleetui.SeverityColors[ctx.Model.Severity]
+				}),
+			TextColumn("Rule"),
+			TextColumn("Host"),
+			TextColumn("Current").
+				Label("Reading").
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+					return telemetry.FormatValue(ctx.Model.Current, ctx.Model.Unit)
+				}),
+			TextColumn("RaisedAt").
+				Label("Raised").
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+					return ago(ctx.Model.RaisedAt)
+				}),
+		).
+		RowActions(
+			RowAction("acknowledge").
+				Label("").
+				Tooltip("Acknowledge").
+				Ghost().
+				Icon(icons.Check).
+				Attributes(templ.Attributes{"aria-label": "Acknowledge"}).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) bool {
+					return ctx.Model.Status != telemetry.Firing && ctx.Model.Status != telemetry.Silenced
+				}).
+				ModalTitle("Acknowledge alert").
+				ModalSubmitLabel("Acknowledge").
+				ModalMD().
+				ModalForm(acknowledgeForm()),
+		)
+}

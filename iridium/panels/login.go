@@ -16,7 +16,25 @@ import (
 	"github.com/goiridium/iridium/view/root"
 )
 
+// loginCopy is what a panel's sign-in page says about it. Both panels sign in
+// to the same session, so signing in to one signs in to the other.
+type loginCopy struct {
+	panel, brand, eyebrow, title, subtitle, source string
+}
+
+// NewLoginPage is the store's sign-in page.
 func NewLoginPage() page.IPage {
+	return loginPage(loginCopy{
+		panel:    "admin",
+		brand:    "Northwind Store",
+		eyebrow:  "AN IRIDIUM SHOWCASE",
+		title:    "Northwind Store demo",
+		subtitle: "A sample online store built with Iridium.",
+		source:   "login",
+	})
+}
+
+func loginPage(c loginCopy) page.IPage {
 	// Password fields discard retained state, so this public default is a presentation attribute.
 	login := example.GetLoginForm().
 		Schema(
@@ -34,7 +52,8 @@ func NewLoginPage() page.IPage {
 		SkipPanel().
 		ViewFn(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			children := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-				_, err := fmt.Fprintf(w, `<div data-login-container x-data="global_sse" data-sse-route="&quot;/admin/ir/sse&quot;"><div data-login-brand>Northwind Store</div><div data-login-card><div data-login-header><p class="demo-eyebrow">AN IRIDIUM SHOWCASE</p><h1 data-login-title>Step inside Northwind.</h1><p data-login-subtitle>A working store, ready to explore.<br>Your demo credentials are already filled in.</p><div data-demo-credentials><div><span>Email</span> <strong>%s</strong></div><div><span>Password</span> <strong>%s</strong></div></div>`, database.DemoEmail, database.DemoPassword)
+				_, err := fmt.Fprintf(w, `<div data-login-container x-data="global_sse" data-sse-route="&quot;/%s/ir/sse&quot;"><div data-login-brand>%s</div><div data-login-card><div data-login-header><p class="demo-eyebrow">%s</p><h1 data-login-title>%s</h1><p data-login-subtitle>%s<br>Your demo credentials are already filled in.</p><div data-demo-credentials><div><span>Email</span> <strong>%s</strong></div><div><span>Password</span> <strong>%s</strong></div></div>`,
+					c.panel, templ.EscapeString(c.brand), templ.EscapeString(c.eyebrow), templ.EscapeString(c.title), templ.EscapeString(c.subtitle), database.DemoEmail, database.DemoPassword)
 				if err != nil {
 					return err
 				}
@@ -52,7 +71,7 @@ func NewLoginPage() page.IPage {
 				if _, err := fmt.Fprintf(w, `<button class="ir-btn-primary" type="submit" form="%s">Sign in</button></div></div><div class="demo-login-source">`, templ.EscapeString(f.GetFEID())); err != nil {
 					return err
 				}
-				if err := preview.Button("login").Render(ctx, w); err != nil {
+				if err := preview.Button(c.source).Render(ctx, w); err != nil {
 					return err
 				}
 				_, err = io.WriteString(w, `</div></div>`)

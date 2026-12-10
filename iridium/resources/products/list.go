@@ -22,7 +22,7 @@ func NewListPage() pages.IPanelPage {
 				Label("New Product").
 				Icon(icons.Plus).
 				ModalTitle("New product").
-				ModalDescription("The margin panel and SKU check work here just as on the full page.").
+				ModalDescription("The margin panel and SKU check work as on the full edit page.").
 				ModalXL().
 				ModalForm(productModalForm("created")),
 			Action("create-page").
