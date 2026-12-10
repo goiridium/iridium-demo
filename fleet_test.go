@@ -103,6 +103,10 @@ func TestFleetOverviewIsALayout(t *testing.T) {
 	if !strings.Contains(page, "<title>Fleet overview | Iridium demo</title>") {
 		t.Error("the tab title should name the page and the demo, not the store")
 	}
+	// The overview polls twice a second; the loading bar would never go out.
+	if !strings.Contains(page, `data-iridium-loading-bar="off"`) {
+		t.Error("the demo should hide Iridium's loading bar")
+	}
 	if !strings.Contains(page, "/ops/overview/lm/settings") {
 		t.Error("the overview has no layout settings")
 	}

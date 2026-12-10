@@ -346,16 +346,19 @@ func RecordAction(name string, drivers ...driver.IDriver[warehouse.Bin]) *page.H
 	return page.NewHeaderRecordAction[warehouse.Bin](name, drivers...)
 }
 
-// ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.
+// ListPage is a preconfigured "List" page for a table, served at its
+// resource's own path (/admin/order), as a resource's first page should be.
 func ListPage(t *table.TableDefinition[warehouse.Bin]) *pages.PanelTablePage[warehouse.Bin] {
-	return PanelTablePage("List", t).
+	return pages.NewPanelTablePage[warehouse.Bin]("List", "", t).
 		Title("Bin").
 		Description("List of Bins").
 		ContentSize(enum.PageSize6Xl)
 }
 
-// ViewPage is a preconfigured read-only detail page for a single record. It
-// disables its own copy of f, so f can also build the edit and create pages.
+// ViewPage is a preconfigured read-only detail page for a single record, at
+// {id}/View. Pass a form of display fields (DisplayText, DisplayBadge, ...).
+// It disables its own copy of f, so an edit form passed here shows as
+// disabled inputs; prefer display fields.
 func ViewPage(f *form.FormDefinitionResolvable[warehouse.Bin]) *pages.PanelFormRecordPage[warehouse.Bin] {
 	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("Bin").
@@ -380,7 +383,7 @@ func EditPage(f *form.FormDefinitionResolvable[warehouse.Bin]) *pages.PanelFormR
 		Title("Edit Bin").
 		TabHidden().
 		Operation(enum.FormOperationEdit.String()).
-		Description("Editing a Bin.")
+		Description("Edit this Bin.")
 }
 
 // PanelCustomPage is a custom page apart of your panel.
@@ -405,7 +408,9 @@ func PanelNavLink(name string, url string) *pages.PanelNavLink {
 	return pages.NewPanelNavLink(name, url)
 }
 
-// PanelTablePage is a table page apart of a panel.
+// PanelTablePage is a table page in a panel, served at name beneath its
+// parent (/admin/order/name). A resource's first page uses ListPage instead,
+// which is served at the resource's own path.
 func PanelTablePage(name string, t *table.TableDefinition[warehouse.Bin]) *pages.PanelTablePage[warehouse.Bin] {
 	return pages.NewPanelTablePage[warehouse.Bin](name, name, t)
 }

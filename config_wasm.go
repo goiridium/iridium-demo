@@ -15,6 +15,9 @@ var browserInstanceID = uuid.NewString()
 func newConfig() *config.IridiumConfig {
 	cfg := config.New()
 	cfg.AppName = "Iridium demo"
+	// The Fleet monitor polls twice a second, which would keep the loading bar
+	// across the top of the page lit almost all the time.
+	cfg.HideLoadingBar = true
 	cfg.InternalLogLevel = config.LogLevelError
 	// The app answers from the same machine as the browser, so inputs refresh
 	// on every keystroke instead of waiting for the user to pause.

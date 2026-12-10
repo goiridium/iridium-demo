@@ -13,6 +13,9 @@ import (
 func newConfig() *config.IridiumConfig {
 	cfg := config.New()
 	cfg.AppName = "Iridium demo"
+	// The Fleet monitor polls twice a second, which would keep the loading bar
+	// across the top of the page lit almost all the time.
+	cfg.HideLoadingBar = true
 	cfg.AppEnv = config.EnvDevelopment
 	cfg.AppPort = "8080"
 	cfg.InternalLogLevel = config.LogLevelError
