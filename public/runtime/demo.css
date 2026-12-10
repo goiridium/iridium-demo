@@ -147,6 +147,11 @@ html { scroll-behavior: smooth; }
   .irwg .irwg-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .irwg-metrics .irwg-metric { padding: .75rem; }
   .irwg-metrics .irwg-metric-value { font-size: 1.375rem; }
+  /* A half-width tile has no room for the change and the sparkline side by
+     side: stack them, and let the sparkline (drawn without a fixed aspect
+     ratio) fill the tile's width. */
+  .irwg-metrics .irwg-metric-bottom { flex-direction: column; align-items: stretch; gap: .5rem; }
+  .irwg-metrics .irwg-metric-bottom .irwg-spark { width: 100%; }
 }
 
 /* Buttons and links at the foot of a callout, such as the import page's. */
