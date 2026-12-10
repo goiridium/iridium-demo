@@ -1,6 +1,7 @@
 package panels
 
 import (
+	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -36,7 +37,10 @@ func switchDemo(current string) *panel.HeaderAction {
 		ModalTitle("Switch demo").
 		ModalDescription("Both demos run in this app and share your sign-in. Switching clears your notifications.").
 		ModalSubmitLabel("Open").
-		ModalForm(switchForm(current))
+		ModalForm(switchForm(current)).
+		// On a phone the button sits in the sidebar, which covers the modal
+		// unless it closes first. closeMobileSidebar does nothing on a desktop.
+		Attributes(templ.Attributes{"x-on:click": "closeMobileSidebar()"})
 }
 
 func switchForm(current string) *form.FormDefinitionResolvable[DemoChoice] {

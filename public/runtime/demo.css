@@ -157,3 +157,9 @@ html { scroll-behavior: smooth; }
 /* Buttons and links at the foot of a callout, such as the import page's. */
 .demo-callout-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .25rem; }
 .demo-callout-actions a { font-size: .85rem; font-weight: 600; color: var(--demo-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Iridium's radio labels and descriptions use break-all, which splits words
+   mid-word ("pro ducts") in a narrow modal. Break between words, and only
+   split a word that is too long for the line on its own. */
+.ir-radio-label-text,
+.ir-radio-description { word-break: normal; overflow-wrap: anywhere; }
