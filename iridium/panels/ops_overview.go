@@ -25,8 +25,9 @@ import (
 // rename and remove pages of their own: unlock it to add, drag, resize or
 // remove widgets, and open Settings to change a page's columns and spacing. The widgets carry no titles of their
 // own, so the grid reads as one surface; the block names appear in the
-// layout manager's gallery. The gallery widgets poll every two seconds and
-// the open alerts table is Live, refreshed when the sampler pushes an SSE
+// layout manager's gallery. The widgets that show readings poll every half
+// second, the history widgets every two seconds, and the open alerts table
+// is Live, refreshed when the sampler pushes an SSE
 // event. A new session starts from defaultFleetLayout and keeps its changes.
 //
 // The layout manager registers its routes under the page's slug, so the page
@@ -35,7 +36,7 @@ func NewOpsOverview() *layoutmgr.LayoutManagerPage {
 	timeline := fleetEvents()
 	return layoutmgr.NewLayoutManagerPage("Overview", "/overview").
 		Title("Fleet overview").
-		Description("A simulated server room, sampled every two seconds.").
+		Description("A simulated server room, with readings twice a second.").
 		NavGroup("Monitor").
 		NavIcon(icons.LayoutDashboard).
 		NavOrder(0).
@@ -50,7 +51,7 @@ func NewOpsOverview() *layoutmgr.LayoutManagerPage {
 		GridColumns(map[string]int{"xs": 1, "sm": 2, "md": 2, "lg": 3, "xl": 4, "2xl": 4}).
 		Settings().
 		Blocks(
-			layoutmgr.WidgetBlock("kpis", "Fleet figures", hosts.FleetMetrics("kpis")),
+			layoutmgr.WidgetBlock("kpis", "Fleet figures", hosts.FleetMetrics("kpis", telemetry.LiveInterval)),
 			layoutmgr.WidgetBlock("gauges", "Fleet load gauges", fleetGauges()),
 			layoutmgr.WidgetBlock("racks", "Rack status", rackBoard(timeline)),
 			layoutmgr.WidgetBlock("open-alerts", "Open alerts (live table)", alerts.TableWidget("open-alerts", alerts.OpenAlertsTable())),
@@ -86,7 +87,7 @@ func defaultFleetLayout() layoutmgr.LayoutState {
 
 func fleetGauges() *gallery.Gauges {
 	return gallery.NewGauges("gauges").
-		Poll(telemetry.Interval).
+		Poll(telemetry.LiveInterval).
 		GaugesFn(func(gallery.Ctx) []gallery.Gauge {
 			var cpu, mem, inlet float64
 			var power, capacity int
@@ -127,7 +128,7 @@ func fleetGauges() *gallery.Gauges {
 // cooling, and the event log renders again to show it.
 func rackBoard(refresh ...interface{ GetSlug() string }) *gallery.StatusBoard {
 	return gallery.NewStatusBoard("racks").
-		Poll(telemetry.Interval).
+		Poll(telemetry.LiveInterval).
 		ServicesFn(func(gallery.Ctx) []gallery.Service {
 			hostsByRack := map[string][]telemetry.Host{}
 			for _, h := range telemetry.Default.Snapshot() {
@@ -198,7 +199,7 @@ func rackBoard(refresh ...interface{ GetSlug() string }) *gallery.StatusBoard {
 // hottestHosts ranks the hosts by package temperature.
 func hottestHosts() *gallery.BarList {
 	return gallery.NewBarList("hottest").
-		Poll(telemetry.Interval).
+		Poll(telemetry.LiveInterval).
 		Headings("Host", "°C").
 		Limit(6).
 		Tone(gallery.ToneWarning).
@@ -289,7 +290,7 @@ func fleetHelp() templ.Component {
 <div id="fleet-help" popover class="demo-popover">
 <h2>How the Fleet monitor works</h2>
 <ul>
-<li>Sixteen simulated hosts in three racks report every two seconds. <strong>Import hosts</strong> adds more.</li>
+<li>Sixteen simulated hosts in three racks. Readings move twice a second, and the simulation samples every two seconds. <strong>Import hosts</strong> adds more.</li>
 <li>Live tables refresh over SSE on every sample; the other widgets poll.</li>
 <li>Inject a fault on the Hosts page, or fail a rack's cooling with the snowflake, and watch readings climb and alerts fire.</li>
 <li>Click <strong>Edit</strong> to rearrange this page, add widgets or add pages of your own.</li>

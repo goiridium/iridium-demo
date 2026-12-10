@@ -217,12 +217,17 @@ func Start(ctx context.Context, every time.Duration) {
 	go func() {
 		ticker := time.NewTicker(every)
 		defer ticker.Stop()
+		// Between samples the Hosts page's readings keep moving.
+		live := time.NewTicker(LiveInterval)
+		defer live.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case now := <-ticker.C:
 				Default.Step(now)
+			case <-live.C:
+				Default.Flicker()
 			}
 		}
 	}()

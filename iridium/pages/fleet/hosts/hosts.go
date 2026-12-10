@@ -30,15 +30,15 @@ import (
 
 // TableID is the hosts table's live ID. Every fleet table shares the
 // telemetry.FEID prefix, so one SSE event from the sampler refreshes them all.
-const TableID = telemetry.FEID + "-hosts"
+const TableID = telemetry.HostsTableID
 
 // NewHostsPage lists every host with its latest readings. The table is Live:
-// the sampler pushes a refresh over SSE every two seconds.
+// the sampler pushes a refresh over SSE every half second.
 func NewHostsPage() pages.IPanelPage {
 	return PanelTablePage("hosts", GetHostsTable()).
 		Title("Hosts").
 		NavLabel("Hosts").
-		Description("Every server in the room, refreshed every two seconds. Filter by rack, role or status, or open a host for its sensors.").
+		Description("Every server in the room, refreshed twice a second. Filter by rack, role or status, or open a host for its sensors.").
 		NavGroup("Monitor").
 		NavIcon(icons.Server).
 		NavOrder(1).
@@ -94,7 +94,7 @@ func NewHostsPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		HeaderWidgets(FleetMetrics("hosts-kpis")).
+		HeaderWidgets(FleetMetrics("hosts-kpis", telemetry.LiveInterval)).
 		ContentSize(enum.PageSize12Xl)
 }
 
@@ -365,11 +365,12 @@ func pairs(options [][2]string) []collections.Pair[string, string] {
 	return out
 }
 
-// FleetMetrics are KPI tiles from the widget gallery. They poll every two
-// seconds, so they move with the live table beneath them.
-func FleetMetrics(slug string) *gallery.Metrics {
+// FleetMetrics are KPI tiles from the widget gallery. They poll every
+// `every`; both pages use telemetry.LiveInterval, so the tiles move with
+// the readings.
+func FleetMetrics(slug string, every time.Duration) *gallery.Metrics {
 	return gallery.NewMetrics(slug).
-		Poll(telemetry.Interval).
+		Poll(every).
 		SpanFull().
 		MetricsFn(func(gallery.Ctx) []gallery.Metric {
 			hosts := telemetry.Default.Snapshot()
