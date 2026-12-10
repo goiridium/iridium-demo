@@ -282,11 +282,11 @@ func idea() templ.Component {
 <div id="import-idea" popover class="demo-popover">
 <h2>How this page works</h2>
 <ul>
-<li>An upload or <strong>Load sample</strong> parses the CSV into a draft on the server, then sends two htmx events from Go: <code>refresh-table</code> reloads the table, and <code>fleet-import</code> reloads the badges.</li>
-<li>The badges are a templ component in the table's toolbar view hook. They listen for <code>fleet-import</code> and fetch a fresh copy from a custom route on this page.</li>
-<li>The tabs filter the table by each host's status. Every cell edit, modal save or <strong>Leave out</strong> checks the hosts again and sends the same events.</li>
+<li><strong>Send:</strong> after an upload, <strong>Load sample</strong> or any edit, the Go handler calls <code>ctx.Trigger("fleet-import", nil)</code> and <code>ctx.Trigger("refresh-table", nil)</code>. Iridium sends both events to the browser in the response's <code>HX-Trigger</code> header.</li>
+<li><strong>Listen:</strong> the table reloads on <code>refresh-table</code>. The badges are a custom templ component in the table's toolbar view hook. Its <code>hx-trigger="fleet-import from:body"</code> attribute catches the event, and <code>hx-get</code> fetches a fresh copy from a custom route on this page.</li>
+<li><strong>Tabs:</strong> they filter the table by each host's status, so a fixed host moves tabs as soon as the table reloads.</li>
 </ul>
-<p>Iridium renders the page; htmx events let custom pieces like these update with it.</p>
+<p>Any component can listen for an event the server names, so custom pieces update alongside Iridium's own.</p>
 <button type="button" class="ir-btn-outline" popovertarget="import-idea" popovertargetaction="hide">Close</button>
 </div>`)
 }
