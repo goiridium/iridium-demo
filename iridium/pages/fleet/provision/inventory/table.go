@@ -260,11 +260,9 @@ func candidateForm() *CandidateForm {
 				Schema(
 					FormSelect("Role").
 						Required().
-						Native().
 						Options(options(telemetry.RoleOptions())),
 					FormSelect("Rack").
 						Required().
-						Native().
 						Options(rackOptions()),
 				),
 			FormFieldSet("power").
@@ -273,7 +271,6 @@ func candidateForm() *CandidateForm {
 				Schema(
 					FormSelect("FanProfile").
 						Label("Fan curve").
-						Native().
 						Nullable().
 						Placeholder("Default").
 						Tooltip("Empty uses the fan curve set above the table.").

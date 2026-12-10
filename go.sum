@@ -10,6 +10,8 @@ github.com/goiridium/iridium v0.3.0-alpha.5 h1:zVPgsYVdl/XkMkD/ZBYyPxCqLba8aaXFx
 github.com/goiridium/iridium v0.3.0-alpha.5/go.mod h1:O3eDZfnME4ZzHJgXSuw7d2y6wEU9RarB0YN5D7fYlyc=
 github.com/goiridium/iridium v0.3.0-alpha.7 h1:cz4AY7YyMgCJNMOLEwcAdRbQRMgP6ykRJgKV2ximieY=
 github.com/goiridium/iridium v0.3.0-alpha.7/go.mod h1:O3eDZfnME4ZzHJgXSuw7d2y6wEU9RarB0YN5D7fYlyc=
+github.com/goiridium/iridium v0.3.0-alpha.8 h1:PWoxdqStabIESGxn3hzer3GEGT+gTFn5wANH11L3RA4=
+github.com/goiridium/iridium v0.3.0-alpha.8/go.mod h1:O3eDZfnME4ZzHJgXSuw7d2y6wEU9RarB0YN5D7fYlyc=
 github.com/goiridium/iridium-icons v1.2.0 h1:gLY9Sv3NTo2yC8j1HePydNsRdq3kg6LM1Xn4sNUJDCU=
 github.com/goiridium/iridium-icons v1.2.0/go.mod h1:fCiytFspltcgLGrRBP9bPaT/JtW37tp7rl6kM0Cv0cE=
 github.com/goiridium/iridium-layout-manager v0.8.6 h1:4OtDV9MgnModmdgFI6dTGrBqGO5lhYphYMzw4Lw8juU=

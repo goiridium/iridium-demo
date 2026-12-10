@@ -99,8 +99,8 @@ func Store(userID uint, fileName string, data []byte) error {
 	return nil
 }
 
-// LoadSample fills the user's draft with the sample inventory, for the
-// browser build, where file uploads don't work.
+// LoadSample fills the user's draft with the sample inventory, as if it had
+// been uploaded.
 func LoadSample(userID uint) {
 	_ = Store(userID, "sample-inventory.csv", []byte(SampleCSV))
 }

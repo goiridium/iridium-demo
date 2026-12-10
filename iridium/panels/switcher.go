@@ -18,7 +18,7 @@ type demoPanel struct {
 // demoPanels lists the app's panels in the order the switcher shows them.
 var demoPanels = []demoPanel{
 	{"admin", "Northwind Store", "An online store's back office: orders, products, customers and the packing floor."},
-	{OpsPath, "Fleet monitor", "Sixteen simulated servers sampled every two seconds, with live tables, alert rules and fault injection."},
+	{OpsPath, "Fleet monitor", "Sixteen simulated servers with live tables, alert rules and fault injection."},
 }
 
 // DemoChoice is the switcher form's model.

@@ -97,7 +97,6 @@ func importForm() *ImportForm {
 		Schema(
 			FormFileUpload("Files", uploads.Driver()).
 				Label("Inventory file (CSV)").
-				Description(uploadWarning()).
 				Tooltip(uploadColumns).
 				Path(uploadPath).
 				Draggable().
@@ -148,15 +147,6 @@ func importForm() *ImportForm {
 }
 
 const uploadColumns = "Columns: name, role, rack, address, and optionally fan_profile and power_cap. Up to 64 hosts."
-
-// uploadWarning is empty, except in the browser build, where file uploads
-// don't work, so it points to the sample instead.
-func uploadWarning() string {
-	if uploads.Hint("") != "" {
-		return "File uploads don't work in the browser (WebAssembly) demo. Use Load sample in the header: it fills the table as an upload would."
-	}
-	return ""
-}
 
 func userID(ctx interface{ User() (user.IUser, bool) }) uint {
 	if iu, ok := ctx.User(); ok {

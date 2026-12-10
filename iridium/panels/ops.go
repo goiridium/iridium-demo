@@ -50,7 +50,7 @@ func NewOpsPanel(mux *http.ServeMux) *panel.Panel {
 			brand:    "Fleet monitor",
 			eyebrow:  "AN IRIDIUM SHOWCASE",
 			title:    "Fleet monitor demo",
-			subtitle: "Sixteen simulated hosts, sampled every two seconds.",
+			subtitle: "Sixteen simulated hosts with live readings.",
 			source:   "fleet-login",
 		})).
 		PersistedNotifications(notification.GetPersistedCentre()).

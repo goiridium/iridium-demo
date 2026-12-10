@@ -207,6 +207,10 @@ func TestFleetFaultRaisesAlertsToAcknowledge(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
 	telemetry.Default.ClearFaults("test")
 	_, page := s.get("/ops/hosts")
+	// Readings arrive twice a second, so the live dot stays still.
+	if !strings.Contains(page, "hideLivePulse") {
+		t.Error("the Hosts table should turn off its live pulse")
+	}
 	inject := ""
 	for _, m := range modalRoute.FindAllStringSubmatch(page, -1) {
 		if strings.Contains(m[1], "inject") {

@@ -142,6 +142,9 @@ var HostTableSettings = tablesettings.Table{
 func GetHostsTable() *HostTable {
 	t := Table().
 		ID(TableID).
+		// Readings arrive twice a second, so the live dot would never stop
+		// flashing; it stays, still and pausable.
+		LivePulse(false).
 		DriverFn(resolveDriver).
 		PerPage(25, 50).
 		TitleIcon(icons.Server).

@@ -140,7 +140,6 @@ func GetCustomerForm() *CustomerForm {
 				Label("Avatar").
 				Schema(
 					FormFileUpload("AvatarURL", uploads.Driver()).
-						Description(uploads.Hint("")).
 						Path("customers").
 						MaxSizeBytes(uploads.MaxFileBytes).
 						AllowedMIMETypes([]string{"image/png", "image/jpeg", "image/webp"}),

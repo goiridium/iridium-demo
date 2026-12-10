@@ -458,7 +458,6 @@ func GetProductForm() *ProductForm {
 						Label("Featured product").
 						Description("Featured items are highlighted across the storefront."),
 					FormFileUpload("ImageURL", uploads.Driver()).
-						Description(uploads.Hint("")).
 						Path("products").
 						MaxSizeBytes(uploads.MaxFileBytes).
 						AllowedMIMETypes([]string{"image/png", "image/jpeg", "image/webp"}).

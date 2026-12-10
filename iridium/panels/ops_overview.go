@@ -290,7 +290,7 @@ func fleetHelp() templ.Component {
 <div id="fleet-help" popover class="demo-popover">
 <h2>How the Fleet monitor works</h2>
 <ul>
-<li>Sixteen simulated hosts in three racks. Readings move twice a second, and the simulation samples every two seconds. <strong>Import hosts</strong> adds more.</li>
+<li>Sixteen simulated hosts in three racks. Readings move twice a second. <strong>Import hosts</strong> adds more.</li>
 <li>Live tables refresh over SSE on every sample; the other widgets poll.</li>
 <li>Inject a fault on the Hosts page, or fail a rack's cooling with the snowflake, and watch readings climb and alerts fire.</li>
 <li>Click <strong>Edit</strong> to rearrange this page, add widgets or add pages of your own.</li>
