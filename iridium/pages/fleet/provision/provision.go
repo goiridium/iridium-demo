@@ -1,6 +1,6 @@
 //go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Import
 
-// Package provision is the Fleet monitor's import page: a wizard that reads a
+// Package provision is the Fleet monitor's import page: a form that reads a
 // host inventory, lets the user fix it in a table beneath, and adds the hosts
 // to the live fleet.
 package provision
@@ -30,7 +30,7 @@ import (
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
-// Import is the wizard's model. Files holds the upload's ID; the hosts
+// Import is the form's model. Files holds the upload's ID; the hosts
 // themselves are the user's inventory draft.
 type Import struct {
 	Files       []string
@@ -44,7 +44,7 @@ const uploadPath = "inventories"
 // Route is the page's path in the panel.
 const Route = "/import"
 
-// NewImportPage is the import wizard with the inventory table beneath it.
+// NewImportPage is the import form with the inventory table beneath it.
 func NewImportPage() pages.IPanelPage {
 	return PanelFormPage("import", importForm()).
 		Route(Route).
@@ -55,10 +55,9 @@ func NewImportPage() pages.IPanelPage {
 		NavIcon(icons.ServerCog).
 		NavOrder(2).
 		HeaderComponents(preview.Button("fleet-import")).
-		HeaderActions(removeImported()).
+		HeaderActions(loadSample(), downloadSample(), removeImported()).
 		CustomRoutes(func(mux wrapper.IMux) {
 			mux.HandleFunc("GET /sample.csv", sampleCSV)
-			mux.HandleFunc("POST /sample", loadSample)
 			mux.HandleFunc("GET /summary", summaryRoute)
 		}).
 		FooterColumns(map[string]int{"xs": 1}).
@@ -80,9 +79,9 @@ func importForm() *ImportForm {
 	return Form().
 		// Not "fleet-…": the sampler refreshes everything with that prefix.
 		ID("import-hosts-form").
-		HideFooter().
+		SubmitLabel("Add hosts").
 		DisableSuccessNotification().
-		SchemaColumnsFixed(1).
+		SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
 		// Confirm only when some hosts will be left behind.
 		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[Import]) bool {
 			_, lines := inventory.Lines(userID(ctx))
@@ -96,82 +95,67 @@ func importForm() *ImportForm {
 			return fmt.Sprintf("%s fail their checks and won't be added. Fix them in the table first, or go ahead and add the other %s.", hosts(skipped), hosts(ready+check))
 		}).
 		Schema(
-			FormWizard("import").
-				// The inventory changes after the page renders, so the label has
-				// no count; the review step shows it.
-				SubmitLabel("Add hosts").
+			FormFileUpload("Files", uploads.Driver()).
+				Label("Inventory file (CSV)").
+				Description(uploadHint()).
+				Path(uploadPath).
+				Draggable().
+				AllowedExtensions([]string{".csv"}).
+				MaxSizeBytes(uploads.MaxFileBytes).
+				Live().
+				// Parse as soon as the upload finishes, then refresh the table.
+				AfterStateUpdatedAs(func(state []string, ctx *ctxform.Field[Import]) ([]string, error) {
+					id := userID(ctx)
+					if id == 0 || len(state) == 0 {
+						return state, nil
+					}
+					data, name, err := uploads.ReadDraft(state[0], uploadPath, ctx.State().Identity().DraftID)
+					if err != nil {
+						return state, nil
+					}
+					if err := inventory.Store(id, name, data); err != nil {
+						ctx.Fail(err.Error())
+					}
+					ctx.Trigger("refresh-table", nil)
+					ctx.Trigger(inventory.Changed, nil)
+					return state, nil
+				}),
+			FormCustom("summary").
+				ReadOnly().
+				ComponentFn(summaryField),
+			FormFieldSet("defaults").
+				Label("Defaults for new hosts").
+				ColumnSpanFull().
+				SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
 				Schema(
-					WizardStep("inventory").
-						Label("Inventory").
-						Icon(icons.FileUp).
-						Description("Upload a file, or load the sample.").
-						SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
-						Schema(
-							FormCustom("source").
-								ReadOnly().
-								ComponentFn(sourceNote),
-							FormCustom("summary").
-								ReadOnly().
-								ComponentFn(summaryField),
-							FormFileUpload("Files", uploads.Driver()).
-								ColumnSpanFull().
-								Label("Inventory file (CSV)").
-								Description(uploads.Hint("Columns: name, role, rack, address, and optionally fan_profile and power_cap. Up to 64 hosts.")).
-								Path(uploadPath).
-								Draggable().
-								AllowedExtensions([]string{".csv"}).
-								MaxSizeBytes(uploads.MaxFileBytes).
-								Live().
-								// Parse as soon as the upload finishes, then refresh the table.
-								AfterStateUpdatedAs(func(state []string, ctx *ctxform.Field[Import]) ([]string, error) {
-									id := userID(ctx)
-									if id == 0 || len(state) == 0 {
-										return state, nil
-									}
-									data, name, err := uploads.ReadDraft(state[0], uploadPath, ctx.State().Identity().DraftID)
-									if err != nil {
-										return state, nil
-									}
-									if err := inventory.Store(id, name, data); err != nil {
-										ctx.Fail(err.Error())
-									}
-									ctx.Trigger("refresh-table", nil)
-									ctx.Trigger(inventory.Changed, nil)
-									return state, nil
-								}),
-						),
-					WizardStep("defaults").
-						Label("Defaults").
-						Icon(icons.SlidersHorizontal).
-						Description("Settings for every new host.").
-						Schema(
-							FormRadio("FanProfile").
-								Label("Fan curve for hosts that don't set one").
-								DefaultValue("").
-								Options(profileOptions()),
-							FormSwitch("Maintenance").
-								Label("Start in maintenance").
-								Description("The alert rules skip new hosts until you end maintenance on each one."),
-							FormTextArea("Notes").
-								Label("Notes").
-								Placeholder("Ticket, purchase order, who racked them…").
-								MaxLength(500),
-						),
-					WizardStep("review").
-						Label("Review").
-						Icon(icons.ClipboardCheck).
-						Description("Check the counts, then add the hosts.").
-						Schema(
-							FormCustom("review").
-								ReadOnly().
-								ComponentFn(summaryField),
-						),
+					FormRadio("FanProfile").
+						Label("Fan curve for hosts that don't set one").
+						DefaultValue("").
+						Options(profileOptions()),
+					FormSwitch("Maintenance").
+						Label("Start in maintenance").
+						Description("The alert rules skip new hosts until you end maintenance on each one."),
+					FormTextArea("Notes").
+						Label("Notes").
+						ColumnSpanFull().
+						Placeholder("Ticket, purchase order, who racked them…").
+						MaxLength(500),
 				),
 		).
 		Action(addHosts).
 		AfterAction(func(ctx *ctxform.FormSubmit[Import]) error {
 			return ctx.ClearState("Files")
 		})
+}
+
+// uploadHint describes the file. File uploads don't work in the browser
+// build, so there it points to the sample instead.
+func uploadHint() string {
+	const columns = "Columns: name, role, rack, address, and optionally fan_profile and power_cap. Up to 64 hosts."
+	if uploads.Hint("") != "" {
+		return "File uploads don't work in the browser (WebAssembly) demo. Use Load sample in the header: it fills the table as an upload would. " + columns
+	}
+	return columns
 }
 
 // hosts counts hosts in words: "1 host", "3 hosts".
@@ -221,6 +205,34 @@ func addHosts(ctx *ctxform.FormSubmit[Import]) error {
 	return nil
 }
 
+// loadSample fills the user's inventory with the sample, as an upload would,
+// and tells the table and the summary to refresh.
+func loadSample() *page.HeaderAction[Import] {
+	return Action("load-sample").
+		Label("Load sample").
+		Icon(icons.FileUp).
+		Tooltip("Fill the table with a sample inventory of nine hosts. Three need fixing.").
+		Callback(func(ctx *ctxpanel.PanelPage) error {
+			id := userID(ctx)
+			if id == 0 {
+				return nil
+			}
+			inventory.LoadSample(id)
+			ctx.Trigger("refresh-table", nil)
+			ctx.Trigger(inventory.Changed, nil)
+			return nil
+		})
+}
+
+// downloadSample links to the sample file, to edit and upload again.
+func downloadSample() *page.HeaderAction[Import] {
+	return Action("download-sample").
+		Label("Download sample").
+		Icon(icons.Download).
+		Secondary().
+		URL("/ops" + Route + "/sample.csv")
+}
+
 // removeImported takes the imported hosts out again, so the room can be
 // reset to the hosts it started with.
 func removeImported() *page.HeaderAction[Import] {
@@ -244,32 +256,18 @@ func removeImported() *page.HeaderAction[Import] {
 		})
 }
 
-// sourceNote says where the inventory comes from. File uploads don't work in
-// the browser build, so it offers the sample with one click.
-func sourceNote(field *ctxform.Field[Import]) templ.Component {
-	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
-		warning := ""
-		if uploads.Hint("") != "" {
-			warning = `<p><strong>File uploads don't work in the browser (WebAssembly) demo.</strong> Load the sample inventory instead: it behaves as if you had uploaded it.</p>`
-		}
-		_, err := fmt.Fprintf(w, `<div class="demo-callout"><p class="demo-eyebrow">INVENTORY</p>%s<p>The sample lists nine hosts. Six are ready, and three need fixing in the table: a name already in use, an address outside the server room's network and an unknown role.</p><div class="demo-callout-actions"><button type="button" class="ir-btn" hx-post="/ops%s/sample" hx-swap="none">Load sample inventory</button><a href="/ops%s/sample.csv" download>Download the sample</a></div></div>`,
-			warning, Route, Route)
-		return err
-	})
-}
-
 func summaryField(field *ctxform.Field[Import]) templ.Component {
 	return summary(userID(field))
 }
 
 // summary counts the inventory. It reloads itself whenever the table, a modal
-// or the sample button changes the inventory.
+// or Load sample changes the inventory.
 func summary(id uint) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		file, lines := inventory.Lines(id)
 		attrs := fmt.Sprintf(`hx-get="/ops%s/summary" hx-trigger="%s from:body" hx-target="this" hx-swap="outerHTML"`, Route, inventory.Changed)
 		if len(lines) == 0 {
-			_, err := fmt.Fprintf(w, `<div class="demo-callout" role="status" %s><p class="demo-eyebrow">NO INVENTORY YET</p><p>Upload a file or load the sample. Its hosts appear in the table below, each checked against the fleet.</p><p>The server room has space for %d more hosts.</p></div>`,
+			_, err := fmt.Fprintf(w, `<div class="demo-callout" role="status" %s><p class="demo-eyebrow">NO INVENTORY YET</p><p>Upload a file, or use Load sample in the header. Its hosts appear in the table below, each checked against the fleet.</p><p>The server room has space for %d more hosts.</p></div>`,
 				attrs, telemetry.Default.Room())
 			return err
 		}
@@ -295,18 +293,6 @@ func signedInUser(w http.ResponseWriter, r *http.Request) (uint, bool) {
 		return 0, false
 	}
 	return iu.GetID(), true
-}
-
-// loadSample fills the user's inventory with the sample, as an upload would,
-// and tells the table and the summary to refresh.
-func loadSample(w http.ResponseWriter, r *http.Request) {
-	id, ok := signedInUser(w, r)
-	if !ok {
-		return
-	}
-	inventory.LoadSample(id)
-	w.Header().Set("HX-Trigger", "refresh-table, "+inventory.Changed)
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func summaryRoute(w http.ResponseWriter, r *http.Request) {

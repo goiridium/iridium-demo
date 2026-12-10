@@ -22,14 +22,14 @@ import (
 )
 
 // Changed is the event the import page listens for: the table, its edit
-// modal and the sample button send it, and the wizard's summary refreshes.
+// modal and Load sample send it, and the form's summary refreshes.
 const Changed = "fleet-import"
 
 // TableID identifies the inventory table.
 const TableID = "import-inventory"
 
 // Driver serves the user's draft. It locks the draft's own mutex, so the
-// table's edits and the wizard never touch the lines at the same time.
+// table's edits and the form never touch the lines at the same time.
 func Driver(userID uint) *slicedriver.SliceDriver[Candidate] {
 	d := For(userID)
 	return slicedriver.New(&d.Lines, &d.Mu).

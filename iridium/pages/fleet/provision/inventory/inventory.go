@@ -1,8 +1,8 @@
 //go:generate go run github.com/goiridium/iridium/cmd/alias -group=resource -type=Candidate
 
 // Package inventory holds the host inventory a user is importing: the parsed
-// file, each host's checks and the edits made in the table, until the import
-// wizard adds the hosts to the fleet.
+// file, each host's checks and the edits made in the table, until the
+// import form adds the hosts to the fleet.
 package inventory
 
 import (
@@ -50,7 +50,7 @@ type Draft struct {
 	Lines    []Candidate
 }
 
-// Drafts live on the server, keyed by user, so the wizard, the table and its
+// Drafts live on the server, keyed by user, so the form, the table and its
 // edit modals all read the same inventory.
 var (
 	mu     sync.Mutex
@@ -132,7 +132,7 @@ func Recheck(userID uint) {
 		room--
 		var notes []string
 		if c.FanProfile == "" {
-			notes = append(notes, "No fan curve: uses the wizard's default")
+			notes = append(notes, "No fan curve: uses the default fan curve above")
 		}
 		if c.PowerCap == 0 {
 			notes = append(notes, "No power cap: uses the role's default")
@@ -162,7 +162,7 @@ func Counts(lines []Candidate) (ready, check, skipped, left int) {
 }
 
 // Spec is the host the fleet will add. A candidate with no fan curve takes
-// the wizard's default, or its role's when that is empty too.
+// the form's default, or its role's when that is empty too.
 func (c Candidate) Spec(maintenance bool, fanProfile string) telemetry.HostSpec {
 	profile := c.FanProfile
 	if profile == "" {

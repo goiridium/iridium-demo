@@ -343,9 +343,9 @@ func TestFleetTableSettings(t *testing.T) {
 	}
 }
 
-// The import wizard loads the sample inventory without an upload, checks each
+// The import page loads the sample inventory without an upload, checks each
 // host against the fleet, and adds the hosts that pass to the live fleet.
-func TestFleetImportWizard(t *testing.T) {
+func TestFleetImport(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
 	var admin database.User
 	database.DB.Where("email = ?", database.DemoEmail).First(&admin)
@@ -354,13 +354,13 @@ func TestFleetImportWizard(t *testing.T) {
 	before := len(telemetry.Default.Snapshot())
 
 	_, page := s.get("/ops/import")
-	for _, want := range []string{"Load sample inventory", ">Inventory<", ">Defaults<", ">Review<", "NO INVENTORY YET", "table-settings"} {
+	for _, want := range []string{"Load sample", "/ops/import/sample.csv", "Defaults for new hosts", "NO INVENTORY YET", "table-settings"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("the import page is missing %q", want)
 		}
 	}
-	res, _ := s.post("/ops/import/sample", url.Values{})
-	if res.StatusCode != http.StatusNoContent || !strings.Contains(res.Header.Get("HX-Trigger"), inventory.Changed) {
+	res, _ := s.post("/ops/import/header-actions/load-sample", url.Values{})
+	if res.StatusCode != http.StatusOK || !strings.Contains(res.Header.Get("HX-Trigger"), inventory.Changed) {
 		t.Fatalf("loading the sample = %d %q", res.StatusCode, res.Header.Get("HX-Trigger"))
 	}
 	if _, summary := s.get("/ops/import/summary"); !strings.Contains(summary, "3 of 9 hosts need fixing") {

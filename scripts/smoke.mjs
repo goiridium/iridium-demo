@@ -298,9 +298,9 @@ try {
   const laterSample = (await request('/ops/hosts')).html.match(/<tbody[\s\S]*<\/tbody>/)[0];
   assert.notEqual(firstSample, laterSample, 'The sampler must move the readings in the browser build');
   const importPage = await request('/ops/import');
-  assert(importPage.html.includes("File uploads don't work in the browser (WebAssembly) demo"), 'The import page must explain that uploads are not available');
-  const sample = await request('/ops/import/sample', 'POST', new URLSearchParams());
-  assert.equal(sample.status, 204);
+  assert(importPage.html.includes('(WebAssembly) demo. Use Load sample in the header'), 'The import page must explain that uploads are not available');
+  const sample = await request('/ops/import/header-actions/load-sample', 'POST', new URLSearchParams());
+  assert.equal(sample.status, 200);
   assert((await request('/ops/import/summary')).html.includes('3 of 9 hosts need fixing'));
   const wizard = form((await request('/ops/import')).html);
   wizard.fields.set('_iridium_confirmation', 'confirmed');
