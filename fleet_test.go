@@ -12,6 +12,7 @@ import (
 
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/telemetry"
+	"github.com/goiridium/iridium/core/notification"
 )
 
 var modalRoute = regexp.MustCompile(`hx-get="([^"]*/modal/form[^"]*)"`)
@@ -25,7 +26,7 @@ func TestFleetPagesAndModalsRender(t *testing.T) {
 		"/ops/hosts":    {"web-01", "gpu-03", "Running hot", "Inject fault"},
 		"/ops/hosts/2":  {"web-02", "Fan curve", "PREDICTION", "Sensors · live", "Last three minutes"},
 		"/ops/sensors":  {"CPU package", "Inlet air", "Past a threshold"},
-		"/ops/alerts":   {"Open alerts", "Acknowledged"},
+		"/ops/alerts":   {"Firing ·", "Resolved · last hour", "Acknowledged"},
 		"/ops/rules":    {"CPU package critical", "Fan stalled", "New rule"},
 	}
 	for route, wants := range pages {
@@ -67,11 +68,19 @@ func TestDemoSwitcherMovesBetweenPanels(t *testing.T) {
 		if !strings.Contains(form, "Northwind Store") || !strings.Contains(form, "Fleet monitor") || !strings.Contains(form, "(you are here)") {
 			t.Fatalf("the switcher in /%s does not list both demos", c.from)
 		}
+		var admin database.User
+		database.DB.Where("email = ?", database.DemoEmail).First(&admin)
+		if err := notification.New("Something to clear").Persist(&admin); err != nil {
+			t.Fatal(err)
+		}
 		action, values := browserForm(t, form)
 		values.Set(fieldName(t, values, "Panel"), c.to)
 		res, body := s.post(action, values)
 		if res.StatusCode != 200 || !strings.Contains(res.Header.Get("HX-Redirect")+res.Header.Get("HX-Location"), "/"+c.to) {
 			t.Fatalf("switching from /%s did not open /%s: %d %v %s", c.from, c.to, res.StatusCode, res.Header, body)
+		}
+		if n, _ := notification.GetPersistedCentre().Count(admin.ID); n != 0 {
+			t.Fatalf("switching from /%s left %d notifications", c.from, n)
 		}
 	}
 }

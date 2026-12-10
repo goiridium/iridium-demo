@@ -79,7 +79,7 @@ func GetSensorsTable() *ReadingTable {
 		EmptyMessage("No sensors match these filters.").
 		RowBackgroundColorFn(rowTint).
 		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Reading]) string {
-			return fmt.Sprintf("/hosts/%d", ctx.Model.HostID)
+			return fleetui.HostURL(ctx.Model.HostID)
 		}).
 		Columns(readingColumns(true)...).
 		Filters(
@@ -103,7 +103,8 @@ func GetSensorsTable() *ReadingTable {
 				Options(pairs([][2]string{{telemetry.SensorOK, "OK"}, {telemetry.SensorWarn, "Warning"}, {telemetry.SensorCrit, "Critical"}, {telemetry.SensorOff, "Offline"}})),
 			SwitchFilter("attention").
 				Label("Past a threshold").
-				Pinned(),
+				Pinned().
+				Inline(),
 		)
 }
 

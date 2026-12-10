@@ -37,7 +37,7 @@ func NewAlertsPage() pages.IPanelPage {
 		NavIcon(icons.Siren).
 		NavOrder(3).
 		HeaderComponents(preview.Button("fleet-alerts")).
-		HeaderWidgets(OpenAlertsBar("alerts-by-severity")).
+		HeaderWidgets(AlertCounts("alert-counts")).
 		ContentSize(enum.PageSize12Xl)
 }
 
@@ -95,7 +95,7 @@ func GetAlertsTable() *AlertTable {
 			return fleetui.RowTint(telemetry.Warning)
 		}).
 		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Alert]) string {
-			return fmt.Sprintf("/hosts/%d", ctx.Model.HostID)
+			return fleetui.HostURL(ctx.Model.HostID)
 		}).
 		Columns(
 			BadgeColumn("Severity").
@@ -203,7 +203,7 @@ func GetAlertsTable() *AlertTable {
 		RowActions(
 			RowAction("acknowledge").
 				Label("").
-				Tooltip("Acknowledge").
+				Tooltip("Acknowledge: record that you are on it, with a note. The alert stays open until the reading recovers.").
 				Ghost().
 				Icon(icons.Check).
 				Attributes(templ.Attributes{"aria-label": "Acknowledge"}).
@@ -216,7 +216,7 @@ func GetAlertsTable() *AlertTable {
 				ModalForm(acknowledgeForm()),
 			RowAction("silence").
 				Label("").
-				Tooltip("Silence").
+				Tooltip("Silence: hide the alert for 1 to 60 minutes. It fires again afterwards if the reading is still past the threshold.").
 				Ghost().
 				Icon(icons.BellOff).
 				Attributes(templ.Attributes{"aria-label": "Silence"}).
@@ -228,7 +228,7 @@ func GetAlertsTable() *AlertTable {
 				ModalForm(silenceForm()),
 			RowAction("resolve").
 				Label("").
-				Tooltip("Resolve").
+				Tooltip("Resolve: close the alert now. The rule raises a new one if the reading stays past the threshold.").
 				Ghost().
 				Icon(icons.CircleCheck).
 				Attributes(templ.Attributes{"aria-label": "Resolve"}).
@@ -340,7 +340,6 @@ func silenceForm() *AlertForm {
 			FormRadio("SilenceMinutes").
 				Label("Silence for").
 				Required().
-				Inline().
 				Options([]collections.Pair[string, string]{
 					{Key: "1", Value: "1 minute"},
 					{Key: "5", Value: "5 minutes"},
@@ -367,26 +366,39 @@ func silenceForm() *AlertForm {
 		})
 }
 
-// OpenAlertsBar splits open alerts by severity. It polls with the sampler.
-func OpenAlertsBar(slug string) *gallery.CategoryBar {
-	return gallery.NewCategoryBar(slug).
-		Title("Open alerts").
-		Icon(icons.Siren).
+// AlertCounts is a row of tiles, one per alert state, each linking to its
+// tab. It polls with the sampler.
+func AlertCounts(slug string) *gallery.Metrics {
+	return gallery.NewMetrics(slug).
 		Poll(telemetry.Interval).
 		SpanFull().
-		TotalFn(func(gallery.Ctx) string {
-			c, w, i := telemetry.Default.OpenAlerts()
-			return strconv.Itoa(c + w + i)
-		}).
-		SegmentsFn(func(gallery.Ctx) []gallery.Segment {
-			c, w, i := telemetry.Default.OpenAlerts()
-			return []gallery.Segment{
-				gallery.NewSegment("Critical", float64(c)).
-					WithTone(gallery.ToneDanger),
-				gallery.NewSegment("Warning", float64(w)).
-					WithTone(gallery.ToneWarning),
-				gallery.NewSegment("Info", float64(i)).
-					WithTone(gallery.ToneInfo),
+		MetricsFn(func(gallery.Ctx) []gallery.Metric {
+			counts := map[string]int{}
+			critical, resolved := 0, 0
+			hourAgo := telemetry.Default.Now().Add(-time.Hour)
+			for _, a := range telemetry.Default.AlertsSnapshot() {
+				counts[a.Status]++
+				if a.Open() && a.Severity == "critical" {
+					critical++
+				}
+				if a.Status == telemetry.Resolved && a.ResolvedAt.After(hourAgo) {
+					resolved++
+				}
+			}
+			tab := func(status string) string { return "/ops/alerts?filter[Status]=" + status }
+			return []gallery.Metric{
+				gallery.NewMetric(fmt.Sprintf("Firing · %d critical", critical), strconv.Itoa(counts[telemetry.Firing])).
+					WithIcon(icons.Siren).
+					WithLink(tab(telemetry.Firing)),
+				gallery.NewMetric("Acknowledged", strconv.Itoa(counts[telemetry.Acknowledged])).
+					WithIcon(icons.UserCheck).
+					WithLink(tab(telemetry.Acknowledged)),
+				gallery.NewMetric("Silenced", strconv.Itoa(counts[telemetry.Silenced])).
+					WithIcon(icons.BellOff).
+					WithLink(tab(telemetry.Silenced)),
+				gallery.NewMetric("Resolved · last hour", strconv.Itoa(resolved)).
+					WithIcon(icons.CircleCheck).
+					WithLink(tab(telemetry.Resolved)),
 			}
 		})
 }
@@ -423,7 +435,7 @@ func OpenAlertsTable() *AlertTable {
 		}).
 		EmptyMessage("No open alerts. Inject a fault on the hosts page to raise one.").
 		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Alert]) string {
-			return fmt.Sprintf("/hosts/%d", ctx.Model.HostID)
+			return fleetui.HostURL(ctx.Model.HostID)
 		}).
 		Columns(
 			BadgeColumn("Severity").
@@ -446,7 +458,7 @@ func OpenAlertsTable() *AlertTable {
 		RowActions(
 			RowAction("acknowledge").
 				Label("").
-				Tooltip("Acknowledge").
+				Tooltip("Acknowledge: record that you are on it, with a note. The alert stays open until the reading recovers.").
 				Ghost().
 				Icon(icons.Check).
 				Attributes(templ.Attributes{"aria-label": "Acknowledge"}).

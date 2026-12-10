@@ -127,7 +127,7 @@ func receiveForm() *ReceiveStockForm {
 					FormFileUpload("Files", uploads.Driver()).
 						ColumnSpanFull().
 						Label("Delivery note (CSV)").
-						Description("Columns: sku, quantity, unit_cost. Up to 500 lines.").
+						Description(uploads.Hint("Columns: sku, quantity, unit_cost. Up to 500 lines.")).
 						Path(uploadPath).
 						Required().
 						Draggable().

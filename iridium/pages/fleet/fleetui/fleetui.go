@@ -75,3 +75,9 @@ func Chip(label, tone string) templ.Component {
 		return err
 	})
 }
+
+// HostURL is a host's page. Row clicks take a URL as written, not relative
+// to the panel, so it includes the panel's path.
+func HostURL(id uint) string {
+	return fmt.Sprintf("/ops/hosts/%d", id)
+}

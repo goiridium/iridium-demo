@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -33,7 +34,7 @@ func switchDemo(current string) *panel.HeaderAction {
 		Icon(icons.ArrowLeftRight).
 		Priority().
 		ModalTitle("Switch demo").
-		ModalDescription("Both demos run in this app and share your sign-in.").
+		ModalDescription("Both demos run in this app and share your sign-in. Switching clears your notifications.").
 		ModalSubmitLabel("Open").
 		ModalForm(switchForm(current))
 }
@@ -70,6 +71,15 @@ func switchForm(current string) *form.FormDefinitionResolvable[DemoChoice] {
 			}
 			for _, p := range demoPanels {
 				if p.path == choice.Panel {
+					// Each demo starts with an empty inbox: the other demo's
+					// notifications would make no sense in it.
+					if iu, ok := ctx.User(); ok {
+						if centre := notification.GetPersistedCentre(); centre != nil {
+							if err := centre.DeleteAll(iu.GetID()); err != nil {
+								return err
+							}
+						}
+					}
 					// Another panel has its own sidebar and scripts, so load it
 					// as a full page.
 					ctx.HardRedirectRaw("/" + p.path)

@@ -137,9 +137,9 @@ func GetRulesTable() *RuleTable {
 				Icon(icons.Power).
 				TooltipFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) string {
 					if ctx.Model.Enabled {
-						return "Disable"
+						return "Disable: the sampler stops checking this rule."
 					}
-					return "Enable"
+					return "Enable: the sampler checks this rule on every sample."
 				}).
 				Attributes(templ.Attributes{"aria-label": "Enable or disable"}).
 				Callback(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) error {
@@ -159,7 +159,7 @@ func GetRulesTable() *RuleTable {
 				}),
 			RowAction("delete").
 				Label("").
-				Tooltip("Delete").
+				Tooltip("Delete this rule. Its open alerts resolve.").
 				Ghost().
 				Icon(icons.Trash2).
 				Attributes(templ.Attributes{"aria-label": "Delete"}).
@@ -217,13 +217,25 @@ func ruleForm(create bool) *RuleForm {
 			FormCustom("preview").
 				ReadOnly().
 				ComponentFn(rulePreview),
-			FormGrid("condition").
-				SchemaColumns(map[string]int{"xs": 1, "md": 2}).
+			// Three fieldsets, stacked: what the rule is, when it fires and
+			// what on-call should do. Each field gets the modal's full width.
+			FormFieldSet("rule").
+				Label("Rule").
 				Schema(
 					FormInput("Name").
 						Required().
 						MaxLength(60).
 						Placeholder("Package over 85 °C"),
+					FormSelect("Severity").
+						Required().
+						Native().
+						Options(severityOptions()),
+					FormSwitch("Enabled").
+						Description("The sampler checks enabled rules on every sample."),
+				),
+			FormFieldSet("condition").
+				Label("Condition").
+				Schema(
 					FormSelect("Metric").
 						Label("Reading").
 						Required().
@@ -241,7 +253,6 @@ func ruleForm(create bool) *RuleForm {
 					FormRadio("Comparator").
 						Label("Fires when the reading is").
 						Required().
-						Inline().
 						Live().
 						Options([]collections.Pair[string, string]{
 							{Key: ">", Value: "Above"},
@@ -272,14 +283,11 @@ func ruleForm(create bool) *RuleForm {
 						Native().
 						Live().
 						Options(scopeOptions()),
-					FormSelect("Severity").
-						Required().
-						Native().
-						Options(severityOptions()),
-					FormSwitch("Enabled"),
+				),
+			FormFieldSet("response").
+				Label("Response").
+				Schema(
 					FormTextArea("Runbook").
-						ColumnSpanFull().
-						Label("Runbook").
 						Placeholder("What on-call should do first.").
 						MaxLength(400),
 				),
@@ -329,8 +337,8 @@ func scopeOptions() []collections.Pair[string, string] {
 // rulePreview reads the draft rule and checks it against the latest sample.
 func rulePreview(ctx FieldContext) templ.Component {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
-		// The inputs sit in the "condition" grid below this panel, so their
-		// paths start there.
+		// The inputs sit in the "condition" fieldset below this panel, so
+		// their paths start there.
 		comparator, _ := ctx.Get("condition/Comparator")
 		threshold, _ := ctx.GetAs[float64]("condition/Threshold")
 		scope, _ := ctx.Get("condition/Scope")

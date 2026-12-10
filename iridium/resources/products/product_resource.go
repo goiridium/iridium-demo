@@ -185,7 +185,8 @@ func GetProductTable() *ProductTable {
 				Label("Featured"),
 			SwitchFilter("low_stock").
 				Label("Low stock (under 25)").
-				Pinned(),
+				Pinned().
+				Inline(),
 			TextFilter("price_greater_than").
 				Label("Price above (CAD)").
 				Inline(),
@@ -457,6 +458,7 @@ func GetProductForm() *ProductForm {
 						Label("Featured product").
 						Description("Featured items are highlighted across the storefront."),
 					FormFileUpload("ImageURL", uploads.Driver()).
+						Description(uploads.Hint("")).
 						Path("products").
 						MaxSizeBytes(uploads.MaxFileBytes).
 						AllowedMIMETypes([]string{"image/png", "image/jpeg", "image/webp"}).

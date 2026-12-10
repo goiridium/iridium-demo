@@ -160,7 +160,7 @@ func BenchTable() *StationTable {
 		RowActions(
 			RowAction("expedite").
 				Label("").
-				Tooltip("Expedite").
+				Tooltip("Expedite: the bench finishes its current stage on the next step.").
 				Ghost().
 				Icon(icons.Zap).
 				Attributes(templ.Attributes{"aria-label": "Expedite"}).

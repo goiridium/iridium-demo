@@ -119,7 +119,8 @@ func GetSupplierTable() *SupplierTable {
 		Filters(
 			SwitchFilter("preferred").
 				Label("Preferred only").
-				Pinned(),
+				Pinned().
+				Inline(),
 			SelectFilter("min_rating").
 				Label("Minimum rating").
 				Options([]collections.Pair[string, string]{
@@ -148,7 +149,7 @@ func GetSupplierTable() *SupplierTable {
 		RowActions(
 			RowAction("prefer").
 				Label("").
-				Tooltip("Toggle preferred").
+				Tooltip("Mark or unmark as preferred. A preferred supplier needs a rating of 3 or more.").
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Toggle preferred"}).
 				Icon(icons.BadgeCheck).
@@ -178,7 +179,7 @@ func GetSupplierTable() *SupplierTable {
 				}),
 			RowAction("edit").
 				Label("").
-				Tooltip("Edit").
+				Tooltip("Edit this supplier").
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Edit"}).
 				Icon(icons.Pencil).

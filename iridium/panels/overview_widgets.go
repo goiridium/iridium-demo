@@ -202,7 +202,7 @@ func floorStatus() *gallery.StatusBoard {
 		ItemActions(
 			gallery.NewAction("expedite").
 				Icon(icons.Zap).
-				Tooltip("Expedite").
+				Tooltip("Expedite: the bench finishes its current stage on the next step.").
 				Ghost().
 				IconOnly().
 				VisibleFn(func(ctx *gallery.ActionCtx) bool {

@@ -80,7 +80,7 @@ func SuppliedProductsTable() *ProductTable {
 		RowActions(
 			RowAction("unlink").
 				Label("").
-				Tooltip("Unlink").
+				Tooltip("Unlink: this supplier no longer provides the product. The product stays in the catalogue.").
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Unlink product"}).
 				Icon(icons.Unlink).

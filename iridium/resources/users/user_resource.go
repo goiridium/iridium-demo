@@ -153,6 +153,7 @@ func userResourceForm() *UserForm {
 				CollapseMinPx(0).
 				Schema(
 					FormFileUpload("ProfilePictureURL", uploads.Driver()).
+						Description(uploads.Hint("")).
 						Path("users").
 						MaxSizeBytes(uploads.MaxFileBytes).
 						AllowedMIMETypes([]string{"image/png", "image/jpeg", "image/webp"}),

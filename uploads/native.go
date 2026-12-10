@@ -18,6 +18,10 @@ func Driver() files.FilePondDriver {
 	return files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
 }
 
+// Hint is an upload field's description. The native server stores uploads,
+// so it is the description as given; the browser build adds a warning.
+func Hint(description string) string { return description }
+
 // ReadDraft returns a temporary upload owned by one form draft, so a form can
 // read a file before it is saved.
 func ReadDraft(id, directory, owner string) ([]byte, string, error) {

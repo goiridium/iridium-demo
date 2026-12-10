@@ -129,7 +129,7 @@ func GetHostsTable() *HostTable {
 			return fleetui.RowTint(ctx.Model.Status)
 		}).
 		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Host]) string {
-			return fmt.Sprintf("/hosts/%d", ctx.Model.ID)
+			return fleetui.HostURL(ctx.Model.ID)
 		}).
 		Columns(
 			TextColumn("Name").
@@ -202,14 +202,15 @@ func GetHostsTable() *HostTable {
 				Options(pairs(telemetry.RoleOptions())),
 			SwitchFilter("hot").
 				Label("Running hot (75 °C+)").
-				Pinned(),
+				Pinned().
+				Inline(),
 			SwitchFilter("faulty").
 				Label("Has a fault"),
 		).
 		RowActions(
 			RowAction("cooling").
 				Label("").
-				Tooltip("Power & cooling").
+				Tooltip("Power and cooling: set the fan curve, minimum fan duty and power cap, with a live prediction.").
 				Ghost().
 				Icon(icons.Fan).
 				Attributes(templ.Attributes{"aria-label": "Power and cooling"}).
@@ -225,9 +226,9 @@ func GetHostsTable() *HostTable {
 				Ghost().
 				TooltipFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) string {
 					if ctx.Model.Maintenance {
-						return "End maintenance"
+						return "End maintenance: the alert rules watch this host again."
 					}
-					return "Start maintenance"
+					return "Start maintenance: the alert rules skip this host until you end it."
 				}).
 				Icon(icons.Wrench).
 				Attributes(templ.Attributes{"aria-label": "Toggle maintenance"}).
@@ -250,7 +251,7 @@ func GetHostsTable() *HostTable {
 				}),
 			RowAction("reboot").
 				Label("").
-				Tooltip("Reboot").
+				Tooltip("Reboot: the host is down for about 12 seconds and its faults clear.").
 				Ghost().
 				Icon(icons.RotateCw).
 				Attributes(templ.Attributes{"aria-label": "Reboot"}).

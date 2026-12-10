@@ -40,6 +40,9 @@ func NewOpsOverview() *layoutmgr.LayoutManagerPage {
 		NavOrder(0).
 		HeaderComponents(preview.Button("fleet-overview")).
 		ContentSize(enum.PageSize12Xl).
+		// Compact padding: a page on the default spacing has 0.5rem between
+		// its blocks at every screen size.
+		CompactVerticalPadding().
 		// Columns at every screen size: one on phones, two on large phones
 		// and tablets, three on laptops, four on desktops. Settings lets each
 		// user change them per screen size.
@@ -63,19 +66,19 @@ func NewOpsOverview() *layoutmgr.LayoutManagerPage {
 }
 
 // defaultFleetLayout is the arrangement a new session starts from: the live
-// state of the room first, its recent history second. Widths are columns of
-// the four-column desktop grid.
+// state of the room first, its recent history second, both with compact
+// spacing. Widths are columns of the four-column desktop grid.
 func defaultFleetLayout() layoutmgr.LayoutState {
 	block := func(kind string, cols int) layoutmgr.Block {
 		return layoutmgr.Block{ID: "default-" + kind, Type: kind, Cols: cols}
 	}
 	return layoutmgr.LayoutState{Layouts: []layoutmgr.Layout{
-		{Name: "Now", Blocks: []layoutmgr.Block{
+		{Name: "Now", Spacing: layoutmgr.SpacingCompact, Blocks: []layoutmgr.Block{
 			block("kpis", 4),
 			block("gauges", 2), block("racks", 2),
 			block("open-alerts", 3), block("hottest", 1),
 		}},
-		{Name: "History", Blocks: []layoutmgr.Block{
+		{Name: "History", Spacing: layoutmgr.SpacingCompact, Blocks: []layoutmgr.Block{
 			block("chart", 4),
 			block("tracker", 2), block("events", 2),
 			block("intro", 4),
@@ -182,7 +185,7 @@ func rackBoard(refresh ...interface{ GetSlug() string }) *gallery.StatusBoard {
 		ItemActions(
 			gallery.NewAction("cooling").
 				Icon(icons.Snowflake).
-				Tooltip("Fail this rack's cooling").
+				Tooltip("Fail this rack's cooling for two minutes. Inlet air warms by about 11 °C.").
 				Ghost().
 				IconOnly().
 				Confirm("Fail the rack's cooling?", "Every host in the rack breathes air about 11 °C warmer for two minutes.").
