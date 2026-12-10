@@ -19,10 +19,9 @@ import (
 	"github.com/goiridium/iridium/core/widget/chart"
 )
 
-// NewHostPage is one host: load and cooling gauges and its details in one
-// row, above its power and
-// cooling form, then a live table of its sensors, a chart of the last three
-// minutes and its event log. The route's {host} picks the record.
+// NewHostPage is one host: load and cooling gauges in one row, above its
+// power and cooling form, then a live table of its sensors, a chart of the
+// last three minutes, and its details beside its event log. The route's {host} picks the record.
 func NewHostPage() *pages.PanelFormRecordPage[telemetry.Host] {
 	return PanelFormRecordPage("host", CoolingForm()).
 		RecordParam("host").
@@ -81,13 +80,17 @@ func NewHostPage() *pages.PanelFormRecordPage[telemetry.Host] {
 				ModalMD().
 				ModalForm(FaultForm()),
 		).
-		HeaderColumns(map[string]int{"xs": 1, "md": 2, "lg": 4}).
-		HeaderWidgets(loadGauges(), coolingGauges(), hostCard()).
+		// Load gets more width for its three gauges; both cards are the
+		// same height, so the row has no gaps.
+		HeaderColumns(map[string]int{"xs": 1, "md": 5}).
+		HeaderWidgets(loadGauges(), coolingGauges()).
 		FooterColumns(map[string]int{"xs": 1, "xl": 2}).
 		FooterWidgets(
 			sensors.TableWidget("sensors", sensors.HostSensors()).
 				SpanFull(),
-			hostChart(),
+			hostChart().
+				SpanFull(),
+			hostCard(),
 			hostEvents(),
 		).
 		// A narrower page than the tables: the gauges and the form read better
@@ -139,13 +142,12 @@ func loadGauges() *gallery.Gauges {
 				WithCaption(fmt.Sprintf("Cap %d W", h.PowerCap)),
 		}
 	})
-	// Three gauges need twice the width of the others.
-	return g.Span(map[string]int{"xs": 1, "md": 2})
+	return g.Span(map[string]int{"xs": 1, "md": 3})
 }
 
 // coolingGauges are the host's package temperature and fans.
 func coolingGauges() *gallery.Gauges {
-	return gauges("cooling", "Cooling", icons.Thermometer, func(h telemetry.Host) []gallery.Gauge {
+	g := gauges("cooling", "Cooling", icons.Thermometer, func(h telemetry.Host) []gallery.Gauge {
 		return []gallery.Gauge{
 			gallery.NewGauge("Package", h.Temp, 105).
 				WithDisplay(fmt.Sprintf("%.0f °C", h.Temp)).
@@ -157,6 +159,7 @@ func coolingGauges() *gallery.Gauges {
 				WithTone(gaugeTone[map[bool]string{true: "crit", false: "ok"}[h.FanRPM < 1000 && h.Status != telemetry.Rebooting]]),
 		}
 	})
+	return g.Span(map[string]int{"xs": 1, "md": 2})
 }
 
 // hostCard is the host's identity and state, refreshed with the gauges.
