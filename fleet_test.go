@@ -98,6 +98,9 @@ func TestFleetOverviewIsALayout(t *testing.T) {
 	if !strings.Contains(page, "/ops/overview/lm/settings") {
 		t.Error("the overview has no layout settings")
 	}
+	if !strings.Contains(page, "/ops/overview/lm/pages/add") {
+		t.Error("users cannot add pages to the overview")
+	}
 	if strings.Contains(strings.ToLower(page), "zen") {
 		t.Error("the overview offers Zen mode")
 	}
@@ -107,7 +110,7 @@ func TestFleetOverviewIsALayout(t *testing.T) {
 		}
 	}
 	// Each block on the page renders through the layout manager's preview.
-	for _, kind := range []string{"intro", "kpis", "gauges", "racks", "open-alerts", "events", "hottest", "tracker", "chart"} {
+	for _, kind := range []string{"kpis", "gauges", "racks", "open-alerts", "events", "hottest", "tracker", "chart"} {
 		if res, body := s.get("/ops/overview/lm/preview?type=" + kind); res.StatusCode != 200 || len(body) < 100 {
 			t.Errorf("the %s block = %d", kind, res.StatusCode)
 		}

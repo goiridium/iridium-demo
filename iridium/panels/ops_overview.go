@@ -20,9 +20,9 @@ import (
 )
 
 // NewOpsOverview is the Fleet monitor's dashboard, built with the
-// iridium_layout_manager plugin. Each user arranges the widgets over two
-// pages: unlock it to add, drag, resize or remove them, and open Settings to
-// change a page's columns and spacing. The widgets carry no titles of their
+// iridium_layout_manager plugin. Each user starts with two pages and can add,
+// rename and remove pages of their own: unlock it to add, drag, resize or
+// remove widgets, and open Settings to change a page's columns and spacing. The widgets carry no titles of their
 // own, so the grid reads as one surface; the block names appear in the
 // layout manager's gallery. The gallery widgets poll every two seconds and
 // the open alerts table is Live, refreshed when the sampler pushes an SSE
@@ -34,7 +34,7 @@ func NewOpsOverview() *layoutmgr.LayoutManagerPage {
 	timeline := fleetEvents()
 	return layoutmgr.NewLayoutManagerPage("Overview", "/overview").
 		Title("Fleet overview").
-		Description("Sixteen simulated hosts in three racks, sampled every two seconds. Unlock the layout to rearrange it.").
+		Description("Sixteen simulated hosts in three racks, sampled every two seconds. Live tables refresh when the sampler runs; the other widgets poll. Inject a fault on the Hosts page, or with the snowflake on a rack, to watch the readings climb and the alerts fire. Unlock the layout to rearrange it or add pages of your own.").
 		NavGroup("Monitor").
 		NavIcon(icons.LayoutDashboard).
 		NavOrder(0).
@@ -48,9 +48,7 @@ func NewOpsOverview() *layoutmgr.LayoutManagerPage {
 		// user change them per screen size.
 		GridColumns(map[string]int{"xs": 1, "sm": 2, "md": 2, "lg": 3, "xl": 4, "2xl": 4}).
 		Settings().
-		LayoutCount(2).
 		Blocks(
-			layoutmgr.WidgetBlock("intro", "How this panel works", fleetIntro()),
 			layoutmgr.WidgetBlock("kpis", "Fleet figures", hosts.FleetMetrics("kpis")),
 			layoutmgr.WidgetBlock("gauges", "Fleet load gauges", fleetGauges()),
 			layoutmgr.WidgetBlock("racks", "Rack status", rackBoard(timeline)),
@@ -76,29 +74,13 @@ func defaultFleetLayout() layoutmgr.LayoutState {
 		{Name: "Now", Spacing: layoutmgr.SpacingCompact, Blocks: []layoutmgr.Block{
 			block("kpis", 4),
 			block("gauges", 2), block("racks", 2),
-			block("open-alerts", 3), block("hottest", 1),
+			block("open-alerts", 2), block("hottest", 2),
 		}},
 		{Name: "History", Spacing: layoutmgr.SpacingCompact, Blocks: []layoutmgr.Block{
 			block("chart", 4),
 			block("tracker", 2), block("events", 2),
-			block("intro", 4),
 		}},
 	}}
-}
-
-// fleetIntro explains the panel. Like the other blocks it has no title; the
-// layout manager's gallery names it.
-func fleetIntro() *gallery.Callout {
-	return gallery.NewCallout("intro").
-		Tone(gallery.ToneInfo).
-		Body("A goroutine reads every sensor every two seconds and evaluates the alert rules. Live tables refresh over SSE when it does; the widgets on this page poll. Inject a fault on the Hosts page, or with the snowflake on a rack's card, to watch the readings climb and the alerts fire.").
-		Links(
-			gallery.NewLink("Hosts", "/ops/hosts").
-				WithIcon(icons.Server).
-				AsPrimary(),
-			gallery.NewLink("Alert rules", "/ops/rules").
-				WithIcon(icons.ListChecks),
-		)
 }
 
 func fleetGauges() *gallery.Gauges {

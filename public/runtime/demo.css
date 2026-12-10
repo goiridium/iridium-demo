@@ -109,3 +109,7 @@ html { scroll-behavior: smooth; }
 .demo-callout-chips li { padding: .1rem .5rem; border: 1px solid var(--demo-border); border-radius: 999px; background: var(--demo-surface); font-size: .75rem; }
 @media (prefers-reduced-motion: reduce) { .demo-meter > span { transition: none; } }
 .demo-inline-link { color: var(--demo-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* The Fleet overview's widgets have no titles. Iridium's chart always draws a
+   header (it falls back to "Chart"), so hide it there; the legend names the series. */
+.lm-grid[data-reorder-url^="/ops/overview/"] .lm-block-content > .ir-card[data-slim] > header { display: none; }

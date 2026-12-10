@@ -19,7 +19,8 @@ import (
 	"github.com/goiridium/iridium/core/widget/chart"
 )
 
-// NewHostPage is one host: polling gauges and details above its power and
+// NewHostPage is one host: load and cooling gauges and its details in one
+// row, above its power and
 // cooling form, then a live table of its sensors, a chart of the last three
 // minutes and its event log. The route's {host} picks the record.
 func NewHostPage() *pages.PanelFormRecordPage[telemetry.Host] {
@@ -80,8 +81,8 @@ func NewHostPage() *pages.PanelFormRecordPage[telemetry.Host] {
 				ModalMD().
 				ModalForm(FaultForm()),
 		).
-		HeaderColumns(map[string]int{"xs": 1, "lg": 3}).
-		HeaderWidgets(hostGauges(), hostCard()).
+		HeaderColumns(map[string]int{"xs": 1, "md": 2, "lg": 4}).
+		HeaderWidgets(loadGauges(), coolingGauges(), hostCard()).
 		FooterColumns(map[string]int{"xs": 1, "xl": 2}).
 		FooterWidgets(
 			sensors.TableWidget("sensors", sensors.HostSensors()).
@@ -89,7 +90,9 @@ func NewHostPage() *pages.PanelFormRecordPage[telemetry.Host] {
 			hostChart(),
 			hostEvents(),
 		).
-		ContentSize(enum.PageSize12Xl)
+		// A narrower page than the tables: the gauges and the form read better
+		// with less width.
+		ContentSize(enum.PageSize6Xl)
 }
 
 func hostFor(ctx interface {
@@ -104,39 +107,56 @@ func hostFor(ctx interface {
 
 var gaugeTone = map[string]gallery.Tone{"ok": gallery.ToneSuccess, "warn": gallery.ToneWarning, "crit": gallery.ToneDanger}
 
-// hostGauges poll the host's readings every two seconds.
-func hostGauges() *gallery.Gauges {
-	return gallery.NewGauges("gauges").
-		Title("Now").
-		Icon(icons.Gauge).
+// gauges is a polling set of the host's gauges; the header shows two of
+// them, load and cooling, beside the details card.
+func gauges(slug, title string, ico *icon.Icon, build func(h telemetry.Host) []gallery.Gauge) *gallery.Gauges {
+	return gallery.NewGauges(slug).
+		Title(title).
+		Icon(ico).
 		Poll(telemetry.Interval).
-		Span(map[string]int{"xs": 1, "lg": 2}).
 		GaugesFn(func(ctx gallery.Ctx) []gallery.Gauge {
 			h, ok := hostFor(ctx)
 			if !ok {
 				return nil
 			}
-			lo, hi := telemetry.PowerRange(h.Role)
-			return []gallery.Gauge{
-				gallery.NewGauge("CPU", h.CPU, 100).
-					WithDisplay(fmt.Sprintf("%.0f%%", h.CPU)).
-					WithTone(gaugeTone[fleetui.Tone(h.CPU, 85, 95)]),
-				gallery.NewGauge("Memory", h.Memory, 100).
-					WithDisplay(fmt.Sprintf("%.0f%%", h.Memory)).
-					WithTone(gaugeTone[fleetui.Tone(h.Memory, 85, 93)]),
-				gallery.NewGauge("Package", h.Temp, 105).
-					WithDisplay(fmt.Sprintf("%.0f °C", h.Temp)).
-					WithCaption(fmt.Sprintf("Inlet %.1f °C", h.Inlet)).
-					WithTone(gaugeTone[fleetui.Tone(h.Temp, 76, 88)]),
-				gallery.NewGauge("Fans", h.FanPct, 100).
-					WithDisplay(fmt.Sprintf("%.0f%%", h.FanPct)).
-					WithCaption(fmt.Sprintf("%d RPM", h.FanRPM)).
-					WithTone(gaugeTone[map[bool]string{true: "crit", false: "ok"}[h.FanRPM < 1000 && h.Status != telemetry.Rebooting]]),
-				gallery.NewGauge("Power", float64(h.Power)-lo, hi-lo).
-					WithDisplay(fmt.Sprintf("%d W", h.Power)).
-					WithCaption(fmt.Sprintf("Cap %d W", h.PowerCap)),
-			}
+			return build(h)
 		})
+}
+
+// loadGauges are the work the host is doing: CPU, memory and power.
+func loadGauges() *gallery.Gauges {
+	g := gauges("load", "Load", icons.Cpu, func(h telemetry.Host) []gallery.Gauge {
+		lo, hi := telemetry.PowerRange(h.Role)
+		return []gallery.Gauge{
+			gallery.NewGauge("CPU", h.CPU, 100).
+				WithDisplay(fmt.Sprintf("%.0f%%", h.CPU)).
+				WithTone(gaugeTone[fleetui.Tone(h.CPU, 85, 95)]),
+			gallery.NewGauge("Memory", h.Memory, 100).
+				WithDisplay(fmt.Sprintf("%.0f%%", h.Memory)).
+				WithTone(gaugeTone[fleetui.Tone(h.Memory, 85, 93)]),
+			gallery.NewGauge("Power", float64(h.Power)-lo, hi-lo).
+				WithDisplay(fmt.Sprintf("%d W", h.Power)).
+				WithCaption(fmt.Sprintf("Cap %d W", h.PowerCap)),
+		}
+	})
+	// Three gauges need twice the width of the others.
+	return g.Span(map[string]int{"xs": 1, "md": 2})
+}
+
+// coolingGauges are the host's package temperature and fans.
+func coolingGauges() *gallery.Gauges {
+	return gauges("cooling", "Cooling", icons.Thermometer, func(h telemetry.Host) []gallery.Gauge {
+		return []gallery.Gauge{
+			gallery.NewGauge("Package", h.Temp, 105).
+				WithDisplay(fmt.Sprintf("%.0f °C", h.Temp)).
+				WithCaption(fmt.Sprintf("Inlet %.1f °C", h.Inlet)).
+				WithTone(gaugeTone[fleetui.Tone(h.Temp, 76, 88)]),
+			gallery.NewGauge("Fans", h.FanPct, 100).
+				WithDisplay(fmt.Sprintf("%.0f%%", h.FanPct)).
+				WithCaption(fmt.Sprintf("%d RPM", h.FanRPM)).
+				WithTone(gaugeTone[map[bool]string{true: "crit", false: "ok"}[h.FanRPM < 1000 && h.Status != telemetry.Rebooting]]),
+		}
+	})
 }
 
 // hostCard is the host's identity and state, refreshed with the gauges.
