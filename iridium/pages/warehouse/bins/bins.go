@@ -38,8 +38,8 @@ func AisleBins() *BinTable {
 		}).
 		PerPage(10, 25).
 		EmptyMessage("This aisle holds no stock. A closed aisle's products move to the hall's other aisles.").
-		ClickURLFn(func(ctx *ctxdriver.TableRow[warehouse.Bin]) string {
-			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ProductID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[warehouse.Bin]) (string, error) {
+			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ProductID), nil
 		}).
 		Columns(
 			TextColumn("Code").
@@ -54,26 +54,26 @@ func AisleBins() *BinTable {
 			CustomColumn("Units").
 				Label("Fill").
 				Sortable().
-				ComponentFn(func(ctx *ctxdriver.TableCell[warehouse.Bin]) templ.Component {
-					return fill(ctx.Model.Units, ctx.Model.Capacity)
+				ComponentFn(func(ctx *ctxdriver.TableCell[warehouse.Bin]) (templ.Component, error) {
+					return fill(ctx.Model.Units, ctx.Model.Capacity), nil
 				}),
 			BadgeColumn("Capacity").
 				Label("State").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[warehouse.Bin]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[warehouse.Bin]) (string, error) {
 					switch {
 					case ctx.Model.Units < database.LowStockThreshold:
-						return "Reorder"
+						return "Reorder", nil
 					case ctx.Model.Units > ctx.Model.Capacity:
-						return "Overflowing"
+						return "Overflowing", nil
 					default:
-						return "OK"
+						return "OK", nil
 					}
 				}).
-				VariantFn(func(ctx *ctxdriver.TableCell[warehouse.Bin]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[warehouse.Bin]) (badgeConfig.BadgeVariant, error) {
 					if ctx.Model.Units < database.LowStockThreshold || ctx.Model.Units > ctx.Model.Capacity {
-						return badgeConfig.BadgeDestructive
+						return badgeConfig.BadgeDestructive, nil
 					}
-					return badgeConfig.BadgeSecondary
+					return badgeConfig.BadgeSecondary, nil
 				}),
 		)
 }

@@ -24,11 +24,11 @@ func NewViewPage() pages.IPanelPage {
 		HeaderComponents(preview.Button("suppliers-view")).
 		RecordParam("supplier").
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) string {
-			return ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) (string, error) {
+			return ctx.Model.Name, nil
 		}).
-		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) string {
-			return fmt.Sprintf("%s · %d-day lead time · %s", ctx.Model.Country, ctx.Model.LeadTimeDays, ctx.Model.Email)
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) (string, error) {
+			return fmt.Sprintf("%s · %d-day lead time · %s", ctx.Model.Country, ctx.Model.LeadTimeDays, ctx.Model.Email), nil
 		}).
 		HeaderWidgets(SupplierMetrics()).
 		FooterWidgets(
@@ -54,7 +54,9 @@ func NewViewPage() pages.IPanelPage {
 				}),
 			RecordAction("delete-supplier", driver).
 				Can(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) bool { return database.IsAdminContext(ctx) }).
-				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) bool { return !database.IsAdminContext(ctx) }).
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
+				}).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete").

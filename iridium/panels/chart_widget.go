@@ -13,7 +13,7 @@ func NewOrderStatusChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 	return chart.New[*ctxwidget.Widget]("order-status").
 		Label("Order pipeline").
 		ChartType("bar").
-		ChartDataFn(func(ctx *ctxwidget.Widget) map[string]any {
+		ChartDataFn(func(ctx *ctxwidget.Widget) (map[string]any, error) {
 			statuses := []string{"pending", "processing", "shipped", "completed", "cancelled"}
 			labels := []string{"Pending", "Processing", "Shipped", "Completed", "Cancelled"}
 			counts := make([]int64, len(statuses))
@@ -26,7 +26,7 @@ func NewOrderStatusChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 			return map[string]any{
 				"categories": labels,
 				"series":     []map[string]any{{"name": "Orders", "data": counts}},
-			}
+			}, nil
 		})
 }
 
@@ -35,7 +35,7 @@ func NewCategoryChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 	return chart.New[*ctxwidget.Widget]("products-by-category").
 		Label("Products by category").
 		ChartType("bar").
-		ChartDataFn(func(ctx *ctxwidget.Widget) map[string]any {
+		ChartDataFn(func(ctx *ctxwidget.Widget) (map[string]any, error) {
 			var rows []struct {
 				Name  string
 				Count int64
@@ -56,7 +56,7 @@ func NewCategoryChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 			return map[string]any{
 				"categories": labels,
 				"series":     []map[string]any{{"name": "Products", "data": counts}},
-			}
+			}, nil
 		})
 }
 
@@ -65,7 +65,7 @@ func NewOrdersTrendChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 	return chart.New[*ctxwidget.Widget]("orders-trend").
 		Label("Orders placed (14 days)").
 		ChartType("line").
-		ChartDataFn(func(ctx *ctxwidget.Widget) map[string]any {
+		ChartDataFn(func(ctx *ctxwidget.Widget) (map[string]any, error) {
 			days := make([]string, 0, 14)
 			counts := make([]int64, 0, 14)
 			now := time.Now()
@@ -84,6 +84,6 @@ func NewOrdersTrendChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 			return map[string]any{
 				"categories": days,
 				"series":     []map[string]any{{"name": "Orders", "data": counts}},
-			}
+			}, nil
 		})
 }

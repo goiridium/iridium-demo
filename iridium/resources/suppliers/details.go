@@ -29,27 +29,27 @@ func SupplierDetails() *SupplierForm {
 					DisplayText("Email").
 						Label("Orders email").
 						Copyable().
-						URLFn(func(value string, _ *ctxform.Field[database.Supplier]) string { return "mailto:" + value }),
+						URLFn(func(value string, _ *ctxform.Field[database.Supplier]) (string, error) { return "mailto:" + value, nil }),
 					DisplayText("Country"),
 					DisplayBadge("LeadTimeDays").
 						Label("Lead time").
-						FormatFn(func(value string, _ *ctxform.Field[database.Supplier]) string { return value + " days" }).
-						IconFn(func(_ string, ctx *ctxform.Field[database.Supplier]) *icon.Icon {
+						FormatFn(func(value string, _ *ctxform.Field[database.Supplier]) (string, error) { return value + " days", nil }).
+						IconFn(func(_ string, ctx *ctxform.Field[database.Supplier]) (*icon.Icon, error) {
 							if supplierOf(ctx).LeadTimeDays > 21 {
-								return icons.Hourglass
+								return icons.Hourglass, nil
 							}
-							return icons.Clock
+							return icons.Clock, nil
 						}).
-						VariantFn(func(_ string, ctx *ctxform.Field[database.Supplier]) display.BadgeVariant {
+						VariantFn(func(_ string, ctx *ctxform.Field[database.Supplier]) (display.BadgeVariant, error) {
 							if supplierOf(ctx).LeadTimeDays > 21 {
-								return display.BadgeDestructive
+								return display.BadgeDestructive, nil
 							}
-							return display.BadgeSecondary
+							return display.BadgeSecondary, nil
 						}),
 					DisplayText("Rating").
-						FormatFn(func(_ string, ctx *ctxform.Field[database.Supplier]) string {
+						FormatFn(func(_ string, ctx *ctxform.Field[database.Supplier]) (string, error) {
 							r := max(0, min(supplierOf(ctx).Rating, 5))
-							return strings.Repeat("★", r) + strings.Repeat("☆", 5-r)
+							return strings.Repeat("★", r) + strings.Repeat("☆", 5-r), nil
 						}).
 						Attributes(templ.Attributes{"class": "demo-stars-text"}),
 					DisplayIcon("Preferred").

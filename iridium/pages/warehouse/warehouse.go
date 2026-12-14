@@ -35,7 +35,7 @@ func NewWarehouseNav() pages.IPanelNavGroup {
 			links = append(links,
 				PanelNavLink(fmt.Sprintf("aisle-%d-%d", hall.ID, aisle.ID), fmt.Sprintf("/warehouse/halls/%d/aisles/%d", hall.ID, aisle.ID)).
 					// The label follows renames saved from the aisle form.
-					NavLabelFn(func(*ctxpanel.PanelPage) string { return aisleLabel(hall.ID, aisle.ID) }).
+					NavLabelFn(func(*ctxpanel.PanelPage) (string, error) { return aisleLabel(hall.ID, aisle.ID), nil }).
 					NavOrder(int(aisle.ID)),
 			)
 		}
@@ -86,12 +86,12 @@ func newAislePage() *pages.PanelFormRecordPage[warehouse.Aisle] {
 		Route("/halls/{hall}/aisles/{aisle}").
 		TabHidden().
 		HeaderComponents(preview.Button("warehouse")).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) (string, error) {
 			hall, _ := ctx.IntParam("hall", 1, 99)
-			return fmt.Sprintf("%s · Aisle %s", hallName(hall), ctx.Model.Code)
+			return fmt.Sprintf("%s · Aisle %s", hallName(hall), ctx.Model.Code), nil
 		}).
-		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) string {
-			return "The layout is kept in memory, like a configuration file. Bins below show live stock."
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) (string, error) {
+			return "The layout is kept in memory, like a configuration file. Bins below show live stock.", nil
 		}).
 		FooterWidgets(bins.TableWidget("bins", bins.AisleBins()).
 			Label("Bins")).
@@ -109,10 +109,10 @@ func newAislePage() *pages.PanelFormRecordPage[warehouse.Aisle] {
 			return nil
 		}
 	}
-	hidden := func(offset int) func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) bool {
-		return func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) bool {
+	hidden := func(offset int) func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) (bool, error) {
+		return func(ctx *ctxpanel.PanelPageRecord[warehouse.Aisle]) (bool, error) {
 			hall, _ := ctx.IntParam("hall", 1, 99)
-			return ctx.Model == nil || !aisleExists(hall, int(ctx.Model.ID)+offset)
+			return ctx.Model == nil || !aisleExists(hall, int(ctx.Model.ID)+offset), nil
 		}
 	}
 	previous := RecordAction("previous").
@@ -181,11 +181,11 @@ func aisleForm() *AisleForm {
 			FormSwitch("Closed").
 				Label("Closed for picking").
 				Live().
-				DescriptionFn(func(ctx *ctxform.Field[warehouse.Aisle]) string {
+				DescriptionFn(func(ctx *ctxform.Field[warehouse.Aisle]) (string, error) {
 					if closed, _ := ctx.GetAs[bool]("Closed"); closed {
-						return "⚠ Its products move to the hall's other aisles."
+						return "⚠ Its products move to the hall's other aisles.", nil
 					}
-					return "Open: pickers use this aisle."
+					return "Open: pickers use this aisle.", nil
 				}),
 			FormTextArea("Notes").
 				ColumnSpanFull(),

@@ -50,8 +50,8 @@ func SuppliedProductsTable() *ProductTable {
 		}).
 		PerPage(5, 10, 25).
 		EmptyMessage("No products linked yet. Use Link products, or receive a delivery from this supplier.").
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Product]) string {
-			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Product]) (string, error) {
+			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID), nil
 		}).
 		Columns(
 			TextColumn("SKU").
@@ -64,8 +64,8 @@ func SuppliedProductsTable() *ProductTable {
 			TextColumn("Cost").
 				Label("Unit cost").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) string {
-					return fmt.Sprintf("$%.2f", ctx.Model.Cost)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) (string, error) {
+					return fmt.Sprintf("$%.2f", ctx.Model.Cost), nil
 				}),
 		).
 		HeaderActions(
@@ -116,7 +116,7 @@ func linkProductsForm() *form.FormDefinitionResolvable[LinkProducts] {
 				Searchable().
 				Required().
 				// Only products not yet linked are offered, so the options change with the relationship.
-				OptionsFn(func(ctx *ctxform.Field[LinkProducts]) []collections.Pair[string, string] {
+				OptionsFn(func(ctx *ctxform.Field[LinkProducts]) ([]collections.Pair[string, string], error) {
 					id, _ := strconv.ParseUint(ctx.Param("supplier"), 10, 32)
 					linked := database.SuppliedProductIDs(ctx.Request.Context(), uint(id))
 					var products []database.Product
@@ -129,7 +129,7 @@ func linkProductsForm() *form.FormDefinitionResolvable[LinkProducts] {
 							pairs = append(pairs, collections.Pair[string, string]{Key: fmt.Sprint(p.ID), Value: p.SKU + " · " + p.Name})
 						}
 					}
-					return pairs
+					return pairs, nil
 				}),
 		).
 		Action(func(ctx *ctxform.FormSubmit[LinkProducts]) error {
@@ -183,8 +183,8 @@ func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 		}).
 		PerPage(5, 10).
 		EmptyMessage("No supplier provides this product yet.").
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Supplier]) string {
-			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Supplier]) (string, error) {
+			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID), nil
 		}).
 		Columns(
 			columns.NewText[database.Supplier]("Name").
@@ -192,14 +192,14 @@ func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 			columns.NewText[database.Supplier]("Country"),
 			columns.NewBadge[database.Supplier]("LeadTimeDays").
 				Label("Lead time").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) string {
-					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) (string, error) {
+					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays), nil
 				}).
-				VariantFn(func(ctx *ctxdriver.TableCell[database.Supplier]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Supplier]) (badgeConfig.BadgeVariant, error) {
 					if ctx.Model.Preferred {
-						return badgeConfig.BadgePrimary
+						return badgeConfig.BadgePrimary, nil
 					}
-					return badgeConfig.BadgeSecondary
+					return badgeConfig.BadgeSecondary, nil
 				}),
 		)
 }
@@ -208,17 +208,17 @@ func stockBadge() *columns.BadgeColumnResolvable[database.Product] {
 	return BadgeColumn("Stock").
 		Label("Stock").
 		Sortable().
-		VariantFn(func(ctx *ctxdriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
+		VariantFn(func(ctx *ctxdriver.TableCell[database.Product]) (badgeConfig.BadgeVariant, error) {
 			if ctx.Model.Stock < database.LowStockThreshold {
-				return badgeConfig.BadgeDestructive
+				return badgeConfig.BadgeDestructive, nil
 			}
-			return badgeConfig.BadgeOutline
+			return badgeConfig.BadgeOutline, nil
 		}).
-		StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) string {
+		StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) (string, error) {
 			if ctx.Model.Stock < database.LowStockThreshold {
-				return fmt.Sprintf("Low · %d", ctx.Model.Stock)
+				return fmt.Sprintf("Low · %d", ctx.Model.Stock), nil
 			}
-			return fmt.Sprint(ctx.Model.Stock)
+			return fmt.Sprint(ctx.Model.Stock), nil
 		})
 }
 
@@ -234,8 +234,8 @@ func LowStockTable() *ProductTable {
 		Live().
 		PerPage(5, 10).
 		EmptyMessage("Everything is above its reorder point.").
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Product]) string {
-			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Product]) (string, error) {
+			return fmt.Sprintf("/admin/products/%d/view", ctx.Model.ID), nil
 		}).
 		Columns(
 			TextColumn("SKU"),

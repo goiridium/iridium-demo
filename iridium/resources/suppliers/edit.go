@@ -29,8 +29,8 @@ func NewEditPage() pages.IPanelPage {
 		HeaderComponents(preview.Button("suppliers-edit")).
 		RecordParam("supplier").
 		Operation(enum.FormOperationEdit.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) string {
-			return "Edit " + ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) (string, error) {
+			return "Edit " + ctx.Model.Name, nil
 		}).
 		ContentSize(enum.PageSize8Xl)
 }

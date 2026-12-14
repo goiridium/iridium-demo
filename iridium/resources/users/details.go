@@ -26,22 +26,22 @@ func userDetails() *UserForm {
 					DisplayText("Email").
 						Label("Email address").
 						Copyable().
-						URLFn(func(value string, _ *ctxform.Field[database.User]) string { return "mailto:" + value }),
+						URLFn(func(value string, _ *ctxform.Field[database.User]) (string, error) { return "mailto:" + value, nil }),
 					DisplayBadge("Roles").
-						FormatFn(func(value string, _ *ctxform.Field[database.User]) string {
-							return map[string]string{"admin": "Administrator", "staff": "Staff"}[value]
+						FormatFn(func(value string, _ *ctxform.Field[database.User]) (string, error) {
+							return map[string]string{"admin": "Administrator", "staff": "Staff"}[value], nil
 						}).
-						IconFn(func(value string, _ *ctxform.Field[database.User]) *icon.Icon {
+						IconFn(func(value string, _ *ctxform.Field[database.User]) (*icon.Icon, error) {
 							if value == "admin" {
-								return icons.ShieldCheck
+								return icons.ShieldCheck, nil
 							}
-							return icons.User
+							return icons.User, nil
 						}).
-						VariantFn(func(value string, _ *ctxform.Field[database.User]) display.BadgeVariant {
+						VariantFn(func(value string, _ *ctxform.Field[database.User]) (display.BadgeVariant, error) {
 							if value == "admin" {
-								return display.BadgePrimary
+								return display.BadgePrimary, nil
 							}
-							return display.BadgeOutline
+							return display.BadgeOutline, nil
 						}).
 						Placeholder("No roles"),
 					DisplayText("CreatedAt").
@@ -55,12 +55,12 @@ func userDetails() *UserForm {
 						Label("").
 						Size("xl").
 						Circular().
-						StateFn(func(ctx *ctxform.Field[database.User]) string {
+						StateFn(func(ctx *ctxform.Field[database.User]) (string, error) {
 							u, err := ctx.Record()
 							if err != nil || u == nil {
-								return ""
+								return "", nil
 							}
-							return uploads.Image("users", u.ProfilePictureURL, u.Artwork)
+							return uploads.Image("users", u.ProfilePictureURL, u.Artwork), nil
 						}),
 				),
 		)

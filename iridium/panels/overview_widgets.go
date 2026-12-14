@@ -205,9 +205,9 @@ func floorStatus() *gallery.StatusBoard {
 				Tooltip("Expedite: the bench finishes its current stage on the next step.").
 				Ghost().
 				IconOnly().
-				VisibleFn(func(ctx *gallery.ActionCtx) bool {
+				VisibleFn(func(ctx *gallery.ActionCtx) (bool, error) {
 					s, ok := station(ctx.Item())
-					return ok && s.OrderID != 0 && !floor.Default.Paused()
+					return ok && s.OrderID != 0 && !floor.Default.Paused(), nil
 				}).
 				Callback(func(ctx *gallery.ActionCtx) error {
 					s, ok := station(ctx.Item())
@@ -223,11 +223,11 @@ func floorStatus() *gallery.StatusBoard {
 		Actions(
 			gallery.NewAction("pause").
 				Ghost().
-				LabelFn(func(*gallery.ActionCtx) string {
+				LabelFn(func(*gallery.ActionCtx) (string, error) {
 					if floor.Default.Paused() {
-						return "Resume floor"
+						return "Resume floor", nil
 					}
-					return "Pause floor"
+					return "Pause floor", nil
 				}).
 				Callback(func(ctx *gallery.ActionCtx) error {
 					floor.Default.SetPaused(!floor.Default.Paused())
@@ -459,12 +459,12 @@ func stockWatch() *gallery.Meters {
 func lowStockCallout(refresh ...interface{ GetSlug() string }) *gallery.Callout {
 	return gallery.NewCallout("low-stock").
 		Tone(gallery.ToneWarning).
-		TitleFn(func(ctx gallery.Ctx) string {
+		TitleFn(func(ctx gallery.Ctx) (string, error) {
 			low := lowStock(ctx.Request.Context())
 			if len(low) == 1 {
-				return low[0].Name + " is below its reorder point"
+				return low[0].Name + " is below its reorder point", nil
 			}
-			return fmt.Sprintf("%d products are below their reorder point", len(low))
+			return fmt.Sprintf("%d products are below their reorder point", len(low)), nil
 		}).
 		BodyFn(func(ctx gallery.Ctx) string {
 			low := lowStock(ctx.Request.Context())
@@ -478,7 +478,7 @@ func lowStockCallout(refresh ...interface{ GetSlug() string }) *gallery.Callout 
 			}
 			return strings.Join(names, ", ") + ". Receive a delivery, or restock them here."
 		}).
-		HiddenFn(func(ctx gallery.Ctx) bool { return len(lowStock(ctx.Request.Context())) == 0 }).
+		HiddenFn(func(ctx gallery.Ctx) (bool, error) { return len(lowStock(ctx.Request.Context())) == 0, nil }).
 		Links(gallery.NewLink("See them", "/admin/products?filter[low_stock]=true&filter[status]=active")).
 		Actions(
 			gallery.NewAction("restock").

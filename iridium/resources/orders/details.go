@@ -34,14 +34,14 @@ func OrderDetails() *OrderForm {
 						Label("Order number").
 						Copyable(),
 					DisplayBadge("Status").
-						FormatFn(func(value string, _ *ctxform.Field[database.Order]) string {
-							return statusLabels[value]
+						FormatFn(func(value string, _ *ctxform.Field[database.Order]) (string, error) {
+							return statusLabels[value], nil
 						}).
-						ColorFn(func(value string, _ *ctxform.Field[database.Order]) string {
-							return statusColours[value]
+						ColorFn(func(value string, _ *ctxform.Field[database.Order]) (string, error) {
+							return statusColours[value], nil
 						}).
-						IconFn(func(value string, _ *ctxform.Field[database.Order]) *icon.Icon {
-							return statusIcons[value]
+						IconFn(func(value string, _ *ctxform.Field[database.Order]) (*icon.Icon, error) {
+							return statusIcons[value], nil
 						}),
 					DisplayText("Total").
 						Money("CAD"),
@@ -50,17 +50,17 @@ func OrderDetails() *OrderForm {
 						DateTime("2 Jan 2006, 15:04"),
 					DisplayIcon("Priority").
 						Label("Priority").
-						IconFn(func(_ string, ctx *ctxform.Field[database.Order]) *icon.Icon {
+						IconFn(func(_ string, ctx *ctxform.Field[database.Order]) (*icon.Icon, error) {
 							if orderOf(ctx).Priority {
-								return icons.Zap
+								return icons.Zap, nil
 							}
-							return icons.Minus
+							return icons.Minus, nil
 						}).
-						ToneFn(func(_ string, ctx *ctxform.Field[database.Order]) display.Tone {
+						ToneFn(func(_ string, ctx *ctxform.Field[database.Order]) (display.Tone, error) {
 							if orderOf(ctx).Priority {
-								return display.ToneWarning
+								return display.ToneWarning, nil
 							}
-							return display.ToneMuted
+							return display.ToneMuted, nil
 						}).
 						Tooltip("Priority orders jump the queue on the fulfilment floor."),
 					DisplayColor("TagColor").
@@ -76,8 +76,8 @@ func OrderDetails() *OrderForm {
 					// Dotted names show the related customer and load it.
 					DisplayText("Customer.Name").
 						Label("Name").
-						URLFn(func(_ string, ctx *ctxform.Field[database.Order]) string {
-							return fmt.Sprintf("/admin/customers/%d/view", orderOf(ctx).CustomerID)
+						URLFn(func(_ string, ctx *ctxform.Field[database.Order]) (string, error) {
+							return fmt.Sprintf("/admin/customers/%d/view", orderOf(ctx).CustomerID), nil
 						}),
 					DisplayText("Customer.Company").
 						Label("Company").
@@ -87,11 +87,11 @@ func OrderDetails() *OrderForm {
 						Copyable(),
 					DisplayBadge("Customer.Tier").
 						Label("Loyalty tier").
-						FormatFn(func(value string, _ *ctxform.Field[database.Order]) string {
-							return tierLabels[value]
+						FormatFn(func(value string, _ *ctxform.Field[database.Order]) (string, error) {
+							return tierLabels[value], nil
 						}).
-						ColorFn(func(value string, _ *ctxform.Field[database.Order]) string {
-							return TierColours[value]
+						ColorFn(func(value string, _ *ctxform.Field[database.Order]) (string, error) {
+							return TierColours[value], nil
 						}).
 						Icon(icons.Award),
 				),
@@ -156,9 +156,9 @@ func OrderJourney() *gallery.Stepper {
 				Label("Release").
 				Icon(icons.PackageOpen).
 				Primary().
-				VisibleFn(func(ctx *gallery.ActionCtx) bool {
+				VisibleFn(func(ctx *gallery.ActionCtx) (bool, error) {
 					order, ok := routeOrder(ctx.Widget)
-					return ok && ctx.Item() == "floor" && order.Status == "pending"
+					return ok && ctx.Item() == "floor" && order.Status == "pending", nil
 				}).
 				Callback(func(ctx *gallery.ActionCtx) error {
 					order, ok := routeOrder(ctx.Widget)

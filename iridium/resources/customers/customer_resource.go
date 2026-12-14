@@ -50,8 +50,8 @@ func GetCustomerTable() *CustomerTable {
 			ImageColumn("AvatarURL").
 				Label("").
 				Rounded().
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Customer]) string {
-					return uploads.Image("customers", value, ctx.Model.Artwork)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Customer]) (string, error) {
+					return uploads.Image("customers", value, ctx.Model.Artwork), nil
 				}),
 			TextColumn("Name").
 				Searchable().
@@ -63,14 +63,14 @@ func GetCustomerTable() *CustomerTable {
 				Searchable(),
 			BadgeColumn("Tier").
 				Label("Tier").
-				VariantFn(func(ctx *ctxdriver.TableCell[database.Customer]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Customer]) (badgeConfig.BadgeVariant, error) {
 					switch ctx.Value {
 					case "gold":
-						return badgeConfig.BadgePrimary
+						return badgeConfig.BadgePrimary, nil
 					case "silver":
-						return badgeConfig.BadgeSecondary
+						return badgeConfig.BadgeSecondary, nil
 					default:
-						return badgeConfig.BadgeOutline
+						return badgeConfig.BadgeOutline, nil
 					}
 				}),
 		).

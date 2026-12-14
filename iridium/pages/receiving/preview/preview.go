@@ -258,11 +258,11 @@ func newTable() *LineTable {
 			TextColumn("Product").
 				Searchable().
 				Sortable().
-				StateFn(func(v string, ctx *ctxdriver.TableCell[Line]) string {
+				StateFn(func(v string, ctx *ctxdriver.TableCell[Line]) (string, error) {
 					if v == "" {
-						return "—"
+						return "—", nil
 					}
-					return v
+					return v, nil
 				}),
 			TextColumn("Quantity").
 				Label("Qty").
@@ -270,29 +270,29 @@ func newTable() *LineTable {
 			TextColumn("UnitCost").
 				Label("Unit cost").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[Line]) string {
-					return fmt.Sprintf("$%.2f", ctx.Model.UnitCost)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[Line]) (string, error) {
+					return fmt.Sprintf("$%.2f", ctx.Model.UnitCost), nil
 				}),
 			TextColumn("Stock").
 				Label("Stock after").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[Line]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[Line]) (string, error) {
 					if ctx.Model.Status == Skipped {
-						return fmt.Sprint(ctx.Model.Stock)
+						return fmt.Sprint(ctx.Model.Stock), nil
 					}
-					return fmt.Sprintf("%d → %d", ctx.Model.Stock, ctx.Model.Stock+ctx.Model.Quantity)
+					return fmt.Sprintf("%d → %d", ctx.Model.Stock, ctx.Model.Stock+ctx.Model.Quantity), nil
 				}),
 			BadgeColumn("Status").
-				StateFn(func(v string, _ *ctxdriver.TableCell[Line]) string {
-					return map[string]string{Ready: "Ready", Warning: "Check", Skipped: "Skipped"}[v]
+				StateFn(func(v string, _ *ctxdriver.TableCell[Line]) (string, error) {
+					return map[string]string{Ready: "Ready", Warning: "Check", Skipped: "Skipped"}[v], nil
 				}).
-				VariantFn(func(ctx *ctxdriver.TableCell[Line]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[Line]) (badgeConfig.BadgeVariant, error) {
 					switch ctx.Model.Status {
 					case Skipped:
-						return badgeConfig.BadgeDestructive
+						return badgeConfig.BadgeDestructive, nil
 					case Warning:
-						return badgeConfig.BadgeSecondary
+						return badgeConfig.BadgeSecondary, nil
 					default:
-						return badgeConfig.BadgePrimary
+						return badgeConfig.BadgePrimary, nil
 					}
 				}),
 			TextColumn("Note"),

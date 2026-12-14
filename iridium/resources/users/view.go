@@ -19,19 +19,19 @@ func viewPage() pages.IPanelPage {
 	return PanelFormRecordPage("view", userDetails()).
 		HeaderComponents(preview.Button("users-view")).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) string {
-			return ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) (string, error) {
+			return ctx.Model.Name, nil
 		}).
-		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) string {
-			return "You're viewing " + ctx.Model.Name + "'s profile."
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) (string, error) {
+			return "You're viewing " + ctx.Model.Name + "'s profile.", nil
 		}).
 		HeaderActions(
 			RecordAction("edit", driver).
 				Can(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool { return database.IsAdminContext(ctx) }).
 				Label("Edit").
 				Icon(icons.Pencil).
-				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPageRecord[database.User]) error {
 					ctx.Redirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
@@ -44,11 +44,11 @@ func viewPage() pages.IPanelPage {
 				}).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
-				LabelFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) string {
-					return "Delete Account"
+				LabelFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) (string, error) {
+					return "Delete Account", nil
 				}).
-				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Account").

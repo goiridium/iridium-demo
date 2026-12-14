@@ -36,31 +36,33 @@ func ShipmentTableForOrder() *ShipmentTable {
 				Label("Tracking").
 				ClickToCopy(),
 			BadgeColumn("Status").
-				VariantFn(func(ctx *ctxdriver.TableCell[database.Shipment]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Shipment]) (badgeConfig.BadgeVariant, error) {
 					switch ctx.Value {
 					case "delivered":
-						return badgeConfig.BadgePrimary
+						return badgeConfig.BadgePrimary, nil
 					case "in_transit":
-						return badgeConfig.BadgeSecondary
+						return badgeConfig.BadgeSecondary, nil
 					default:
-						return badgeConfig.BadgeOutline
+						return badgeConfig.BadgeOutline, nil
 					}
 				}),
 			TextColumn("ShippedAt").
 				Label("Shipped").
 				Sortable().
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Shipment]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Shipment]) (string, error) {
 					if ctx.Model.ShippedAt.IsZero() {
-						return "—"
+						return "—", nil
 					}
-					return ctx.Model.ShippedAt.Format("2006-01-02 15:04")
+					return ctx.Model.ShippedAt.Format("2006-01-02 15:04"), nil
 				}),
 		).
 		RowActions(
 			RowAction("delivered").
 				Label("Mark delivered").
 				Icon(icons.PackageCheck).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Shipment]) bool { return ctx.Model.Status == "delivered" }).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Shipment]) (bool, error) {
+					return ctx.Model.Status == "delivered", nil
+				}).
 				DriverFn(func(ctx *ctxdriver.Resolve) (driver.IDriver[database.Shipment], error) {
 					return shipmentDriver(ctx.Param("order")), nil
 				}).

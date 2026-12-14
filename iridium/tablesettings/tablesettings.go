@@ -59,9 +59,9 @@ func (t Table) For(ctx interface{ User() (user.IUser, bool) }) database.TablePre
 
 // Hidden excludes an optional column the user removed. Pass it to the
 // column's ExcludeFn: an excluded column is neither queried nor rendered.
-func (t Table) Hidden(column string) func(ctx *ctxdriver.Column) bool {
-	return func(ctx *ctxdriver.Column) bool {
-		return slices.Contains(t.For(ctx).HiddenColumns, column)
+func (t Table) Hidden(column string) func(ctx *ctxdriver.Column) (bool, error) {
+	return func(ctx *ctxdriver.Column) (bool, error) {
+		return slices.Contains(t.For(ctx).HiddenColumns, column), nil
 	}
 }
 
@@ -88,34 +88,34 @@ func (t Table) NoTabs(ctx *ctxdriver.Column) bool {
 // after the table's own header actions, those already set and any passed.
 func Apply[T core.Model](t Table, def *table.TableDefinition[T], headerActions ...actions.IActionResolvable[T]) *table.TableDefinition[T] {
 	return def.
-		DensityFn(func(ctx *ctxdriver.Table) config.TableDensity {
+		DensityFn(func(ctx *ctxdriver.Table) (config.TableDensity, error) {
 			switch t.For(ctx).Density {
 			case "compact":
-				return config.TableDensityCompact
+				return config.TableDensityCompact, nil
 			case "mini":
-				return config.TableDensityMini
+				return config.TableDensityMini, nil
 			}
-			return config.TableDensityDefault
+			return config.TableDensityDefault, nil
 		}).
-		InfiniteScrollFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).Infinite }).
+		InfiniteScrollFn(func(ctx *ctxdriver.Table) (bool, error) { return t.For(ctx).Infinite, nil }).
 		InfiniteScrollingBottomBar().
-		PaginationStyleFn(func(ctx *ctxdriver.Table) config.PaginationStyle {
+		PaginationStyleFn(func(ctx *ctxdriver.Table) (config.PaginationStyle, error) {
 			if t.For(ctx).Pagination == string(config.PaginationStyleSimple) {
-				return config.PaginationStyleSimple
+				return config.PaginationStyleSimple, nil
 			}
-			return config.PaginationStyleFull
+			return config.PaginationStyleFull, nil
 		}).
-		LiveFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).Live }).
-		PersistFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).Persist }).
-		ReorderableFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).Reorderable }).
-		MultiSortFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).MultiSort }).
-		ActiveSortingLabelsFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).SortLabels }).
-		RightClickContextMenuFn(func(ctx *ctxdriver.Table) bool { return t.For(ctx).RightClick }).
-		GroupedActionPositionFn(func(ctx *ctxdriver.Table) config.GroupedActionsPosition {
+		LiveFn(func(ctx *ctxdriver.Table) (bool, error) { return t.For(ctx).Live, nil }).
+		PersistFn(func(ctx *ctxdriver.Table) (bool, error) { return t.For(ctx).Persist, nil }).
+		ReorderableFn(func(ctx *ctxdriver.Table) (bool, error) { return t.For(ctx).Reorderable, nil }).
+		MultiSortFn(func(ctx *ctxdriver.Table) (bool, error) { return t.For(ctx).MultiSort, nil }).
+		ActiveSortingLabelsFn(func(ctx *ctxdriver.Table) (bool, error) { return t.For(ctx).SortLabels, nil }).
+		RightClickContextMenuFn(func(ctx *ctxdriver.Table) (bool, error) { return t.For(ctx).RightClick, nil }).
+		GroupedActionPositionFn(func(ctx *ctxdriver.Table) (config.GroupedActionsPosition, error) {
 			if t.For(ctx).MenuLeft {
-				return config.GroupedActionsLeft
+				return config.GroupedActionsLeft, nil
 			}
-			return config.GroupedActionsRight
+			return config.GroupedActionsRight, nil
 		}).
 		HeaderActions(append(append(slices.Clone(def.HeaderActionsArr), headerActions...), settingsAction[T](t))...)
 }

@@ -22,11 +22,11 @@ func NewViewPage() pages.IPanelPage {
 		// Named, because the suppliers table's own routes use {id}.
 		RecordParam("product").
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) string {
-			return ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) (string, error) {
+			return ctx.Model.Name, nil
 		}).
-		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) string {
-			return "Viewing product #" + fmt.Sprint(ctx.Model.ID)
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) (string, error) {
+			return "Viewing product #" + fmt.Sprint(ctx.Model.ID), nil
 		}).
 		// The other side of the supplier relationship.
 		FooterWidgets(
@@ -49,8 +49,8 @@ func NewViewPage() pages.IPanelPage {
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Product").
 				ConfirmationMessage("This permanently removes the product from the catalogue.").
-				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Product]) error {
 					var orders int64

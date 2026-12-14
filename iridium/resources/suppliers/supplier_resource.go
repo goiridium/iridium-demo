@@ -64,16 +64,16 @@ func GetSupplierTable() *SupplierTable {
 	return Table(tableDriver).
 		PerPage(10, 25).
 		ActiveSortingLabels().
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Supplier]) string {
-			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Supplier]) (string, error) {
+			return fmt.Sprintf("/admin/suppliers/%d/view", ctx.Model.ID), nil
 		}).
 		Columns(
 			CustomColumn("Name").
 				Label("Supplier").
 				Sortable().
 				Searchable().
-				ComponentFn(func(ctx *ctxdriver.TableCell[database.Supplier]) templ.Component {
-					return supplierChip(ctx.Model)
+				ComponentFn(func(ctx *ctxdriver.TableCell[database.Supplier]) (templ.Component, error) {
+					return supplierChip(ctx.Model), nil
 				}),
 			TextColumn("Country").
 				Sortable().
@@ -81,39 +81,39 @@ func GetSupplierTable() *SupplierTable {
 			BadgeColumn("LeadTimeDays").
 				Label("Lead time").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) string {
-					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) (string, error) {
+					return fmt.Sprintf("%d days", ctx.Model.LeadTimeDays), nil
 				}).
-				VariantFn(func(ctx *ctxdriver.TableCell[database.Supplier]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Supplier]) (badgeConfig.BadgeVariant, error) {
 					if ctx.Model.LeadTimeDays > 21 {
-						return badgeConfig.BadgeDestructive
+						return badgeConfig.BadgeDestructive, nil
 					}
-					return badgeConfig.BadgeSecondary
+					return badgeConfig.BadgeSecondary, nil
 				}),
 			CustomColumn("Rating").
 				Sortable().
-				ComponentFn(func(ctx *ctxdriver.TableCell[database.Supplier]) templ.Component {
-					return ratingStars(ctx.Model.Rating)
+				ComponentFn(func(ctx *ctxdriver.TableCell[database.Supplier]) (templ.Component, error) {
+					return ratingStars(ctx.Model.Rating), nil
 				}),
 			// The count reads the many-to-many join table for each row.
 			TextColumn("Products").
 				Label("Products").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) string {
-					return fmt.Sprint(len(database.SuppliedProductIDs(ctx.Request.Context(), ctx.Model.ID)))
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Supplier]) (string, error) {
+					return fmt.Sprint(len(database.SuppliedProductIDs(ctx.Request.Context(), ctx.Model.ID))), nil
 				}),
 			IconColumn("Preferred").
 				Label("").
-				IconFn(func(ctx *ctxdriver.TableCell[database.Supplier]) *icon.Icon {
+				IconFn(func(ctx *ctxdriver.TableCell[database.Supplier]) (*icon.Icon, error) {
 					if ctx.Model.Preferred {
-						return icons.BadgeCheck
+						return icons.BadgeCheck, nil
 					}
-					return nil
+					return nil, nil
 				}).
-				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Supplier]) string {
+				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Supplier]) (string, error) {
 					if ctx.Model.Preferred {
-						return "Preferred supplier"
+						return "Preferred supplier", nil
 					}
-					return ""
+					return "", nil
 				}),
 		).
 		Filters(
@@ -132,7 +132,7 @@ func GetSupplierTable() *SupplierTable {
 				Label("Country").
 				Multiple().
 				Searchable().
-				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
+				OptionsFn(func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error) {
 					var countries []string
 					database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Supplier{}).
@@ -143,7 +143,7 @@ func GetSupplierTable() *SupplierTable {
 					for _, c := range countries {
 						pairs = append(pairs, collections.Pair[string, string]{Key: c, Value: c})
 					}
-					return pairs
+					return pairs, nil
 				}),
 		).
 		RowActions(
@@ -245,17 +245,17 @@ func GetSupplierForm() *SupplierForm {
 						DefaultValueAs(7).
 						Live().
 						PrefixIcon(icons.Clock).
-						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) string {
+						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) (string, error) {
 							days, err := ctx.GetAs[int]("LeadTimeDays")
 							switch {
 							case err != nil || days == 0:
-								return "Days from order to delivery."
+								return "Days from order to delivery.", nil
 							case days > 21:
-								return fmt.Sprintf("⚠ Over three weeks. Keep about %d days of safety stock for this supplier's products.", days/2)
+								return fmt.Sprintf("⚠ Over three weeks. Keep about %d days of safety stock for this supplier's products.", days/2), nil
 							case days <= 3:
-								return "Fast turnaround: good for top-up orders."
+								return "Fast turnaround: good for top-up orders.", nil
 							default:
-								return fmt.Sprintf("Order roughly %d days before stock runs out.", days+2)
+								return fmt.Sprintf("Order roughly %d days before stock runs out.", days+2), nil
 							}
 						}),
 				),
@@ -271,19 +271,19 @@ func GetSupplierForm() *SupplierForm {
 						Step(1).
 						DefaultValueAs(3).
 						Live().
-						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) string {
+						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) (string, error) {
 							rating, _ := ctx.GetAs[float64]("Rating")
-							return strings.Repeat("★", int(rating)) + strings.Repeat("☆", 5-int(rating)) + ratingNote(int(rating))
+							return strings.Repeat("★", int(rating)) + strings.Repeat("☆", 5-int(rating)) + ratingNote(int(rating)), nil
 						}),
 					FormSwitch("Preferred").
 						ColumnSpanFixed(1).
 						Label("Preferred supplier").
 						Live().
-						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) string {
+						DescriptionFn(func(ctx *ctxform.Field[database.Supplier]) (string, error) {
 							if rating, _ := ctx.GetAs[float64]("Rating"); rating < 3 {
-								return "Needs a rating of 3 or more."
+								return "Needs a rating of 3 or more.", nil
 							}
-							return "Preferred suppliers are suggested first when receiving stock."
+							return "Preferred suppliers are suggested first when receiving stock.", nil
 						}).
 						// Cross-field validation runs live whenever either field changes.
 						ValidateFn(func(ctx *ctxform.Field[database.Supplier]) error {

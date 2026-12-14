@@ -72,11 +72,11 @@ func NewFloorPage() pages.IPanelPage {
 			Action("pause").
 				Icon(icons.Pause).
 				Outline().
-				LabelFn(func(*ctxpanel.PanelPage) string {
+				LabelFn(func(*ctxpanel.PanelPage) (string, error) {
 					if floor.Default.Paused() {
-						return "Resume floor"
+						return "Resume floor", nil
 					}
-					return "Pause floor"
+					return "Pause floor", nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPage) error {
 					paused := !floor.Default.Paused()
@@ -112,49 +112,49 @@ func BenchTable() *StationTable {
 		TitleIcon(icons.Warehouse).
 		Title("Packing benches").
 		TitleDescription("Priority orders are highlighted and move faster. Expedite a bench to rush its order.").
-		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[floor.Station]) string {
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[floor.Station]) (string, error) {
 			if ctx.Model.Priority {
-				return "color-mix(in oklab, #f59e0b 12%, transparent)"
+				return "color-mix(in oklab, #f59e0b 12%, transparent)", nil
 			}
-			return ""
+			return "", nil
 		}).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[floor.Station]) string {
+		ClickURLFn(func(ctx *ctxdriver.TableRow[floor.Station]) (string, error) {
 			if ctx.Model.OrderID == 0 {
-				return ""
+				return "", nil
 			}
-			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.OrderID)
+			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.OrderID), nil
 		}).
 		Columns(
 			TextColumn("Bench"),
 			TextColumn("Picker"),
 			TextColumn("Order").
-				StateFn(func(v string, ctx *ctxdriver.TableCell[floor.Station]) string {
+				StateFn(func(v string, ctx *ctxdriver.TableCell[floor.Station]) (string, error) {
 					if v == "" {
-						return "—"
+						return "—", nil
 					}
 					if ctx.Model.Priority {
-						return v + " · priority"
+						return v + " · priority", nil
 					}
-					return v
+					return v, nil
 				}),
 			TextColumn("Customer"),
 			TextColumn("Items").
 				Label("Units"),
 			BadgeColumn("Stage").
-				CustomColorFn(func(ctx *ctxdriver.TableCell[floor.Station]) string {
-					return map[string]string{floor.Idle: "#94a3b8", floor.Picking: "#2563eb", floor.Packing: "#7c3aed", floor.Labelling: "#0d9488"}[ctx.Model.Stage]
+				CustomColorFn(func(ctx *ctxdriver.TableCell[floor.Station]) (string, error) {
+					return map[string]string{floor.Idle: "#94a3b8", floor.Picking: "#2563eb", floor.Packing: "#7c3aed", floor.Labelling: "#0d9488"}[ctx.Model.Stage], nil
 				}),
 			CustomColumn("Progress").
-				ComponentFn(func(ctx *ctxdriver.TableCell[floor.Station]) templ.Component {
-					return progressBar(ctx.Model.Progress, ctx.Model.OrderID != 0)
+				ComponentFn(func(ctx *ctxdriver.TableCell[floor.Station]) (templ.Component, error) {
+					return progressBar(ctx.Model.Progress, ctx.Model.OrderID != 0), nil
 				}),
 			TextColumn("Since").
 				Label("On bench").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[floor.Station]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[floor.Station]) (string, error) {
 					if ctx.Model.OrderID == 0 {
-						return "—"
+						return "—", nil
 					}
-					return time.Since(ctx.Model.Since).Round(time.Second).String()
+					return time.Since(ctx.Model.Since).Round(time.Second).String(), nil
 				}),
 		).
 		RowActions(
@@ -164,7 +164,7 @@ func BenchTable() *StationTable {
 				Ghost().
 				Icon(icons.Zap).
 				Attributes(templ.Attributes{"aria-label": "Expedite"}).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[floor.Station]) bool { return ctx.Model.OrderID == 0 }).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[floor.Station]) (bool, error) { return ctx.Model.OrderID == 0, nil }).
 				Callback(func(ctx *ctxtable.TableRowAction[floor.Station]) error {
 					floor.Default.Expedite(ctx.Model.ID)
 					notification.New(ctx.Model.Bench + " is rushing " + ctx.Model.Order).

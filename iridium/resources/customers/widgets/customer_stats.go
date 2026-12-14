@@ -15,27 +15,27 @@ func NewCustomerStats() *stats.StatsWidgetResolvable {
 			stats.NewStat("").
 				Title("Customers").
 				Icon(icons.Contact).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Customer{}).
 						Count(&count).Error; err != nil {
-						return "Unavailable"
+						return "Unavailable", nil
 					}
-					return fmt.Sprint(count)
+					return fmt.Sprint(count), nil
 				}),
 			stats.NewStat("").
 				Title("Gold tier").
 				Icon(icons.Award).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Customer{}).
 						Where("tier = ?", "gold").
 						Count(&count).Error; err != nil {
-						return "Unavailable"
+						return "Unavailable", nil
 					}
-					return fmt.Sprint(count)
+					return fmt.Sprint(count), nil
 				}),
 		)
 }

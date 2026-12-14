@@ -28,8 +28,8 @@ func NewEditPage() pages.IPanelPage {
 	return PanelFormRecordPage("edit", f).
 		HeaderComponents(preview.Button("products-edit")).
 		Operation(enum.FormOperationEdit.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) string {
-			return "Edit " + ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) (string, error) {
+			return "Edit " + ctx.Model.Name, nil
 		}).
 		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool {
 			return true

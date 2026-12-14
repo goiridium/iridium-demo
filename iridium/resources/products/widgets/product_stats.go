@@ -15,40 +15,40 @@ func NewProductStats() *stats.StatsWidgetResolvable {
 			stats.NewStat("").
 				Title("Products").
 				Icon(icons.Package).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Product{}).
 						Count(&count).Error; err != nil {
-						return "Unavailable"
+						return "Unavailable", nil
 					}
-					return fmt.Sprint(count)
+					return fmt.Sprint(count), nil
 				}),
 			stats.NewStat("").
 				Title("Low stock").
 				Icon(icons.CircleAlert).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Product{}).
 						Where("stock < ?", 25).
 						Count(&count).Error; err != nil {
-						return "Unavailable"
+						return "Unavailable", nil
 					}
-					return fmt.Sprint(count)
+					return fmt.Sprint(count), nil
 				}),
 			stats.NewStat("").
 				Title("Featured").
 				Icon(icons.Star).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string {
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) {
 					var count int64
 					if err := database.DB.WithContext(ctx.Request.Context()).
 						Model(&database.Product{}).
 						Where("featured = ?", true).
 						Count(&count).Error; err != nil {
-						return "Unavailable"
+						return "Unavailable", nil
 					}
-					return fmt.Sprint(count)
+					return fmt.Sprint(count), nil
 				}),
 		)
 }

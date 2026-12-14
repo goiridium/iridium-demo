@@ -74,22 +74,22 @@ func receiveForm() *ReceiveStockForm {
 		SubmitLabel("Receive into stock").
 		DisableSuccessNotification().
 		// Confirm only when some lines will be left out.
-		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[ReceiveStock]) bool {
+		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[ReceiveStock]) (bool, error) {
 			d := draftFor(ctx)
 			if d == nil {
-				return false
+				return false, nil
 			}
 			_, _, skipped, _ := d.Counts()
-			return skipped > 0
+			return skipped > 0, nil
 		}).
 		ConfirmationTitle("Some lines will be skipped").
-		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[ReceiveStock]) string {
+		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[ReceiveStock]) (string, error) {
 			d := draftFor(ctx)
 			if d == nil {
-				return ""
+				return "", nil
 			}
 			ready, warnings, skipped, units := d.Counts()
-			return fmt.Sprintf("%d lines can't be received and will be skipped.\nThe other %d lines (%d units) will be added to stock.", skipped, ready+warnings, units)
+			return fmt.Sprintf("%d lines can't be received and will be skipped.\nThe other %d lines (%d units) will be added to stock.", skipped, ready+warnings, units), nil
 		}).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
@@ -104,12 +104,12 @@ func receiveForm() *ReceiveStockForm {
 						Required().
 						Searchable().
 						PrefixIcon(icons.Factory).
-						OptionsFn(func(ctx *ctxform.Field[ReceiveStock]) []collections.Pair[string, string] {
-							return database.SupplierPairs(ctx.Request.Context())
+						OptionsFn(func(ctx *ctxform.Field[ReceiveStock]) ([]collections.Pair[string, string], error) {
+							return database.SupplierPairs(ctx.Request.Context()), nil
 						}).
 						// A link from a supplier's page preselects it.
-						DefaultValueFn(func(ctx *ctxform.Field[ReceiveStock]) string {
-							return ctx.Request.URL.Query().Get("supplier")
+						DefaultValueFn(func(ctx *ctxform.Field[ReceiveStock]) (string, error) {
+							return ctx.Request.URL.Query().Get("supplier"), nil
 						}).
 						Live().
 						// Changing supplier re-checks an uploaded file against its products.
@@ -266,7 +266,7 @@ func receive(ctx *ctxform.FormSubmit[ReceiveStock]) error {
 
 // summary is a live callout beside the form. It re-renders with every live
 // update, so it follows the upload and the supplier choice.
-func summary(field *ctxform.Field[ReceiveStock]) templ.Component {
+func summary(field *ctxform.Field[ReceiveStock]) (templ.Component, error) {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		d := draftFor(field)
 		if d == nil {
@@ -287,7 +287,7 @@ func summary(field *ctxform.Field[ReceiveStock]) templ.Component {
 		_, err := fmt.Fprintf(w, `<div class="demo-callout %s" role="status"><p class="demo-eyebrow">%s</p><strong>%s</strong><dl><div><dt>Ready</dt><dd>%d</dd></div><div><dt>Check</dt><dd>%d</dd></div><div><dt>Skipped</dt><dd>%d</dd></div></dl><p>%s</p></div>`,
 			tone, templ.EscapeString(d.FileName), templ.EscapeString(headline), ready, warnings, skipped, warningText(d))
 		return err
-	})
+	}), nil
 }
 
 func warningText(d *preview.Draft) string {
@@ -312,7 +312,7 @@ func warningText(d *preview.Draft) string {
 
 // sampleLink offers a delivery note for the chosen supplier, so the link
 // changes as the supplier does.
-func sampleLink(field *ctxform.Field[ReceiveStock]) templ.Component {
+func sampleLink(field *ctxform.Field[ReceiveStock]) (templ.Component, error) {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		supplier, _ := field.Get("SupplierID")
 		href := "/admin/receive/sample.csv"
@@ -323,7 +323,7 @@ func sampleLink(field *ctxform.Field[ReceiveStock]) templ.Component {
 		}
 		_, err := fmt.Fprintf(w, `<div class="demo-sample"><span>No delivery note to hand?</span><a href="%s" download>%s</a></div>`, templ.EscapeString(href), templ.EscapeString(label))
 		return err
-	})
+	}), nil
 }
 
 // sampleCSV writes a delivery note that exercises every check: ready lines, a

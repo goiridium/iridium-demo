@@ -19,8 +19,8 @@ func NewViewPage() pages.IPanelPage {
 	return PanelFormRecordPage("view", CategoryDetails()).
 		HeaderComponents(preview.Button("categories-view")).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Category]) string {
-			return ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Category]) (string, error) {
+			return ctx.Model.Name, nil
 		}).
 		HeaderActions(
 			RecordAction("edit", driver).
@@ -37,8 +37,8 @@ func NewViewPage() pages.IPanelPage {
 				Label("Delete Category").
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Category").
-				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Category]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Category]) error {
 					var products, children int64

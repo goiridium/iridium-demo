@@ -37,8 +37,8 @@ func NewEditPage() pages.IPanelPage {
 	return PanelFormRecordPage("edit", f).
 		HeaderComponents(preview.Button("orders-edit")).
 		Operation(enum.FormOperationEdit.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) string {
-			return "Edit " + ctx.Model.OrderNumber
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) (string, error) {
+			return "Edit " + ctx.Model.OrderNumber, nil
 		}).
 		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool {
 			return true

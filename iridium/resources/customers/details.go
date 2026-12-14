@@ -28,19 +28,19 @@ func CustomerDetails() *CustomerForm {
 				Schema(
 					DisplayText("Email").
 						Copyable().
-						URLFn(func(value string, _ *ctxform.Field[database.Customer]) string { return "mailto:" + value }),
+						URLFn(func(value string, _ *ctxform.Field[database.Customer]) (string, error) { return "mailto:" + value, nil }),
 					DisplayText("Phone").
 						Placeholder("No phone number").
-						URLFn(func(value string, _ *ctxform.Field[database.Customer]) string { return "tel:" + value }),
+						URLFn(func(value string, _ *ctxform.Field[database.Customer]) (string, error) { return "tel:" + value, nil }),
 					DisplayText("Company").
 						Placeholder("Personal account"),
 					DisplayBadge("Tier").
 						Label("Loyalty tier").
-						FormatFn(func(value string, _ *ctxform.Field[database.Customer]) string {
-							return map[string]string{"bronze": "Bronze", "silver": "Silver", "gold": "Gold"}[value]
+						FormatFn(func(value string, _ *ctxform.Field[database.Customer]) (string, error) {
+							return map[string]string{"bronze": "Bronze", "silver": "Silver", "gold": "Gold"}[value], nil
 						}).
-						ColorFn(func(value string, _ *ctxform.Field[database.Customer]) string {
-							return orders.TierColours[value]
+						ColorFn(func(value string, _ *ctxform.Field[database.Customer]) (string, error) {
+							return orders.TierColours[value], nil
 						}).
 						Icon(icons.Award),
 					DisplayText("CreatedAt").
@@ -57,12 +57,12 @@ func CustomerDetails() *CustomerForm {
 						Label("").
 						Size("xl").
 						Circular().
-						StateFn(func(ctx *ctxform.Field[database.Customer]) string {
+						StateFn(func(ctx *ctxform.Field[database.Customer]) (string, error) {
 							c := customerOf(ctx)
-							return uploads.Image("customers", c.AvatarURL, c.Artwork)
+							return uploads.Image("customers", c.AvatarURL, c.Artwork), nil
 						}).
-						AltFn(func(_ string, ctx *ctxform.Field[database.Customer]) string {
-							return customerOf(ctx).Name
+						AltFn(func(_ string, ctx *ctxform.Field[database.Customer]) (string, error) {
+							return customerOf(ctx).Name, nil
 						}),
 				),
 		)

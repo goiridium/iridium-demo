@@ -34,25 +34,25 @@ func ProductDetails() *ProductForm {
 					// A dotted name shows the related category and loads it.
 					DisplayBadge("Category.Name").
 						Label("Category").
-						ColorFn(func(_ string, ctx *ctxform.Field[database.Product]) string {
-							return productOf(ctx).Category.Color
+						ColorFn(func(_ string, ctx *ctxform.Field[database.Product]) (string, error) {
+							return productOf(ctx).Category.Color, nil
 						}).
 						Placeholder("Uncategorised"),
 					DisplayBadge("Status").
-						FormatFn(func(value string, _ *ctxform.Field[database.Product]) string {
-							return map[string]string{"active": "Active", "archived": "Archived"}[value]
+						FormatFn(func(value string, _ *ctxform.Field[database.Product]) (string, error) {
+							return map[string]string{"active": "Active", "archived": "Archived"}[value], nil
 						}).
-						IconFn(func(value string, _ *ctxform.Field[database.Product]) *icon.Icon {
+						IconFn(func(value string, _ *ctxform.Field[database.Product]) (*icon.Icon, error) {
 							if value == "archived" {
-								return icons.Archive
+								return icons.Archive, nil
 							}
-							return icons.CircleCheck
+							return icons.CircleCheck, nil
 						}).
-						VariantFn(func(value string, _ *ctxform.Field[database.Product]) display.BadgeVariant {
+						VariantFn(func(value string, _ *ctxform.Field[database.Product]) (display.BadgeVariant, error) {
 							if value == "archived" {
-								return display.BadgeOutline
+								return display.BadgeOutline, nil
 							}
-							return display.BadgePrimary
+							return display.BadgePrimary, nil
 						}),
 					DisplayIcon("Featured").
 						Label("Featured").
@@ -75,12 +75,12 @@ func ProductDetails() *ProductForm {
 					DisplayImage("ImageURL").
 						Label("").
 						Size("xl").
-						StateFn(func(ctx *ctxform.Field[database.Product]) string {
+						StateFn(func(ctx *ctxform.Field[database.Product]) (string, error) {
 							p := productOf(ctx)
-							return uploads.Image("products", p.ImageURL, p.Artwork)
+							return uploads.Image("products", p.ImageURL, p.Artwork), nil
 						}).
-						AltFn(func(_ string, ctx *ctxform.Field[database.Product]) string {
-							return productOf(ctx).Name
+						AltFn(func(_ string, ctx *ctxform.Field[database.Product]) (string, error) {
+							return productOf(ctx).Name, nil
 						}),
 				),
 			FormCard("pricing").
@@ -92,68 +92,68 @@ func ProductDetails() *ProductForm {
 						Money("CAD"),
 					DisplayBadge("DiscountPct").
 						Label("Offer").
-						FormatFn(func(value string, ctx *ctxform.Field[database.Product]) string {
+						FormatFn(func(value string, ctx *ctxform.Field[database.Product]) (string, error) {
 							if productOf(ctx).DiscountPct == 0 {
-								return "Full price"
+								return "Full price", nil
 							}
-							return value + "% off"
+							return value + "% off", nil
 						}).
-						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) display.BadgeVariant {
+						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) (display.BadgeVariant, error) {
 							if productOf(ctx).DiscountPct == 0 {
-								return display.BadgeOutline
+								return display.BadgeOutline, nil
 							}
-							return display.BadgeSecondary
+							return display.BadgeSecondary, nil
 						}),
 					DisplayText("SalePrice").
 						Label("Sells for").
 						Money("CAD").
-						StateFn(func(ctx *ctxform.Field[database.Product]) string {
+						StateFn(func(ctx *ctxform.Field[database.Product]) (string, error) {
 							return fmt.Sprint(productOf(ctx).
-								SalePrice())
+								SalePrice()), nil
 						}),
 					DisplayText("Cost").
 						Label("Unit cost").
 						Money("CAD").
 						Tooltip("Set by the last delivery received."),
 					DisplayBadge("Margin").
-						StateFn(func(ctx *ctxform.Field[database.Product]) string {
+						StateFn(func(ctx *ctxform.Field[database.Product]) (string, error) {
 							p := productOf(ctx)
 							if p.Cost == 0 {
-								return ""
+								return "", nil
 							}
-							return fmt.Sprintf("%.0f%%", p.MarginPct())
+							return fmt.Sprintf("%.0f%%", p.MarginPct()), nil
 						}).
 						Placeholder("Add a cost").
-						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) display.BadgeVariant {
+						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) (display.BadgeVariant, error) {
 							if productOf(ctx).
 								MarginPct() < 20 {
-								return display.BadgeDestructive
+								return display.BadgeDestructive, nil
 							}
-							return display.BadgeSecondary
+							return display.BadgeSecondary, nil
 						}).
-						IconFn(func(_ string, ctx *ctxform.Field[database.Product]) *icon.Icon {
+						IconFn(func(_ string, ctx *ctxform.Field[database.Product]) (*icon.Icon, error) {
 							if productOf(ctx).
 								MarginPct() < 20 {
-								return icons.TrendingDown
+								return icons.TrendingDown, nil
 							}
-							return icons.TrendingUp
+							return icons.TrendingUp, nil
 						}),
 					DisplayBadge("Stock").
-						FormatFn(func(value string, ctx *ctxform.Field[database.Product]) string {
+						FormatFn(func(value string, ctx *ctxform.Field[database.Product]) (string, error) {
 							stock := productOf(ctx).Stock
 							switch {
 							case stock == 0:
-								return "Out of stock"
+								return "Out of stock", nil
 							case stock < database.LowStockThreshold:
-								return fmt.Sprintf("%d · reorder", stock)
+								return fmt.Sprintf("%d · reorder", stock), nil
 							}
-							return value + " on hand"
+							return value + " on hand", nil
 						}).
-						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) display.BadgeVariant {
+						VariantFn(func(_ string, ctx *ctxform.Field[database.Product]) (display.BadgeVariant, error) {
 							if productOf(ctx).Stock < database.LowStockThreshold {
-								return display.BadgeDestructive
+								return display.BadgeDestructive, nil
 							}
-							return display.BadgeOutline
+							return display.BadgeOutline, nil
 						}),
 				),
 			FormCard("specs").

@@ -48,14 +48,14 @@ func GetCategoryTable() *CategoryTable {
 		})
 	return Table(tableDriver).
 		PerPage(10, 25, 50).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Category]) string {
-			return fmt.Sprintf("/admin/categories/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Category]) (string, error) {
+			return fmt.Sprintf("/admin/categories/%d/view", ctx.Model.ID), nil
 		}).
 		Columns(
 			CustomColumn("swatch").
 				Label("").
-				ComponentFn(func(ctx *ctxdriver.TableCell[database.Category]) templ.Component {
-					return widgets.ColorDot(ctx.Model.Color)
+				ComponentFn(func(ctx *ctxdriver.TableCell[database.Category]) (templ.Component, error) {
+					return widgets.ColorDot(ctx.Model.Color), nil
 				}),
 			TextColumn("Name").
 				Searchable().
@@ -64,11 +64,11 @@ func GetCategoryTable() *CategoryTable {
 				Searchable(),
 			TextColumn("ParentID").
 				Label("Parent").
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Category]) string {
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Category]) (string, error) {
 					if ctx.Model.ParentID == nil {
-						return "—"
+						return "—", nil
 					}
-					return database.CategoryName(ctx.Request.Context(), *ctx.Model.ParentID)
+					return database.CategoryName(ctx.Request.Context(), *ctx.Model.ParentID), nil
 				}),
 		).
 		Filters(
@@ -76,8 +76,8 @@ func GetCategoryTable() *CategoryTable {
 				Label("Parent").
 				Nullable().
 				Searchable().
-				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
-					return categoryFilterOptions(ctx.Request.Context())
+				OptionsFn(func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error) {
+					return categoryFilterOptions(ctx.Request.Context()), nil
 				}),
 		).
 		RowActions(
@@ -127,8 +127,8 @@ func GetCategoryForm() *CategoryForm {
 						ColumnSpanFull().
 						Label("Parent category").
 						Searchable().
-						OptionsFn(func(ctx *ctxform.Field[database.Category]) []collections.Pair[string, string] {
-							return categoryParentOptions(ctx.Request.Context())
+						OptionsFn(func(ctx *ctxform.Field[database.Category]) ([]collections.Pair[string, string], error) {
+							return categoryParentOptions(ctx.Request.Context()), nil
 						}),
 					FormColorPicker("Color").
 						ColumnSpanFixed(1).
@@ -179,28 +179,28 @@ func CategoryDetails() *CategoryForm {
 					DisplayText("ParentID").
 						Label("Parent").
 						Placeholder("Top level").
-						StateFn(func(ctx *ctxform.Field[database.Category]) string {
+						StateFn(func(ctx *ctxform.Field[database.Category]) (string, error) {
 							if c := categoryOf(ctx); c.ParentID != nil {
-								return database.CategoryName(ctx.Request.Context(), *c.ParentID)
+								return database.CategoryName(ctx.Request.Context(), *c.ParentID), nil
 							}
-							return ""
+							return "", nil
 						}).
-						URLFn(func(_ string, ctx *ctxform.Field[database.Category]) string {
+						URLFn(func(_ string, ctx *ctxform.Field[database.Category]) (string, error) {
 							if c := categoryOf(ctx); c.ParentID != nil {
-								return fmt.Sprintf("/admin/categories/%d/view", *c.ParentID)
+								return fmt.Sprintf("/admin/categories/%d/view", *c.ParentID), nil
 							}
-							return ""
+							return "", nil
 						}),
 					DisplayText("Products").
 						Label("Products").
 						Numeric().
-						StateFn(func(ctx *ctxform.Field[database.Category]) string {
+						StateFn(func(ctx *ctxform.Field[database.Category]) (string, error) {
 							var count int64
 							database.DB.WithContext(ctx.Request.Context()).
 								Model(&database.Product{}).
 								Where("category_id = ?", ctx.GetRecordID()).
 								Count(&count)
-							return fmt.Sprint(count)
+							return fmt.Sprint(count), nil
 						}),
 					DisplayText("CreatedAt").
 						Label("Created").

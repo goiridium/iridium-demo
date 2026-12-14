@@ -21,8 +21,8 @@ func listPage() pages.IPanelPage {
 			Action("create").
 				Label("Invite Member").
 				Icon(icons.UserPlus).
-				HiddenFn(func(ctx *ctxpanel.PanelPage) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxpanel.PanelPage) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPage) error {
 					ctx.Redirect("/team/create")

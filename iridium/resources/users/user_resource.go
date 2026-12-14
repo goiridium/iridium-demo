@@ -55,8 +55,8 @@ func UserResourceTable() *UserTable {
 			ImageColumn("ProfilePictureURL").
 				Label("Photo").
 				Rounded().
-				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) string {
-					return uploads.Image("users", value, ctx.Model.Artwork)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) (string, error) {
+					return uploads.Image("users", value, ctx.Model.Artwork), nil
 				}),
 			TextColumn("Name").
 				Searchable().
@@ -68,18 +68,18 @@ func UserResourceTable() *UserTable {
 			BadgeColumn("Roles").
 				Label("Roles").
 				Variant(badgeConfig.BadgeOutline).
-				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) string {
-					return strings.Join(ctx.Model.Roles, ", ")
+				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) (string, error) {
+					return strings.Join(ctx.Model.Roles, ", "), nil
 				}),
 			TextColumn("CreatedAt").
 				Label("Created").
 				Sortable().
-				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) string {
-					return ctx.Model.CreatedAt.Format("2006-01-02")
+				StateFn(func(value string, ctx *ctxdriver.TableCell[databaseModels.User]) (string, error) {
+					return ctx.Model.CreatedAt.Format("2006-01-02"), nil
 				}),
 		).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[databaseModels.User]) string {
-			return fmt.Sprintf("/admin/team/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[databaseModels.User]) (string, error) {
+			return fmt.Sprintf("/admin/team/%d/view", ctx.Model.ID), nil
 		}).
 		Filters(
 			TabFilter("role").
@@ -113,11 +113,11 @@ func userResourceForm() *UserForm {
 		SchemaColumnsFixed(1).
 		Schema(
 			FormCard("Personal Information").
-				DescriptionFn(func(ctx *ctxform.Field[databaseModels.User]) string {
+				DescriptionFn(func(ctx *ctxform.Field[databaseModels.User]) (string, error) {
 					if ctx.Model == nil {
-						return "A user's personal information"
+						return "A user's personal information", nil
 					}
-					return fmt.Sprintf("This is the personal information for %s", ctx.Model.Name)
+					return fmt.Sprintf("This is the personal information for %s", ctx.Model.Name), nil
 				}).
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 				Aside().
@@ -145,7 +145,7 @@ func userResourceForm() *UserForm {
 						Password().
 						Label("Password").
 						Description("Leave blank when editing to keep the current password.").
-						RequiredFn(func(ctx *ctxform.Field[databaseModels.User]) bool { return ctx.GetRecordID() == "" }),
+						RequiredFn(func(ctx *ctxform.Field[databaseModels.User]) (bool, error) { return ctx.GetRecordID() == "", nil }),
 				),
 			FormCard("Profile Picture").
 				Description("Upload a profile picture").

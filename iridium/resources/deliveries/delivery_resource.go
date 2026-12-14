@@ -49,8 +49,8 @@ func NewListPage() pages.IPanelPage {
 			SelectFilter("supplier_id").
 				Label("Supplier").
 				Searchable().
-				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
-					return database.SupplierPairs(ctx.Request.Context())
+				OptionsFn(func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error) {
+					return database.SupplierPairs(ctx.Request.Context()), nil
 				}),
 		)).
 		Title("Deliveries").
@@ -70,11 +70,11 @@ func NewListPage() pages.IPanelPage {
 func NewViewPage() pages.IPanelPage {
 	return PanelFormRecordPage("view", DeliveryDetails()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Delivery]) string {
-			return "Delivery " + ctx.Model.Reference
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Delivery]) (string, error) {
+			return "Delivery " + ctx.Model.Reference, nil
 		}).
-		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Delivery]) string {
-			return fmt.Sprintf("%d units · $%.2f CAD · received %s by %s", ctx.Model.Units, ctx.Model.Value, ctx.Model.CreatedAt.Format("Jan 2, 15:04"), ctx.Model.ReceivedBy)
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Delivery]) (string, error) {
+			return fmt.Sprintf("%d units · $%.2f CAD · received %s by %s", ctx.Model.Units, ctx.Model.Value, ctx.Model.CreatedAt.Format("Jan 2, 15:04"), ctx.Model.ReceivedBy), nil
 		}).
 		ContentSize(enum.PageSize10Xl)
 }
@@ -84,8 +84,8 @@ func NewViewPage() pages.IPanelPage {
 func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
 	return Table(d...).
 		PerPage(5, 10, 25).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Delivery]) string {
-			return fmt.Sprintf("/admin/deliveries/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Delivery]) (string, error) {
+			return fmt.Sprintf("/admin/deliveries/%d/view", ctx.Model.ID), nil
 		}).
 		EmptyMessage("No deliveries yet.").
 		Columns(
@@ -99,30 +99,30 @@ func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
 			TextColumn("Value").
 				Label("Value (CAD)").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) string {
-					return fmt.Sprintf("$%.2f", ctx.Model.Value)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) (string, error) {
+					return fmt.Sprintf("$%.2f", ctx.Model.Value), nil
 				}),
 			BadgeColumn("Skipped").
 				Label("Lines skipped").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) (string, error) {
 					if ctx.Model.Skipped == 0 {
-						return "None"
+						return "None", nil
 					}
-					return fmt.Sprint(ctx.Model.Skipped)
+					return fmt.Sprint(ctx.Model.Skipped), nil
 				}).
-				VariantFn(func(ctx *ctxdriver.TableCell[database.Delivery]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Delivery]) (badgeConfig.BadgeVariant, error) {
 					if ctx.Model.Skipped > 0 {
-						return badgeConfig.BadgeDestructive
+						return badgeConfig.BadgeDestructive, nil
 					}
-					return badgeConfig.BadgeSecondary
+					return badgeConfig.BadgeSecondary, nil
 				}),
 			TextColumn("ReceivedBy").
 				Label("Received by"),
 			TextColumn("CreatedAt").
 				Label("Received").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) string {
-					return ctx.Model.CreatedAt.Format("Jan 2, 15:04")
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Delivery]) (string, error) {
+					return ctx.Model.CreatedAt.Format("Jan 2, 15:04"), nil
 				}),
 		)
 }
@@ -161,12 +161,12 @@ func DeliveryDetails() *DeliveryForm {
 						Copyable(),
 					DisplayText("Supplier.Name").
 						Label("Supplier").
-						URLFn(func(_ string, ctx *ctxform.Field[database.Delivery]) string {
+						URLFn(func(_ string, ctx *ctxform.Field[database.Delivery]) (string, error) {
 							d, err := ctx.Record()
 							if err != nil || d == nil {
-								return ""
+								return "", nil
 							}
-							return fmt.Sprintf("/admin/suppliers/%d/view", d.SupplierID)
+							return fmt.Sprintf("/admin/suppliers/%d/view", d.SupplierID), nil
 						}),
 					DisplayText("ReceivedBy").
 						Label("Received by"),
@@ -180,17 +180,17 @@ func DeliveryDetails() *DeliveryForm {
 						Money("CAD"),
 					DisplayBadge("Skipped").
 						Label("Lines skipped").
-						FormatFn(func(value string, _ *ctxform.Field[database.Delivery]) string {
+						FormatFn(func(value string, _ *ctxform.Field[database.Delivery]) (string, error) {
 							if value == "0" {
-								return "None"
+								return "None", nil
 							}
-							return value
+							return value, nil
 						}).
-						VariantFn(func(value string, _ *ctxform.Field[database.Delivery]) display.BadgeVariant {
+						VariantFn(func(value string, _ *ctxform.Field[database.Delivery]) (display.BadgeVariant, error) {
 							if value != "0" {
-								return display.BadgeDestructive
+								return display.BadgeDestructive, nil
 							}
-							return display.BadgeSecondary
+							return display.BadgeSecondary, nil
 						}),
 					DisplayText("FileName").
 						Label("Delivery note").

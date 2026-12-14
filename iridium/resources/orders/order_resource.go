@@ -93,8 +93,8 @@ func GetOrderTable() *OrderTable {
 	t := Table(tableDriver).
 		ID(notify.OrdersFEID+"-list").
 		PerPage(10, 25, 50).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Order]) string {
-			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Order]) (string, error) {
+			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.ID), nil
 		}).
 		Columns(
 			TextColumn("OrderNumber").
@@ -105,8 +105,8 @@ func GetOrderTable() *OrderTable {
 				Label("Customer").
 				Sortable().
 				ExcludeFn(OrderTableSettings.Hidden("CustomerID")).
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID), nil
 				}),
 			BadgeColumn("Status").
 				CustomColorFn(statusBadgeColour),
@@ -114,30 +114,30 @@ func GetOrderTable() *OrderTable {
 				Label("Total (CAD)").
 				Sortable().
 				ExcludeFn(OrderTableSettings.Hidden("Total")).
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return fmt.Sprintf("$%.2f", ctx.Model.Total)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return fmt.Sprintf("$%.2f", ctx.Model.Total), nil
 				}),
 			IconColumn("Priority").
 				Label("").
 				ExcludeFn(OrderTableSettings.Hidden("Priority")).
-				IconFn(func(ctx *ctxdriver.TableCell[database.Order]) *icon.Icon {
+				IconFn(func(ctx *ctxdriver.TableCell[database.Order]) (*icon.Icon, error) {
 					if ctx.Model.Priority {
-						return icons.CircleAlert
+						return icons.CircleAlert, nil
 					}
-					return nil
+					return nil, nil
 				}).
-				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Order]) string {
+				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Order]) (string, error) {
 					if ctx.Model.Priority {
-						return "Priority order"
+						return "Priority order", nil
 					}
-					return ""
+					return "", nil
 				}),
 			TextColumn("CreatedAt").
 				Label("Placed").
 				Sortable().
 				ExcludeFn(OrderTableSettings.Hidden("CreatedAt")).
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return ctx.Model.CreatedAt.Format("2006-01-02")
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return ctx.Model.CreatedAt.Format("2006-01-02"), nil
 				}),
 		).
 		Filters(
@@ -153,8 +153,8 @@ func GetOrderTable() *OrderTable {
 			SelectFilter("customer_id").
 				Label("Customer").
 				Searchable().
-				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
-					return database.CustomerPairs(ctx.Request.Context())
+				OptionsFn(func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error) {
+					return database.CustomerPairs(ctx.Request.Context()), nil
 				}),
 			SwitchFilter("priority").
 				Label("Priority only"),
@@ -168,8 +168,8 @@ func GetOrderTable() *OrderTable {
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Advance status"}).
 				Icon(icons.ArrowRight).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) bool {
-					return ctx.Model.Status == "completed" || ctx.Model.Status == "cancelled"
+				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) (bool, error) {
+					return ctx.Model.Status == "completed" || ctx.Model.Status == "cancelled", nil
 				}).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					next := AdvanceOrderStatus(ctx.Model.Status)
@@ -192,8 +192,8 @@ func GetOrderTable() *OrderTable {
 				Ghost().
 				Attributes(templ.Attributes{"aria-label": "Mark processing"}).
 				Icon(icons.RefreshCw).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) bool {
-					return ctx.Model.Status != "pending"
+				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) (bool, error) {
+					return ctx.Model.Status != "pending", nil
 				}).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					ctx.Model.Status = "processing"
@@ -252,8 +252,8 @@ func GetOrderTable() *OrderTable {
 				RequiresConfirmation().
 				ConfirmationTitle("Cancel selected orders?").
 				ConfirmationMessage("Completed orders are kept. Other selected orders will be cancelled.").
-				HiddenFn(func(ctx *ctxtable.Table[database.Order]) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxtable.Table[database.Order]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				Callback(func(ctx *ctxtable.TableBulkAction[database.Order]) error {
 					var count int
@@ -275,11 +275,11 @@ func GetOrderTable() *OrderTable {
 					return nil
 				}),
 		).
-		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[database.Order]) string {
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[database.Order]) (string, error) {
 			if !OrderTableSettings.For(ctx).RowColours {
-				return ""
+				return "", nil
 			}
-			return statusTints[ctx.Model.Status]
+			return statusTints[ctx.Model.Status], nil
 		}).
 		GroupedActions(orderMenu())
 	return tablesettings.Apply(OrderTableSettings, t)
@@ -323,8 +323,8 @@ var statusColours = map[string]string{
 	"cancelled":  "#64748b",
 }
 
-func statusBadgeColour(ctx *ctxdriver.TableCell[database.Order]) string {
-	return statusColours[ctx.Model.Status]
+func statusBadgeColour(ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+	return statusColours[ctx.Model.Status], nil
 }
 
 // orderMenu is each row's grouped actions: a menu the table settings can move
@@ -354,7 +354,9 @@ func orderMenu() *TableGroupedActions {
 				Label("Release to the floor").
 				Icon(icons.PackageOpen).
 				GroupName("Fulfilment").
-				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) bool { return ctx.Model.Status != "pending" }).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) (bool, error) {
+					return ctx.Model.Status != "pending", nil
+				}).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					ctx.Model.Status = "processing"
 					if _, err := gormdriver.New[database.Order]().
@@ -372,11 +374,11 @@ func orderMenu() *TableGroupedActions {
 			MenuAction("priority").
 				Icon(icons.CircleAlert).
 				GroupName("Fulfilment").
-				LabelFn(func(ctx *ctxtable.TableRowAction[database.Order]) string {
+				LabelFn(func(ctx *ctxtable.TableRowAction[database.Order]) (string, error) {
 					if ctx.Model.Priority {
-						return "Remove priority"
+						return "Remove priority", nil
 					}
-					return "Mark as priority"
+					return "Mark as priority", nil
 				}).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					ctx.Model.Priority = !ctx.Model.Priority
@@ -394,8 +396,8 @@ func orderMenu() *TableGroupedActions {
 				GroupName("Fulfilment").
 				Destructive().
 				Can(func(ctx *ctxtable.TableRowAction[database.Order]) bool { return database.IsAdminContext(ctx) }).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) bool {
-					return !database.IsAdminContext(ctx) || ctx.Model.Status == "completed" || ctx.Model.Status == "cancelled"
+				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) (bool, error) {
+					return !database.IsAdminContext(ctx) || ctx.Model.Status == "completed" || ctx.Model.Status == "cancelled", nil
 				}).
 				RequiresConfirmation().
 				ConfirmationTitle("Cancel this order?").
@@ -435,13 +437,13 @@ func CustomerOrdersTable() *OrderTable {
 				CustomColorFn(statusBadgeColour),
 			TextColumn("Total").
 				Label("Total (CAD)").
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return fmt.Sprintf("$%.2f", ctx.Model.Total)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return fmt.Sprintf("$%.2f", ctx.Model.Total), nil
 				}),
 			TextColumn("CreatedAt").
 				Label("Placed").
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return ctx.Model.CreatedAt.Format("2006-01-02")
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return ctx.Model.CreatedAt.Format("2006-01-02"), nil
 				}),
 		)
 }
@@ -454,8 +456,8 @@ func RecentOrdersTable() *OrderTable {
 		})).
 		ID(notify.OrdersFEID+"-recent").
 		Live().
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Order]) string {
-			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Order]) (string, error) {
+			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.ID), nil
 		}).
 		PerPage(5, 10).
 		Columns(
@@ -463,15 +465,15 @@ func RecentOrdersTable() *OrderTable {
 				Label("Order"),
 			TextColumn("CustomerID").
 				Label("Customer").
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID), nil
 				}),
 			BadgeColumn("Status").
 				CustomColorFn(statusBadgeColour),
 			TextColumn("Total").
 				Label("Total (CAD)").
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return fmt.Sprintf("$%.2f", ctx.Model.Total)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return fmt.Sprintf("$%.2f", ctx.Model.Total), nil
 				}),
 		)
 }
@@ -489,11 +491,11 @@ func GetOrderForm() *OrderForm {
 		SchemaColumnsFixed(1).
 		Schema(
 			wizard.NewWizard[database.Order]("checkout").
-				SubmitLabelFn(func(ctx *ctxform.Field[database.Order]) string {
+				SubmitLabelFn(func(ctx *ctxform.Field[database.Order]) (string, error) {
 					if ctx.GetRecordID() != "" {
-						return "Save order"
+						return "Save order", nil
 					}
-					return "Place order"
+					return "Place order", nil
 				}).
 				Schema(
 					wizard.NewWizardStep[database.Order]("customer").
@@ -514,8 +516,8 @@ func GetOrderForm() *OrderForm {
 							FormInput("OrderNumber").
 								ColumnSpanFixed(1).
 								Label("Order number").
-								DefaultValueFn(func(ctx *ctxform.Field[database.Order]) string {
-									return "NW-" + time.Now().Format("060102") + "-" + strings.ToUpper(uuid.NewString()[:8])
+								DefaultValueFn(func(ctx *ctxform.Field[database.Order]) (string, error) {
+									return "NW-" + time.Now().Format("060102") + "-" + strings.ToUpper(uuid.NewString()[:8]), nil
 								}).
 								Required().
 								MaxLength(32).
@@ -613,7 +615,7 @@ func GetOrderForm() *OrderForm {
 }
 
 // The review reads the current draft, including duplicated or reordered lines.
-func orderReview(field *ctxform.Field[database.Order]) templ.Component {
+func orderReview(field *ctxform.Field[database.Order]) (templ.Component, error) {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		state := field.State()
 		value := func(path string) string {
@@ -643,7 +645,7 @@ func orderReview(field *ctxform.Field[database.Order]) templ.Component {
 		_, err := fmt.Fprintf(w, `<div class="demo-order-review" aria-label="Order review"><div><p class="demo-eyebrow">ORDER REVIEW</p><strong>%s</strong><p>%s · %d %s</p></div><div class="demo-order-review-total"><span>Order total</span><strong>$%.2f <small>CAD</small></strong></div></div>`,
 			templ.EscapeString(order.OrderNumber), templ.EscapeString(database.CustomerName(ctx, order.CustomerID)), len(order.Items), lineLabel, order.Total)
 		return err
-	})
+	}), nil
 }
 
 func customerLabelFromValue(ctx *ctxform.Field[database.Order], value string) (string, error) {
@@ -735,48 +737,48 @@ func FloorQueueTable(benchFor func(orderID uint) string) *OrderTable {
 		Live().
 		PerPage(5, 10).
 		EmptyMessage("Nothing in processing. Release an order, or mark one processing from the order queue.").
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Order]) string {
-			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Order]) (string, error) {
+			return fmt.Sprintf("/admin/orders/%d/view", ctx.Model.ID), nil
 		}).
 		Columns(
 			TextColumn("OrderNumber").
 				Label("Order"),
 			BadgeColumn("Status").
 				Label("Bench").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Order]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
 					if bench := benchFor(ctx.Model.ID); bench != "" {
-						return bench
+						return bench, nil
 					}
-					return "Waiting"
+					return "Waiting", nil
 				}).
-				VariantFn(func(ctx *ctxdriver.TableCell[database.Order]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Order]) (badgeConfig.BadgeVariant, error) {
 					if benchFor(ctx.Model.ID) != "" {
-						return badgeConfig.BadgePrimary
+						return badgeConfig.BadgePrimary, nil
 					}
-					return badgeConfig.BadgeSecondary
+					return badgeConfig.BadgeSecondary, nil
 				}),
 			TextColumn("CustomerID").
 				Label("Customer").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return database.CustomerName(ctx.Request.Context(), ctx.Model.CustomerID), nil
 				}),
 			IconColumn("Priority").
 				Label("").
-				IconFn(func(ctx *ctxdriver.TableCell[database.Order]) *icon.Icon {
+				IconFn(func(ctx *ctxdriver.TableCell[database.Order]) (*icon.Icon, error) {
 					if ctx.Model.Priority {
-						return icons.CircleAlert
+						return icons.CircleAlert, nil
 					}
-					return nil
+					return nil, nil
 				}),
 			TextColumn("Total").
 				Label("Total (CAD)").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return fmt.Sprintf("$%.2f", ctx.Model.Total)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return fmt.Sprintf("$%.2f", ctx.Model.Total), nil
 				}),
 			TextColumn("CreatedAt").
 				Label("Placed").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Order]) string {
-					return ctx.Model.CreatedAt.Format("Jan 2, 15:04")
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Order]) (string, error) {
+					return ctx.Model.CreatedAt.Format("Jan 2, 15:04"), nil
 				}),
 		)
 }

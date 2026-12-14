@@ -37,11 +37,11 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 		HeaderComponents(preview.Button("orders-view")).
 		RecordParam("order").
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) string {
-			return ctx.Model.OrderNumber
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) (string, error) {
+			return ctx.Model.OrderNumber, nil
 		}).
-		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) string {
-			return fmt.Sprintf("$%.2f CAD · placed %s", ctx.Model.Total, ctx.Model.CreatedAt.Format("2006-01-02"))
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) (string, error) {
+			return fmt.Sprintf("$%.2f CAD · placed %s", ctx.Model.Total, ctx.Model.CreatedAt.Format("2006-01-02")), nil
 		}).
 		HeaderActions(
 			addShipment,
@@ -59,8 +59,8 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 				Label("Delete Order").
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Order").
-				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Order]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Order]) error {
 					var shipments int64

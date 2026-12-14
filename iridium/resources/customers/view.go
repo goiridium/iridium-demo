@@ -21,14 +21,14 @@ func NewViewPage() pages.IPanelPage {
 		HeaderComponents(preview.Button("customers-view")).
 		RecordParam("customer").
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) string {
-			return ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) (string, error) {
+			return ctx.Model.Name, nil
 		}).
-		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) (string, error) {
 			if ctx.Model.Company != "" {
-				return ctx.Model.Company + " · " + ctx.Model.Email
+				return ctx.Model.Company + " · " + ctx.Model.Email, nil
 			}
-			return ctx.Model.Email
+			return ctx.Model.Email, nil
 		}).
 		HeaderWidgets(CustomerMetrics()).
 		FooterWidgets(
@@ -51,8 +51,8 @@ func NewViewPage() pages.IPanelPage {
 				Label("Delete Customer").
 				RequiresConfirmation().
 				ConfirmationTitle("Delete Customer").
-				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) error {
 					var orders int64

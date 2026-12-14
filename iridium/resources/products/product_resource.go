@@ -85,8 +85,8 @@ func GetProductTable() *ProductTable {
 		Columns(
 			ImageColumn("ImageURL").
 				Label("Photo").
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) string {
-					return uploads.Image("products", value, ctx.Model.Artwork)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) (string, error) {
+					return uploads.Image("products", value, ctx.Model.Artwork), nil
 				}),
 			TextColumn("SKU").
 				Searchable().
@@ -99,11 +99,11 @@ func GetProductTable() *ProductTable {
 			BadgeColumn("DiscountPct").
 				Label("Offer").
 				Variant(badgeConfig.BadgeSecondary).
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) (string, error) {
 					if ctx.Model.DiscountPct == 0 {
-						return "—"
+						return "—", nil
 					}
-					return fmt.Sprintf("%.0f%% off", ctx.Model.DiscountPct)
+					return fmt.Sprintf("%.0f%% off", ctx.Model.DiscountPct), nil
 				}),
 			SelectColumn("Status").
 				Label("Status").
@@ -126,46 +126,46 @@ func GetProductTable() *ProductTable {
 				Label("Price (CAD)").
 				Sortable().
 				Toggleable().
-				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) string {
-					return fmt.Sprintf("$%.2f", ctx.Model.Price)
+				StateFn(func(value string, ctx *ctxdriver.TableCell[database.Product]) (string, error) {
+					return fmt.Sprintf("$%.2f", ctx.Model.Price), nil
 				}),
 			BadgeColumn("Cost").
 				Label("Margin").
 				Toggleable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Product]) (string, error) {
 					if ctx.Model.Cost == 0 {
-						return "—"
+						return "—", nil
 					}
-					return fmt.Sprintf("%.0f%%", ctx.Model.MarginPct())
+					return fmt.Sprintf("%.0f%%", ctx.Model.MarginPct()), nil
 				}).
-				VariantFn(func(ctx *ctxdriver.TableCell[database.Product]) badgeConfig.BadgeVariant {
+				VariantFn(func(ctx *ctxdriver.TableCell[database.Product]) (badgeConfig.BadgeVariant, error) {
 					if ctx.Model.Cost > 0 && ctx.Model.MarginPct() < 20 {
-						return badgeConfig.BadgeDestructive
+						return badgeConfig.BadgeDestructive, nil
 					}
-					return badgeConfig.BadgeSecondary
+					return badgeConfig.BadgeSecondary, nil
 				}).
-				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Product]) string {
-					return fmt.Sprintf("Sells for $%.2f, costs $%.2f", ctx.Model.SalePrice(), ctx.Model.Cost)
+				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Product]) (string, error) {
+					return fmt.Sprintf("Sells for $%.2f, costs $%.2f", ctx.Model.SalePrice(), ctx.Model.Cost), nil
 				}),
 			IconColumn("Featured").
 				Label("").
-				IconFn(func(ctx *ctxdriver.TableCell[database.Product]) *icon.Icon {
+				IconFn(func(ctx *ctxdriver.TableCell[database.Product]) (*icon.Icon, error) {
 					if ctx.Model.Featured {
-						return icons.Star
+						return icons.Star, nil
 					}
-					return nil
+					return nil, nil
 				}).
-				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Product]) string {
+				CellTooltipFn(func(ctx *ctxdriver.TableCell[database.Product]) (string, error) {
 					if ctx.Model.Featured {
-						return "Featured"
+						return "Featured", nil
 					}
-					return ""
+					return "", nil
 				}),
 			CustomColumn("Category").
 				Label("Category").
 				Toggleable().
-				ComponentFn(func(ctx *ctxdriver.TableCell[database.Product]) templ.Component {
-					return categoryChip(ctx.Request.Context(), ctx.Model.CategoryID)
+				ComponentFn(func(ctx *ctxdriver.TableCell[database.Product]) (templ.Component, error) {
+					return categoryChip(ctx.Request.Context(), ctx.Model.CategoryID), nil
 				}),
 		).
 		Filters(
@@ -178,8 +178,8 @@ func GetProductTable() *ProductTable {
 			SelectFilter("category_id").
 				Label("Category").
 				Searchable().
-				OptionsFn(func(ctx *ctxdriver.Column) []collections.Pair[string, string] {
-					return database.CategoryPairs(ctx.Request.Context())
+				OptionsFn(func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error) {
+					return database.CategoryPairs(ctx.Request.Context()), nil
 				}),
 			SwitchFilter("featured").
 				Label("Featured"),
@@ -278,8 +278,8 @@ func GetProductTable() *ProductTable {
 				ConfirmationTitle("Archive selected products?").
 				ConfirmationMessage("These products can be restored using the status column.").
 				Style(buttonConfig.ButtonStyleOutline).
-				HiddenFn(func(ctx *ctxtable.Table[database.Product]) bool {
-					return !database.IsAdminContext(ctx)
+				HiddenFn(func(ctx *ctxtable.Table[database.Product]) (bool, error) {
+					return !database.IsAdminContext(ctx), nil
 				}).
 				Callback(func(ctx *ctxtable.TableBulkAction[database.Product]) error {
 					var count int
@@ -310,18 +310,18 @@ func GetProductForm() *ProductForm {
 	driver := gormdriver.New[database.Product]()
 	return Form(driver).
 		WarnOnUnsavedChanges().
-		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[database.Product]) bool {
+		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[database.Product]) (bool, error) {
 			model, err := ctx.FormModel()
-			return err == nil && model.Price > 0 && model.MarginPct() < 0
+			return err == nil && model.Price > 0 && model.MarginPct() < 0, nil
 		}).
 		ConfirmationTitle("Sell below cost?").
-		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[database.Product]) string {
+		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[database.Product]) (string, error) {
 			model, err := ctx.FormModel()
 			if err != nil {
-				return ""
+				return "", nil
 			}
 			return fmt.Sprintf("After its %.0f%% discount, %s sells for $%.2f, below its $%.2f unit cost.\nEvery sale loses $%.2f.",
-				model.DiscountPct, model.Name, model.SalePrice(), model.Cost, model.Cost-model.SalePrice())
+				model.DiscountPct, model.Name, model.SalePrice(), model.Cost, model.Cost-model.SalePrice()), nil
 		}).
 		SchemaColumnsFixed(1).
 		Schema(
@@ -341,8 +341,8 @@ func GetProductForm() *ProductForm {
 						Label("Category").
 						Required().
 						Searchable().
-						OptionsFn(func(ctx *ctxform.Field[database.Product]) []collections.Pair[string, string] {
-							return database.CategoryPairs(ctx.Request.Context())
+						OptionsFn(func(ctx *ctxform.Field[database.Product]) ([]collections.Pair[string, string], error) {
+							return database.CategoryPairs(ctx.Request.Context()), nil
 						}).
 						Live().
 						// Suggest the next SKU for the category while the SKU is empty.
@@ -428,17 +428,17 @@ func GetProductForm() *ProductForm {
 						Label("Stock").
 						Live().
 						PrefixIcon(icons.ShoppingBag).
-						DescriptionFn(func(ctx *ctxform.Field[database.Product]) string {
+						DescriptionFn(func(ctx *ctxform.Field[database.Product]) (string, error) {
 							stock, err := ctx.GetAs[int]("Stock")
 							switch {
 							case err != nil:
-								return "Units on hand."
+								return "Units on hand.", nil
 							case stock == 0:
-								return "⚠ Out of stock."
+								return "⚠ Out of stock.", nil
 							case stock < database.LowStockThreshold:
-								return fmt.Sprintf("⚠ Below reorder point (%d).", database.LowStockThreshold)
+								return fmt.Sprintf("⚠ Below reorder point (%d).", database.LowStockThreshold), nil
 							default:
-								return "Units on hand."
+								return "Units on hand.", nil
 							}
 						}),
 					FormCustom("margin").
@@ -486,7 +486,7 @@ func GetProductForm() *ProductForm {
 }
 
 // marginPanel reads the live draft and explains what the price earns.
-func marginPanel(field *ctxform.Field[database.Product]) templ.Component {
+func marginPanel(field *ctxform.Field[database.Product]) (templ.Component, error) {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		price, _ := field.GetAs[float64]("Price")
 		cost, _ := field.GetAs[float64]("Cost")
@@ -513,7 +513,7 @@ func marginPanel(field *ctxform.Field[database.Product]) templ.Component {
 		_, err := fmt.Fprintf(w, `<div class="demo-callout %s" role="status"><p class="demo-eyebrow">MARGIN</p><dl><div><dt>Sale price</dt><dd>$%.2f</dd></div><div><dt>Profit / unit</dt><dd>%s</dd></div><div><dt>Margin</dt><dd>%.0f%%</dd></div></dl><p>%s</p></div>`,
 			tone, p.SalePrice(), profit, margin, templ.EscapeString(verdict))
 		return err
-	})
+	}), nil
 }
 
 // nextSKU suggests the next free SKU in a category's series.

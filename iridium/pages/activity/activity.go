@@ -49,12 +49,12 @@ func LogTable() *ActivityTable {
 		InfiniteScrollingBottomBar().
 		PerPage(25, 50, 100).
 		EmptyMessage("Nothing was logged on this day.").
-		TitleFn(func(ctx *ctxdriver.Table) string {
+		TitleFn(func(ctx *ctxdriver.Table) (string, error) {
 			day := selectedDay(ctx.TableRequest.FilterValue("Date"))
 			if sameDay(day, time.Now()) {
-				return "Today"
+				return "Today", nil
 			}
-			return day.Format("Monday, January 2")
+			return day.Format("Monday, January 2"), nil
 		}).
 		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Activity], error) {
 			entries, err := database.ActivityForDay(ctx.Request.Context(), selectedDay(ctx.TableRequest.FilterValue("Date")))
@@ -68,15 +68,15 @@ func LogTable() *ActivityTable {
 					return f.Get() == "" || a.Kind == f.Get()
 				}), nil
 		}).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Activity]) string {
-			return ctx.Model.URL
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Activity]) (string, error) {
+			return ctx.Model.URL, nil
 		}).
 		Columns(
 			TextColumn("At").
 				Label("Time").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Activity]) string {
-					return ctx.Model.At.Local().Format("15:04")
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Activity]) (string, error) {
+					return ctx.Model.At.Local().Format("15:04"), nil
 				}),
 			TextColumn("Actor").
 				Label("Who").
@@ -84,16 +84,16 @@ func LogTable() *ActivityTable {
 				Sortable(),
 			BadgeColumn("Kind").
 				Label("Area").
-				StateFn(func(v string, _ *ctxdriver.TableCell[database.Activity]) string {
+				StateFn(func(v string, _ *ctxdriver.TableCell[database.Activity]) (string, error) {
 					for _, k := range database.ActivityKinds {
 						if k.Key == v {
-							return k.Label
+							return k.Label, nil
 						}
 					}
-					return v
+					return v, nil
 				}).
-				CustomColorFn(func(ctx *ctxdriver.TableCell[database.Activity]) string {
-					return kindColours[ctx.Model.Kind]
+				CustomColorFn(func(ctx *ctxdriver.TableCell[database.Activity]) (string, error) {
+					return kindColours[ctx.Model.Kind], nil
 				}),
 			TextColumn("Message").
 				Label("What happened").
@@ -105,11 +105,11 @@ func LogTable() *ActivityTable {
 				Pinned().
 				HideFromActiveFilters().
 				PrefixIcon(icons.CalendarDays).
-				DefaultValueFn(func(*ctxdriver.Column) string { return time.Now().Format(dayFormat) }).
-				MaxDateFn(func(*ctxdriver.Column) *time.Time { now := time.Now(); return &now }).
+				DefaultValueFn(func(*ctxdriver.Column) (string, error) { return time.Now().Format(dayFormat), nil }).
+				MaxDateFn(func(*ctxdriver.Column) (*time.Time, error) { now := time.Now(); return &now, nil }).
 				// Only days with entries can be picked, and today is always offered.
-				WhitelistDatesFn(func(ctx *ctxdriver.Column) []time.Time {
-					return append(database.ActivityDays(ctx.Request.Context()), time.Now())
+				WhitelistDatesFn(func(ctx *ctxdriver.Column) ([]time.Time, error) {
+					return append(database.ActivityDays(ctx.Request.Context()), time.Now()), nil
 				}),
 			TabFilter("Kind").
 				AboveTable().
@@ -166,19 +166,19 @@ func todayStats() *stats.StatsWidgetResolvable {
 			Stat("Entries logged today").
 				Title("Today").
 				Icon(icons.ScrollText).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string { return count(ctx, "") }),
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) { return count(ctx, ""), nil }),
 			Stat("Orders placed or changed").
 				Title("Orders").
 				Icon(icons.ShoppingCart).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string { return count(ctx, "order") }),
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) { return count(ctx, "order"), nil }),
 			Stat("Packed and shipped").
 				Title("Shipping").
 				Icon(icons.Truck).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string { return count(ctx, "shipping") }),
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) { return count(ctx, "shipping"), nil }),
 			Stat("Deliveries and restocks").
 				Title("Stock").
 				Icon(icons.Boxes).
-				DescriptionFn(func(ctx *ctxwidget.Widget) string { return count(ctx, "stock") }),
+				DescriptionFn(func(ctx *ctxwidget.Widget) (string, error) { return count(ctx, "stock"), nil }),
 		)
 }
 
@@ -190,14 +190,14 @@ func LatestTable() *ActivityTable {
 		ID(database.ActivityFEID+"-latest").
 		Live().
 		PerPage(6).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Activity]) string {
-			return ctx.Model.URL
+		ClickURLFn(func(ctx *ctxdriver.TableRow[database.Activity]) (string, error) {
+			return ctx.Model.URL, nil
 		}).
 		Columns(
 			TextColumn("At").
 				Label("When").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Activity]) string {
-					return ctx.Model.At.Local().Format("Jan 2, 15:04")
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[database.Activity]) (string, error) {
+					return ctx.Model.At.Local().Format("Jan 2, 15:04"), nil
 				}),
 			TextColumn("Actor").
 				Label("Who"),

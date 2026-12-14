@@ -24,8 +24,8 @@ func NewEditPage() pages.IPanelPage {
 	return PanelFormRecordPage("edit", f).
 		HeaderComponents(preview.Button("categories-edit")).
 		Operation(enum.FormOperationEdit.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Category]) string {
-			return "Edit " + ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Category]) (string, error) {
+			return "Edit " + ctx.Model.Name, nil
 		}).
 		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool {
 			return true

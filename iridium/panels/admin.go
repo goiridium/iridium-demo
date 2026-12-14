@@ -56,13 +56,13 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		UserMenu(
 			panel.NewUserMenu().
 				Title("Northwind Store").
-				LabelFn(func(ctx *ctxpanel.PanelMenu) string {
+				LabelFn(func(ctx *ctxpanel.PanelMenu) (string, error) {
 					if iu, ok := ctx.User(); ok {
 						if account, ok := iu.(*database.User); ok {
-							return account.Name
+							return account.Name, nil
 						}
 					}
-					return "My account"
+					return "My account", nil
 				}).
 				Actions(
 					appearanceAction(),
