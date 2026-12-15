@@ -25,8 +25,8 @@ func Hosts(n int) string {
 
 // statusHook renders the status badges at the start of the inventory
 // table's toolbar.
-func statusHook(ctx *ctxdriver.Column) templ.Component {
-	return Status(userID(ctx))
+func statusHook(ctx *ctxdriver.Column) (templ.Component, error) {
+	return Status(userID(ctx)), nil
 }
 
 // badgeColours match the Status column's badges.

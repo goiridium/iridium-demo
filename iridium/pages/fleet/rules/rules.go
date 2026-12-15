@@ -80,19 +80,19 @@ func GetRulesTable() *RuleTable {
 		TitleDescription("Click a rule to edit it.").
 		EmptyMessage("No rules match these filters.").
 		ClickModalForm(ruleForm(false)).
-		ClickModalTitleFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) string {
-			return "Edit " + ctx.Model.Name
+		ClickModalTitleFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) (string, error) {
+			return "Edit " + ctx.Model.Name, nil
 		}).
 		ClickModalSubmitLabel("Save rule").
 		ClickModalLG().
-		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) string {
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) (string, error) {
 			if !RuleTableSettings.For(ctx).RowColours {
-				return ""
+				return "", nil
 			}
 			if !ctx.Model.Enabled {
-				return fleetui.RowTint(telemetry.Maintenance)
+				return fleetui.RowTint(telemetry.Maintenance), nil
 			}
-			return ""
+			return "", nil
 		}).
 		Columns(
 			IconColumn("Enabled").
@@ -102,13 +102,13 @@ func GetRulesTable() *RuleTable {
 				Searchable(),
 			TextColumn("Metric").
 				Label("Condition").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Rule]) string {
-					return ctx.Model.Describe()
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Rule]) (string, error) {
+					return ctx.Model.Describe(), nil
 				}),
 			BadgeColumn("Severity").
 				Sortable().
-				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Rule]) string {
-					return fleetui.SeverityColors[ctx.Model.Severity]
+				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Rule]) (string, error) {
+					return fleetui.SeverityColors[ctx.Model.Severity], nil
 				}),
 			TextColumn("Scope").
 				ExcludeFn(RuleTableSettings.Hidden("Scope")).
@@ -116,7 +116,7 @@ func GetRulesTable() *RuleTable {
 			TextColumn("ID").
 				ExcludeFn(RuleTableSettings.Hidden("ID")).
 				Label("Open alerts").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Rule]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Rule]) (string, error) {
 					n := 0
 					for _, a := range telemetry.Default.AlertsSnapshot() {
 						if a.RuleID == ctx.Model.ID && a.Open() {
@@ -124,9 +124,9 @@ func GetRulesTable() *RuleTable {
 						}
 					}
 					if n == 0 {
-						return "—"
+						return "—", nil
 					}
-					return fmt.Sprint(n)
+					return fmt.Sprint(n), nil
 				}),
 			TextColumn("CreatedBy").
 				Label("Owner").
@@ -154,11 +154,11 @@ func GetRulesTable() *RuleTable {
 				Label("").
 				Ghost().
 				Icon(icons.Power).
-				TooltipFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) string {
+				TooltipFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) (string, error) {
 					if ctx.Model.Enabled {
-						return "Disable: the sampler stops checking this rule."
+						return "Disable: the sampler stops checking this rule.", nil
 					}
-					return "Enable: the sampler checks this rule on every sample."
+					return "Enable: the sampler checks this rule on every sample.", nil
 				}).
 				Attributes(templ.Attributes{"aria-label": "Enable or disable"}).
 				Callback(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) error {
@@ -183,8 +183,8 @@ func GetRulesTable() *RuleTable {
 				Icon(icons.Trash2).
 				Attributes(templ.Attributes{"aria-label": "Delete"}).
 				RequiresConfirmation().
-				ConfirmationTitleFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) string {
-					return "Delete " + ctx.Model.Name + "?"
+				ConfirmationTitleFn(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) (string, error) {
+					return "Delete " + ctx.Model.Name + "?", nil
 				}).
 				ConfirmationMessage("Its open alerts resolve on the next check.").
 				Callback(func(ctx *ctxtable.TableRowAction[telemetry.Rule]) error {
@@ -281,13 +281,13 @@ func ruleForm(create bool) *RuleForm {
 					FormRange("Threshold").
 						Required().
 						Live().
-						MinFn(func(ctx FieldContext) float64 { return metric(ctx).Min }).
-						MaxFn(func(ctx FieldContext) float64 { return metric(ctx).Max }).
-						StepFn(func(ctx FieldContext) float64 { return metric(ctx).Step }).
-						DescriptionFn(func(ctx FieldContext) string {
+						MinFn(func(ctx FieldContext) (float64, error) { return metric(ctx).Min, nil }).
+						MaxFn(func(ctx FieldContext) (float64, error) { return metric(ctx).Max, nil }).
+						StepFn(func(ctx FieldContext) (float64, error) { return metric(ctx).Step, nil }).
+						DescriptionFn(func(ctx FieldContext) (string, error) {
 							v, _ := ctx.GetAs[float64]("Threshold")
 							m := metric(ctx)
-							return fmt.Sprintf("%s, between %s and %s.", telemetry.FormatValue(v, m.Unit), telemetry.FormatValue(m.Min, m.Unit), telemetry.FormatValue(m.Max, m.Unit))
+							return fmt.Sprintf("%s, between %s and %s.", telemetry.FormatValue(v, m.Unit), telemetry.FormatValue(m.Min, m.Unit), telemetry.FormatValue(m.Max, m.Unit)), nil
 						}),
 					FormInput("For").
 						Label("For at least (seconds)").
@@ -355,7 +355,7 @@ func scopeOptions() []collections.Pair[string, string] {
 }
 
 // rulePreview reads the draft rule and checks it against the latest sample.
-func rulePreview(ctx FieldContext) templ.Component {
+func rulePreview(ctx FieldContext) (templ.Component, error) {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		// The inputs sit in the "condition" fieldset below this panel, so
 		// their paths start there.
@@ -396,5 +396,5 @@ func rulePreview(ctx FieldContext) templ.Component {
 		_, err := fmt.Fprintf(w, `<div class="demo-callout %s" role="status" aria-live="polite"><p class="demo-eyebrow">PREVIEW · LATEST SAMPLE</p><strong>%s</strong><p>%s. It fires %s.</p><ul class="demo-callout-chips">%s</ul></div>`,
 			tone, templ.EscapeString(headline), templ.EscapeString(rule.Describe()), templ.EscapeString(wait), list.String())
 		return err
-	})
+	}), nil
 }

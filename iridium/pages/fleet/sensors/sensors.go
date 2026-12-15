@@ -92,14 +92,14 @@ func GetSensorsTable() *ReadingTable {
 		TitleIcon(icons.Thermometer).
 		Title("Sensor readings").
 		EmptyMessage("No sensors match these filters.").
-		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Reading]) string {
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Reading]) (string, error) {
 			if !SensorTableSettings.For(ctx).RowColours {
-				return ""
+				return "", nil
 			}
 			return rowTint(ctx)
 		}).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Reading]) string {
-			return fleetui.HostURL(ctx.Model.HostID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Reading]) (string, error) {
+			return fleetui.HostURL(ctx.Model.HostID), nil
 		}).
 		Columns(readingColumns(true)...).
 		Filters(
@@ -111,12 +111,12 @@ func GetSensorsTable() *ReadingTable {
 				Label("Host").
 				Multiple().
 				Searchable().
-				OptionsFn(func(*ctxdriver.Column) []collections.Pair[string, string] {
+				OptionsFn(func(*ctxdriver.Column) ([]collections.Pair[string, string], error) {
 					var out []collections.Pair[string, string]
 					for _, h := range telemetry.Default.Snapshot() {
 						out = append(out, collections.Option(strconv.Itoa(int(h.ID)), h.Name))
 					}
-					return out
+					return out, nil
 				}),
 			SelectFilter("Rack").
 				Options(pairs(rackOptions())),
@@ -149,16 +149,16 @@ func HostSensors() *ReadingTable {
 		Columns(readingColumns(false)...)
 }
 
-func rowTint(ctx *ctxtable.TableRowAction[telemetry.Reading]) string {
+func rowTint(ctx *ctxtable.TableRowAction[telemetry.Reading]) (string, error) {
 	switch ctx.Model.State {
 	case telemetry.SensorCrit:
-		return fleetui.RowTint(telemetry.Critical)
+		return fleetui.RowTint(telemetry.Critical), nil
 	case telemetry.SensorWarn:
-		return fleetui.RowTint(telemetry.Warning)
+		return fleetui.RowTint(telemetry.Warning), nil
 	case telemetry.SensorOff:
-		return fleetui.RowTint(telemetry.Rebooting)
+		return fleetui.RowTint(telemetry.Rebooting), nil
 	}
-	return ""
+	return "", nil
 }
 
 var stateColors = map[string]string{telemetry.SensorOK: "#16a34a", telemetry.SensorWarn: "#d97706", telemetry.SensorCrit: "#dc2626", telemetry.SensorOff: "#64748b"}
@@ -166,8 +166,13 @@ var stateColors = map[string]string{telemetry.SensorOK: "#16a34a", telemetry.Sen
 func readingColumns(withHost bool) []table.IColumnResolvable[telemetry.Reading] {
 	// The sensors page can hide columns in its settings; a host's own sensor
 	// table shows them all.
-	hidden := func(column string) func(*ctxdriver.Column) bool {
-		return func(ctx *ctxdriver.Column) bool { return withHost && SensorTableSettings.Hidden(column)(ctx) }
+	hidden := func(column string) func(*ctxdriver.Column) (bool, error) {
+		return func(ctx *ctxdriver.Column) (bool, error) {
+			if !withHost {
+				return false, nil
+			}
+			return SensorTableSettings.Hidden(column)(ctx)
+		}
 	}
 	var cols []table.IColumnResolvable[telemetry.Reading]
 	if withHost {
@@ -189,46 +194,46 @@ func readingColumns(withHost bool) []table.IColumnResolvable[telemetry.Reading] 
 			ExcludeFn(hidden("Kind")).
 			Sortable().
 			Toggleable().
-			StateFn(func(v string, _ *ctxdriver.TableCell[telemetry.Reading]) string {
+			StateFn(func(v string, _ *ctxdriver.TableCell[telemetry.Reading]) (string, error) {
 				for _, k := range telemetry.SensorKinds() {
 					if k[0] == v {
-						return k[1]
+						return k[1], nil
 					}
 				}
-				return v
+				return v, nil
 			}),
 		CustomColumn("Value").
 			Label("Reading").
 			Sortable().
-			ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Reading]) templ.Component {
+			ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Reading]) (templ.Component, error) {
 				r := ctx.Model
 				tone := map[string]string{telemetry.SensorWarn: "warn", telemetry.SensorCrit: "crit"}[r.State]
 				if tone == "" {
 					tone = "ok"
 				}
-				return fleetui.Chip(telemetry.FormatValue(r.Value, r.Unit), tone)
+				return fleetui.Chip(telemetry.FormatValue(r.Value, r.Unit), tone), nil
 			}),
 		TextColumn("Warn").
 			Label("Thresholds").
 			ExcludeFn(hidden("Warn")).
-			StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Reading]) string {
+			StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Reading]) (string, error) {
 				r := ctx.Model
 				if r.Warn == 0 && r.Crit == 0 {
-					return "—"
+					return "—", nil
 				}
 				sign := "≥"
 				if r.Below {
 					sign = "≤"
 				}
-				return fmt.Sprintf("warn %s %s · crit %s %s", sign, telemetry.FormatValue(r.Warn, r.Unit), sign, telemetry.FormatValue(r.Crit, r.Unit))
+				return fmt.Sprintf("warn %s %s · crit %s %s", sign, telemetry.FormatValue(r.Warn, r.Unit), sign, telemetry.FormatValue(r.Crit, r.Unit)), nil
 			}),
 		BadgeColumn("State").
 			Sortable().
-			StateFn(func(v string, _ *ctxdriver.TableCell[telemetry.Reading]) string {
-				return map[string]string{telemetry.SensorOK: "OK", telemetry.SensorWarn: "Warning", telemetry.SensorCrit: "Critical", telemetry.SensorOff: "Offline"}[v]
+			StateFn(func(v string, _ *ctxdriver.TableCell[telemetry.Reading]) (string, error) {
+				return map[string]string{telemetry.SensorOK: "OK", telemetry.SensorWarn: "Warning", telemetry.SensorCrit: "Critical", telemetry.SensorOff: "Offline"}[v], nil
 			}).
-			CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Reading]) string {
-				return stateColors[ctx.Model.State]
+			CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Reading]) (string, error) {
+				return stateColors[ctx.Model.State], nil
 			}),
 	)
 }
