@@ -40,5 +40,6 @@ func (f *Fleet) Flicker(ctx context.Context) {
 		h.Network = round1(math.Max(0, h.Network*(1+f.noise(0.06))))
 	}
 	f.Mu.Unlock()
-	sse.From(ctx).UpdateByFEIDPrefix(HostsTableID)
+	sse.From(ctx).
+		UpdateByFEIDPrefix(HostsTableID)
 }

@@ -92,7 +92,11 @@ func NewOpsPanel(mux *http.ServeMux) *panel.Panel {
 // ctx is the sampler's, which carries the app.
 func notifyWatcher(ctx context.Context, a telemetry.Alert, watcher uint) {
 	var u database.User
-	if database.DB == nil || database.DB.WithContext(ctx).First(&u, watcher).Error != nil {
+	if database.DB == nil {
+		return
+	}
+	if database.DB.WithContext(ctx).
+		First(&u, watcher).Error != nil {
 		return
 	}
 	n := notification.New(fmt.Sprintf("%s on %s", a.Rule, a.Host)).

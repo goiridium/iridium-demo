@@ -70,7 +70,8 @@ const OrdersFEID = "orders"
 // the broker of the app ctx belongs to (a request's context, or the app's
 // Context in the background).
 func OrdersChanged(ctx context.Context) {
-	sse.From(ctx).UpdateByFEIDPrefix(OrdersFEID)
+	sse.From(ctx).
+		UpdateByFEIDPrefix(OrdersFEID)
 }
 
 // StockFEID prefixes every live table of stock levels.
@@ -79,7 +80,8 @@ const StockFEID = "stock"
 // StockChanged refreshes live stock tables in every open browser, as
 // OrdersChanged does.
 func StockChanged(ctx context.Context) {
-	sse.From(ctx).UpdateByFEIDPrefix(StockFEID)
+	sse.From(ctx).
+		UpdateByFEIDPrefix(StockFEID)
 }
 
 // Watchers remember who released an order to the floor, so the floor can tell

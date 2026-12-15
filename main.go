@@ -89,7 +89,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer app.Broker().Close()
+	defer app.Broker().
+		Close()
 	// The fulfilment floor runs for the life of the process. Tests build the
 	// handler without it and step the floor themselves; DEMO_FLOOR=off keeps
 	// it still for scripted checks of the built binary.

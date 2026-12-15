@@ -232,7 +232,8 @@ func stageFor(progress int) string {
 // changed refreshes the floor's tables through the broker of the app ctx
 // belongs to.
 func changed(ctx context.Context) {
-	sse.From(ctx).UpdateByFEIDPrefix(FEID)
+	sse.From(ctx).
+		UpdateByFEIDPrefix(FEID)
 }
 
 // nextOrder is the oldest unclaimed order in processing, priority first.
@@ -277,10 +278,11 @@ func ship(ctx context.Context, s Station, rng *rand.Rand) bool {
 	url := fmt.Sprintf("/admin/orders/%d/view", order.ID)
 	database.LogActivity(ctx, s.Picker, "shipping", fmt.Sprintf("Packed %s at %s and shipped it with %s", order.OrderNumber, s.Bench, carrier), url)
 	// An open edit form for this order warns that the record moved on.
-	sse.From(ctx).RecordChanged("order-form", fmt.Sprint(order.ID), sse.RecordAdvisory{
-		Title:   order.OrderNumber + " has shipped",
-		Message: "The fulfilment floor shipped this order while you were editing it. Reload to see its new status.",
-	})
+	sse.From(ctx).
+		RecordChanged("order-form", fmt.Sprint(order.ID), sse.RecordAdvisory{
+			Title:   order.OrderNumber + " has shipped",
+			Message: "The fulfilment floor shipped this order while you were editing it. Reload to see its new status.",
+		})
 	if userID, ok := notify.TakeWatcher(order.ID); ok {
 		var watcher database.User
 		if database.DB.WithContext(ctx).

@@ -267,7 +267,8 @@ func (f *Fleet) Step(ctx context.Context, now time.Time) {
 // ctx is a request's context, or the sampler's (Start), which carry the
 // app's broker.
 func Changed(ctx context.Context) {
-	sse.From(ctx).UpdateByFEIDPrefix(FEID)
+	sse.From(ctx).
+		UpdateByFEIDPrefix(FEID)
 }
 
 // Paused reports whether the sampler is stopped.
@@ -334,10 +335,11 @@ func (f *Fleet) Reboot(ctx context.Context, id uint, actor string) (Host, bool) 
 	h := f.Hosts[i]
 	f.log(Event{Title: h.Name + " is rebooting", Detail: "Requested from the hosts table.", Actor: actor, Tone: "info", HostID: id})
 	f.Mu.Unlock()
-	sse.From(ctx).RecordChanged(HostFormID, fmt.Sprint(id), sse.RecordAdvisory{
-		Title:   h.Name + " is rebooting",
-		Message: "Someone rebooted this host while you were editing it. Its readings will settle once it is back.",
-	})
+	sse.From(ctx).
+		RecordChanged(HostFormID, fmt.Sprint(id), sse.RecordAdvisory{
+			Title:   h.Name + " is rebooting",
+			Message: "Someone rebooted this host while you were editing it. Its readings will settle once it is back.",
+		})
 	Changed(ctx)
 	return h, true
 }
