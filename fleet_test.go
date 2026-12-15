@@ -130,12 +130,13 @@ func TestFleetOverviewIsALayout(t *testing.T) {
 	}
 }
 
-// Signed-out visitors are sent to the Fleet monitor's own login page.
+// Signed-out visitors are sent to the Fleet monitor's own login page, asked to
+// return to the page they wanted once they sign in.
 func TestFleetRequiresSignIn(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
 	s.client.Jar = nil
 	res, _ := s.get("/ops/hosts")
-	if res.StatusCode != 303 || res.Header.Get("Location") != "/ops/login" {
+	if res.StatusCode != 303 || res.Header.Get("Location") != "/ops/login?return=%2Fops%2Fhosts" {
 		t.Fatalf("signed out /ops/hosts = %d %q", res.StatusCode, res.Header.Get("Location"))
 	}
 	if res, page := s.get("/ops/login"); res.StatusCode != 200 || !strings.Contains(page, "Fleet monitor demo") {

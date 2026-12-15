@@ -148,10 +148,11 @@ func TestLoginAndResourceWorkflow(t *testing.T) {
 		return res, string(data)
 	}
 
-	// Anonymous access redirects to the login page.
+	// Anonymous access redirects to the login page, which returns to the
+	// page asked for once the user signs in.
 	res, _ := request("GET", "/admin/products", nil, false)
-	if res.StatusCode != 303 || res.Header.Get("Location") != "/admin/login" {
-		t.Fatal("anonymous resource access was not redirected to login")
+	if res.StatusCode != 303 || res.Header.Get("Location") != "/admin/login?return=%2Fadmin%2Fproducts" {
+		t.Fatalf("anonymous resource access was not redirected to login: %d %q", res.StatusCode, res.Header.Get("Location"))
 	}
 
 	// The source preview embeds the real files and refuses non-catalogue IDs.
@@ -505,8 +506,8 @@ func TestLoginAndResourceWorkflow(t *testing.T) {
 		t.Fatalf("signing out did not return to login: %d %s %s", res.StatusCode, res.Header.Get("HX-Redirect"), page)
 	}
 	res, _ = request("GET", "/admin/products", nil, false)
-	if res.StatusCode != 303 || res.Header.Get("Location") != "/admin/login" {
-		t.Fatal("signing out left the authenticated session usable")
+	if res.StatusCode != 303 || res.Header.Get("Location") != "/admin/login?return=%2Fadmin%2Fproducts" {
+		t.Fatalf("signing out left the authenticated session usable: %d %q", res.StatusCode, res.Header.Get("Location"))
 	}
 }
 
