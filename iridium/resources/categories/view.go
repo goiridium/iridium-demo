@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -15,7 +16,7 @@ import (
 )
 
 func NewViewPage() pages.IPanelPage {
-	driver := gormdriver.New[database.Category]()
+	driver := gormdriver.New[database.Category](database.DB)
 	return PanelFormRecordPage("view", CategoryDetails()).
 		HeaderComponents(preview.Button("categories-view")).
 		Operation(enum.FormOperationView.String()).
@@ -31,7 +32,7 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 			RecordAction("delete-category", driver).
-				Can(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool { return database.IsAdminContext(ctx) })).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Category").
@@ -71,8 +72,8 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Category]) bool {
 			return true
-		}).
+		})).
 		ContentSize(enum.PageSize6Xl)
 }

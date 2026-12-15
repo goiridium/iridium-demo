@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -16,7 +17,7 @@ import (
 )
 
 func NewViewPage() pages.IPanelPage {
-	driver := gormdriver.New[database.Product]()
+	driver := gormdriver.New[database.Product](database.DB)
 	return PanelFormRecordPage("view", ProductDetails()).
 		HeaderComponents(preview.Button("products-view")).
 		// Named, because the suppliers table's own routes use {id}.
@@ -42,7 +43,7 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 			RecordAction("delete-product", driver).
-				Can(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool { return database.IsAdminContext(ctx) })).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Product").
@@ -77,8 +78,8 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool {
 			return true
-		}).
+		})).
 		ContentSize(enum.PageSize10Xl)
 }

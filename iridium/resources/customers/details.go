@@ -18,7 +18,7 @@ import (
 // avatar, links that open the mail and phone apps, a coloured tier badge and
 // a date, laid out in cards like any form.
 func CustomerDetails() *CustomerForm {
-	return Form(gormdriver.New[database.Customer]()).
+	return Form(gormdriver.New[database.Customer](database.DB)).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
 			FormCard("profile").

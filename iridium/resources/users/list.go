@@ -5,6 +5,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-demo/iridium/resources/users/widgets"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -29,8 +30,8 @@ func listPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxpanel.PanelPage) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPage) bool {
 			return true
-		}).
+		})).
 		ContentSize(enum.PageSize12Xl)
 }

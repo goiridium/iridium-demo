@@ -185,7 +185,7 @@ func todayStats() *stats.StatsWidgetResolvable {
 // LatestTable is a compact, live list of the newest entries for the
 // dashboard. Its FEID shares the log's prefix, so new entries refresh it too.
 func LatestTable() *ActivityTable {
-	return Table(gormdriver.NewWithDB[database.Activity](database.DB).
+	return Table(gormdriver.New[database.Activity](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Order("at DESC, id DESC") })).
 		ID(database.ActivityFEID+"-latest").
 		Live().

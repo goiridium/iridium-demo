@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-demo/iridium/resources/orders"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -16,7 +17,7 @@ import (
 )
 
 func NewViewPage() pages.IPanelPage {
-	driver := gormdriver.New[database.Customer]()
+	driver := gormdriver.New[database.Customer](database.DB)
 	return PanelFormRecordPage("view", CustomerDetails()).
 		HeaderComponents(preview.Button("customers-view")).
 		RecordParam("customer").
@@ -45,7 +46,7 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 			RecordAction("delete-customer", driver).
-				Can(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) bool { return database.IsAdminContext(ctx) })).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Customer").
@@ -79,8 +80,8 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Customer]) bool {
 			return true
-		}).
+		})).
 		ContentSize(enum.PageSize8Xl)
 }

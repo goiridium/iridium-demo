@@ -19,7 +19,7 @@ import (
 // a key-value display of the trading terms the edit page's key-value field
 // keeps.
 func SupplierDetails() *SupplierForm {
-	return Form(gormdriver.New[database.Supplier]()).
+	return Form(gormdriver.New[database.Supplier](database.DB)).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
 		Schema(
 			FormCard("profile").

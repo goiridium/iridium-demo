@@ -41,7 +41,7 @@ func GetSupplierResource() SupplierResource {
 }
 
 func GetSupplierTable() *SupplierTable {
-	tableDriver := gormdriver.New[database.Supplier]().
+	tableDriver := gormdriver.New[database.Supplier](database.DB).
 		WithFilter("preferred", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			if filter.Get() != "true" {
 				return query
@@ -162,7 +162,7 @@ func GetSupplierTable() *SupplierTable {
 						return nil
 					}
 					ctx.Model.Preferred = !ctx.Model.Preferred
-					if _, err := gormdriver.New[database.Supplier]().
+					if _, err := gormdriver.New[database.Supplier](database.DB).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
@@ -194,7 +194,7 @@ func GetSupplierTable() *SupplierTable {
 // describe their consequences, and the preferred switch is checked against the
 // rating beside it.
 func GetSupplierForm() *SupplierForm {
-	return Form(gormdriver.New[database.Supplier]()).
+	return Form(gormdriver.New[database.Supplier](database.DB)).
 		WarnOnUnsavedChanges().
 		Schema(
 			FormCard("profile").

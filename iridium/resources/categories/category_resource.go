@@ -35,7 +35,7 @@ func GetCategoryResource() CategoryResource {
 }
 
 func GetCategoryTable() *CategoryTable {
-	tableDriver := gormdriver.New[database.Category]().
+	tableDriver := gormdriver.New[database.Category](database.DB).
 		WithFilter("parent_id", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			switch filter.Get() {
 			case "root":
@@ -92,7 +92,7 @@ func GetCategoryTable() *CategoryTable {
 }
 
 func GetCategoryForm() *CategoryForm {
-	driver := gormdriver.New[database.Category]()
+	driver := gormdriver.New[database.Category](database.DB)
 	return Form(driver).
 		Schema(
 			FormCard("details").
@@ -161,7 +161,7 @@ func categoryFilterOptions(ctx context.Context) []collections.Pair[string, strin
 // CategoryDetails is the category page: display fields for its name, slug
 // and colour, and its parent through a dotted name.
 func CategoryDetails() *CategoryForm {
-	return Form(gormdriver.New[database.Category]()).
+	return Form(gormdriver.New[database.Category](database.DB)).
 		Schema(
 			FormCard("category").
 				Label("Category").

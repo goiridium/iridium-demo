@@ -43,7 +43,7 @@ func SuppliedProductsTable() *ProductTable {
 	return Table().
 		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Product], error) {
 			supplierID := ctx.Param("supplier")
-			return gormdriver.NewWithDB[database.Product](database.DB).
+			return gormdriver.New[database.Product](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 					return q.Where("products.id IN (SELECT product_id FROM supplier_products WHERE supplier_id = ?)", supplierID)
 				}), nil
@@ -176,7 +176,7 @@ func ProductSuppliersTable() *table.TableDefinition[database.Supplier] {
 	return table.New[database.Supplier](nil).
 		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Supplier], error) {
 			productID := ctx.Param("product")
-			return gormdriver.NewWithDB[database.Supplier](database.DB).
+			return gormdriver.New[database.Supplier](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 					return q.Where("suppliers.id IN (SELECT supplier_id FROM supplier_products WHERE product_id = ?)", productID)
 				}), nil
@@ -225,7 +225,7 @@ func stockBadge() *columns.BadgeColumnResolvable[database.Product] {
 // LowStockTable lists active products below the reorder point, lowest first.
 // It is Live, so receiving or restocking updates it everywhere.
 func LowStockTable() *ProductTable {
-	return Table(gormdriver.NewWithDB[database.Product](database.DB).
+	return Table(gormdriver.New[database.Product](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 			return q.Where("status = ? AND stock < ?", "active", database.LowStockThreshold).
 				Order("stock ASC")

@@ -35,7 +35,7 @@ func GetDeliveryResource() DeliveryResource {
 }
 
 func NewListPage() pages.IPanelPage {
-	return PanelTablePage("", GetDeliveryTable(gormdriver.New[database.Delivery]().
+	return PanelTablePage("", GetDeliveryTable(gormdriver.New[database.Delivery](database.DB).
 		WithFilter("supplier_id", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			if filter.Get() == "" {
 				return query
@@ -129,7 +129,7 @@ func GetDeliveryTable(d ...driver.IDriver[database.Delivery]) *DeliveryTable {
 
 // RecentDeliveriesTable is the newest-first history under the receiving form.
 func RecentDeliveriesTable() *DeliveryTable {
-	return GetDeliveryTable(gormdriver.NewWithDB[database.Delivery](database.DB).
+	return GetDeliveryTable(gormdriver.New[database.Delivery](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Order("created_at DESC, id DESC") }))
 }
 
@@ -139,7 +139,7 @@ func SupplierDeliveriesTable() *DeliveryTable {
 	return GetDeliveryTable().
 		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Delivery], error) {
 			supplierID := ctx.Param("supplier")
-			return gormdriver.NewWithDB[database.Delivery](database.DB).
+			return gormdriver.New[database.Delivery](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 					return q.Where("supplier_id = ?", supplierID).
 						Order("created_at DESC")
@@ -151,7 +151,7 @@ func SupplierDeliveriesTable() *DeliveryTable {
 // supplier through a dotted name and the received lines in a display
 // repeater. A delivery is history, so it has no edit page.
 func DeliveryDetails() *DeliveryForm {
-	return Form(gormdriver.New[database.Delivery]()).
+	return Form(gormdriver.New[database.Delivery](database.DB)).
 		Schema(
 			FormCard("delivery").
 				Label("Delivery").

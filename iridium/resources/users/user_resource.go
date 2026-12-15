@@ -9,6 +9,7 @@ import (
 	databaseModels "github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -34,7 +35,7 @@ func NewUserResource() UserResource {
 }
 
 func UserResourceTable() *UserTable {
-	tableDriver := gormdriver.New[databaseModels.User]().
+	tableDriver := gormdriver.New[databaseModels.User](database.DB).
 		WithFilter("role", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			switch filter.Get() {
 			case "admin", "staff":
@@ -97,9 +98,9 @@ func UserResourceTable() *UserTable {
 			RowAction("edit").
 				Label("Edit").
 				Icon(icons.Pencil).
-				Can(func(ctx *ctxtable.TableRowAction[databaseModels.User]) bool {
+				Authorize(auth.AllowWhen(func(ctx *ctxtable.TableRowAction[databaseModels.User]) bool {
 					return databaseModels.IsAdminContext(ctx)
-				}).
+				})).
 				Callback(func(ctx *ctxtable.TableRowAction[databaseModels.User]) error {
 					ctx.Redirect(fmt.Sprintf("/team/%d/edit", ctx.Model.ID))
 					return nil
@@ -108,7 +109,7 @@ func UserResourceTable() *UserTable {
 }
 
 func userResourceForm() *UserForm {
-	driver := gormdriver.New[databaseModels.User]()
+	driver := gormdriver.New[databaseModels.User](database.DB)
 	return Form(driver).
 		SchemaColumnsFixed(1).
 		Schema(

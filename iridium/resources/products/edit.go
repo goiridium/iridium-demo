@@ -5,6 +5,7 @@ import (
 
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-demo/iridium/preview"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
@@ -31,8 +32,8 @@ func NewEditPage() pages.IPanelPage {
 		TitleFn(func(ctx *ctxpanel.PanelPageRecord[database.Product]) (string, error) {
 			return "Edit " + ctx.Model.Name, nil
 		}).
-		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Product]) bool {
 			return true
-		}).
+		})).
 		ContentSize(enum.PageSize10Xl)
 }

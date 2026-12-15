@@ -17,7 +17,7 @@ import (
 // picture, a table of specifications) instead of a disabled input. It sits
 // in cards like any form, and nothing on it can be saved.
 func ProductDetails() *ProductForm {
-	return Form(gormdriver.New[database.Product]()).
+	return Form(gormdriver.New[database.Product](database.DB)).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
 			FormCard("product").

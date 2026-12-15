@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/preview"
 	"github.com/goiridium/iridium-demo/iridium/resources/shipments"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -16,7 +17,7 @@ import (
 )
 
 func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
-	driver := gormdriver.New[database.Order]()
+	driver := gormdriver.New[database.Order](database.DB)
 
 	shipmentEdit := shipments.NewShipmentEditPage()
 	shipmentCreate := shipments.NewShipmentCreatePage()
@@ -53,7 +54,7 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 					return nil
 				}),
 			RecordAction("delete-order", driver).
-				Can(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool { return database.IsAdminContext(ctx) })).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				Label("Delete Order").
@@ -94,8 +95,8 @@ func NewViewPage() *pages.PanelFormRecordPage[database.Order] {
 				Label("Shipments"),
 		).
 		NestedPages("shipments", shipmentEdit, shipmentCreate).
-		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Order]) bool {
 			return true
-		}).
+		})).
 		ContentSize(enum.PageSize8Xl)
 }

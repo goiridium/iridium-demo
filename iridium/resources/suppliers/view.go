@@ -8,6 +8,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/resources/deliveries"
 	"github.com/goiridium/iridium-demo/iridium/resources/products"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -19,7 +20,7 @@ import (
 // The supplier page shows both of its relationships beneath the record: the
 // products it is linked to (many-to-many) and its deliveries (has-many).
 func NewViewPage() pages.IPanelPage {
-	driver := gormdriver.New[database.Supplier]()
+	driver := gormdriver.New[database.Supplier](database.DB)
 	return PanelFormRecordPage("view", SupplierDetails()).
 		HeaderComponents(preview.Button("suppliers-view")).
 		RecordParam("supplier").
@@ -53,7 +54,7 @@ func NewViewPage() pages.IPanelPage {
 					return nil
 				}),
 			RecordAction("delete-supplier", driver).
-				Can(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) bool { return database.IsAdminContext(ctx) })).
 				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.Supplier]) (bool, error) {
 					return !database.IsAdminContext(ctx), nil
 				}).

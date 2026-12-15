@@ -32,7 +32,7 @@ func GetCustomerResource() CustomerResource {
 }
 
 func GetCustomerTable() *CustomerTable {
-	tableDriver := gormdriver.New[database.Customer]().
+	tableDriver := gormdriver.New[database.Customer](database.DB).
 		WithFilter("tier", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			if filter.Get() == "" {
 				return query
@@ -95,7 +95,7 @@ func GetCustomerTable() *CustomerTable {
 }
 
 func GetCustomerForm() *CustomerForm {
-	driver := gormdriver.New[database.Customer]()
+	driver := gormdriver.New[database.Customer](database.DB)
 	return Form(driver).
 		Schema(
 			FormCard("profile").

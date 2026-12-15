@@ -13,7 +13,7 @@ import (
 // userDetails is a team member's profile in display fields. Roles is a
 // slice, so it shows as one badge per role.
 func userDetails() *UserForm {
-	return Form(gormdriver.New[database.User]()).
+	return Form(gormdriver.New[database.User](database.DB)).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
 			FormCard("profile").

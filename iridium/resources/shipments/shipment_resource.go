@@ -132,7 +132,7 @@ func ShipmentFormForOrder() *ShipmentForm {
 // comes from the ancestor route value.
 func shipmentDriver(orderID string) driver.IDriver[database.Shipment] {
 	id, _ := strconv.ParseUint(orderID, 10, 32)
-	return &orderShipmentDriver{GormDriver: gormdriver.NewWithDB[database.Shipment](database.DB).
+	return &orderShipmentDriver{GormDriver: gormdriver.New[database.Shipment](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 			return q.Where("order_id = ?", orderID)
 		}), orderID: uint(id)}
