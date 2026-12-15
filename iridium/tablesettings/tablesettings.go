@@ -67,7 +67,7 @@ func (t Table) Hidden(column string) func(ctx *ctxdriver.Column) (bool, error) {
 
 // VisibleTabs are the table's tabs without those the user hid. Pass it to
 // the tab filter's TabsFn.
-func (t Table) VisibleTabs(ctx *ctxdriver.Column) []collections.Pair[string, string] {
+func (t Table) VisibleTabs(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error) {
 	hidden := t.For(ctx).HiddenTabs
 	var tabs []collections.Pair[string, string]
 	for _, tab := range t.Tabs {
@@ -75,13 +75,14 @@ func (t Table) VisibleTabs(ctx *ctxdriver.Column) []collections.Pair[string, str
 			tabs = append(tabs, tab)
 		}
 	}
-	return tabs
+	return tabs, nil
 }
 
 // NoTabs hides the tab bar when the user hid every tab. Pass it to the tab
 // filter's HiddenFn.
-func (t Table) NoTabs(ctx *ctxdriver.Column) bool {
-	return len(t.VisibleTabs(ctx)) == 0
+func (t Table) NoTabs(ctx *ctxdriver.Column) (bool, error) {
+	tabs, err := t.VisibleTabs(ctx)
+	return len(tabs) == 0, err
 }
 
 // Apply wires the user's settings into a table and adds a settings button
@@ -170,9 +171,9 @@ func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferen
 			Label("Page controls").
 			Options([]collections.Pair[string, string]{{Key: "full", Value: "Numbered pages"}, {Key: "simple", Value: "Previous and next"}}).
 			// Only paged tables have page controls.
-			HiddenFn(func(ctx *field) bool {
+			HiddenFn(func(ctx *field) (bool, error) {
 				infinite, _ := ctx.GetAs[bool]("Infinite")
-				return infinite
+				return infinite, nil
 			}),
 	)
 	if t.RowTints {
@@ -211,14 +212,14 @@ func settingsForm(t Table) *form.FormDefinitionResolvable[database.TablePreferen
 			if err != nil {
 				return err
 			}
-			iu, ok := ctx.User()
+			userID, ok := database.UserID(ctx)
 			if !ok {
 				return ctx.Halt("Sign in to save table settings.")
 			}
 			err = database.DB.WithContext(ctx.Request.Context()).
 				Transaction(func(tx *gorm.DB) error {
 					var u database.User
-					if err := tx.First(&u, iu.GetID()).Error; err != nil {
+					if err := tx.First(&u, userID).Error; err != nil {
 						return err
 					}
 					if u.TablePrefs == nil {

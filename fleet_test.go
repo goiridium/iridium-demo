@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -72,7 +73,7 @@ func TestDemoSwitcherMovesBetweenPanels(t *testing.T) {
 		}
 		var admin database.User
 		database.DB.Where("email = ?", database.DemoEmail).First(&admin)
-		if err := notification.New("Something to clear").Persist(&admin); err != nil {
+		if err := notification.New("Something to clear").Persist(s.app.Context(t.Context()), &admin); err != nil {
 			t.Fatal(err)
 		}
 		action, values := browserForm(t, form)
@@ -81,7 +82,7 @@ func TestDemoSwitcherMovesBetweenPanels(t *testing.T) {
 		if res.StatusCode != 200 || !strings.Contains(res.Header.Get("HX-Redirect")+res.Header.Get("HX-Location"), "/"+c.to) {
 			t.Fatalf("switching from /%s did not open /%s: %d %v %s", c.from, c.to, res.StatusCode, res.Header, body)
 		}
-		if n, _ := notification.GetPersistedCentre().Count(admin.ID); n != 0 {
+		if n, _ := notification.CentreFrom(s.app.Context(t.Context())).Count(t.Context(), admin.GetID()); n != 0 {
 			t.Fatalf("switching from /%s left %d notifications", c.from, n)
 		}
 	}
@@ -189,7 +190,7 @@ func TestFleetRuleFormPreviewsAndSaves(t *testing.T) {
 	})
 
 	// Every running host is warmer than 35 °C, so the next sample fires it.
-	telemetry.Default.Step(telemetry.Default.Now().Add(telemetry.Interval))
+	telemetry.Default.Step(t.Context(), telemetry.Default.Now().Add(telemetry.Interval))
 	fired := 0
 	for _, a := range telemetry.Default.AlertsSnapshot() {
 		if a.RuleID == rule.ID && a.Open() {
@@ -205,7 +206,7 @@ func TestFleetRuleFormPreviewsAndSaves(t *testing.T) {
 // acknowledge form records who is on it.
 func TestFleetFaultRaisesAlertsToAcknowledge(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
-	telemetry.Default.ClearFaults("test")
+	telemetry.Default.ClearFaults(t.Context(), "test")
 	_, page := s.get("/ops/hosts")
 	// Readings arrive twice a second, so the live dot stays still.
 	if !strings.Contains(page, "hideLivePulse") {
@@ -232,7 +233,7 @@ func TestFleetFaultRaisesAlertsToAcknowledge(t *testing.T) {
 	}
 	now := telemetry.Default.Now()
 	for i := range 40 {
-		telemetry.Default.Step(now.Add(time.Duration(i+1) * telemetry.Interval))
+		telemetry.Default.Step(t.Context(), now.Add(time.Duration(i+1)*telemetry.Interval))
 	}
 	var stalled telemetry.Alert
 	for _, a := range telemetry.Default.AlertsSnapshot() {
@@ -261,10 +262,10 @@ func TestFleetFaultRaisesAlertsToAcknowledge(t *testing.T) {
 	}
 
 	// A reboot clears the fault, and the alerts resolve as the host cools.
-	telemetry.Default.Reboot(5, "test")
+	telemetry.Default.Reboot(t.Context(), 5, "test")
 	now = telemetry.Default.Now()
 	for i := range 60 {
-		telemetry.Default.Step(now.Add(time.Duration(i+1) * telemetry.Interval))
+		telemetry.Default.Step(t.Context(), now.Add(time.Duration(i+1)*telemetry.Interval))
 	}
 	for _, a := range telemetry.Default.AlertsSnapshot() {
 		if a.ID == stalled.ID && a.Open() {
@@ -358,7 +359,7 @@ func TestFleetImport(t *testing.T) {
 	var admin database.User
 	database.DB.Where("email = ?", database.DemoEmail).First(&admin)
 	inventory.Clear(admin.ID)
-	t.Cleanup(func() { telemetry.Default.RemoveImported("test") })
+	t.Cleanup(func() { telemetry.Default.RemoveImported(context.Background(), "test") })
 	before := len(telemetry.Default.Snapshot())
 
 	_, page := s.get("/ops/import")
@@ -412,7 +413,7 @@ func TestFleetImport(t *testing.T) {
 	if _, lines := inventory.Lines(admin.ID); len(lines) != 0 {
 		t.Fatal("the inventory was not cleared after the import")
 	}
-	if n := telemetry.Default.RemoveImported("test"); n != 7 || len(telemetry.Default.Snapshot()) != before {
+	if n := telemetry.Default.RemoveImported(t.Context(), "test"); n != 7 || len(telemetry.Default.Snapshot()) != before {
 		t.Fatalf("removing the imported hosts removed %d", n)
 	}
 }

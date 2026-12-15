@@ -41,17 +41,17 @@ func uploadMetadata(t *testing.T, data []byte) []*files.FileMetadata {
 func TestDraftUploadsRemainPrivateUntilTheirOwnerSaves(t *testing.T) {
 	m := NewMemoryStore()
 	data := []byte("\x89PNG\r\n\x1a\noriginal-image-bytes")
-	id, err := m.ProcessForOwner(uploadMetadata(t, data), "products", "draft-one")
+	id, err := m.Process(t.Context(), uploadMetadata(t, data), "products", "draft-one")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.MoveProcessedForOwner(id, "products", "draft-two"); !errors.Is(err, fs.ErrPermission) {
+	if err := m.MoveProcessed(t.Context(), id, "products", "draft-two"); !errors.Is(err, fs.ErrPermission) {
 		t.Fatalf("another draft promoted the upload: %v", err)
 	}
-	if err := m.RevertForOwner(id, "products", "draft-two"); !errors.Is(err, fs.ErrPermission) {
+	if err := m.Revert(t.Context(), id, "products", "draft-two"); !errors.Is(err, fs.ErrPermission) {
 		t.Fatalf("another draft removed the upload: %v", err)
 	}
-	other, err := m.ListTempFilesForOwner("products", "draft-two")
+	other, err := m.ListTempFiles(t.Context(), "products", "draft-two")
 	if err != nil || len(other) != 0 {
 		t.Fatalf("another draft can see the upload: %v", other)
 	}
@@ -59,10 +59,10 @@ func TestDraftUploadsRemainPrivateUntilTheirOwnerSaves(t *testing.T) {
 	if err := m.Load(httptest.NewRecorder(), r, id, "products"); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("temporary upload was served: %v", err)
 	}
-	if err := m.MoveProcessedForOwner(id, "products", "draft-one"); err != nil {
+	if err := m.MoveProcessed(t.Context(), id, "products", "draft-one"); err != nil {
 		t.Fatal(err)
 	}
-	stored, err := m.ListStorageFiles("products")
+	stored, err := m.ListStorageFiles(t.Context(), "products")
 	if err != nil || stored[id] == nil || stored[id].Name != "picture.png" {
 		t.Fatal("saved files must be indexed by the upload ID")
 	}
@@ -84,7 +84,7 @@ func TestDraftUploadsRemainPrivateUntilTheirOwnerSaves(t *testing.T) {
 	if w.Code != 206 || !bytes.Equal(w.Body.Bytes(), data[:8]) {
 		t.Fatalf("saved image range failed: %d", w.Code)
 	}
-	if err := m.Delete(id, "products"); err != nil {
+	if err := m.Delete(t.Context(), id, "products"); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Load(httptest.NewRecorder(), r, id, "products"); !errors.Is(err, fs.ErrNotExist) {
@@ -96,16 +96,16 @@ func TestUploadLimitsUseActualBytesAndRejectInvalidScopes(t *testing.T) {
 	m := NewMemoryStore()
 	meta := uploadMetadata(t, bytes.Repeat([]byte("x"), MaxFileBytes+1))
 	meta[0].SizeBytes = 1
-	if _, err := m.ProcessForOwner(meta, "products", "draft-one"); err == nil {
+	if _, err := m.Process(t.Context(), meta, "products", "draft-one"); err == nil {
 		t.Fatal("incorrect metadata bypassed the byte limit")
 	}
 	meta = uploadMetadata(t, []byte("small"))
 	for _, directory := range []string{"../products", "/products", "products/../../users", "products\\users"} {
-		if _, err := m.ProcessForOwner(meta, directory, "draft-one"); err == nil {
+		if _, err := m.Process(t.Context(), meta, directory, "draft-one"); err == nil {
 			t.Fatalf("invalid directory was accepted: %q", directory)
 		}
 	}
-	if _, err := m.ProcessForOwner(meta, "products", "../draft"); err == nil {
+	if _, err := m.Process(t.Context(), meta, "products", "../draft"); err == nil {
 		t.Fatal("invalid draft namespace was accepted")
 	}
 }

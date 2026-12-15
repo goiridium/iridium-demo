@@ -40,8 +40,8 @@ func Driver(userID uint) *slicedriver.SliceDriver[Candidate] {
 }
 
 func userID(ctx interface{ User() (user.IUser, bool) }) uint {
-	if iu, ok := ctx.User(); ok {
-		return iu.GetID()
+	if id, ok := database.UserID(ctx); ok {
+		return id
 	}
 	return 0
 }
@@ -112,15 +112,15 @@ func InventoryTable() *CandidateTable {
 		Title("Inventory").
 		TitleDescription("Change role, rack or fan curve in the cells. Click a host to edit the rest.").
 		EmptyMessage("Upload an inventory file or load the sample to list its hosts here.").
-		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[Candidate]) string {
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[Candidate]) (string, error) {
 			if !TableSettings.For(ctx).RowColours {
-				return ""
+				return "", nil
 			}
-			return tints[ctx.Model.Status]
+			return tints[ctx.Model.Status], nil
 		}).
 		ClickModalForm(candidateForm()).
-		ClickModalTitleFn(func(ctx *ctxtable.TableRowAction[Candidate]) string {
-			return "Edit " + ctx.Model.Name
+		ClickModalTitleFn(func(ctx *ctxtable.TableRowAction[Candidate]) (string, error) {
+			return "Edit " + ctx.Model.Name, nil
 		}).
 		ClickModalSubmitLabel("Save host").
 		Columns(
@@ -162,18 +162,18 @@ func InventoryTable() *CandidateTable {
 			TextColumn("PowerCap").
 				Label("Power cap").
 				ExcludeFn(TableSettings.Hidden("PowerCap")).
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[Candidate]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[Candidate]) (string, error) {
 					if ctx.Model.PowerCap == 0 {
-						return "Default"
+						return "Default", nil
 					}
-					return fmt.Sprintf("%d W", ctx.Model.PowerCap)
+					return fmt.Sprintf("%d W", ctx.Model.PowerCap), nil
 				}),
 			BadgeColumn("Status").
-				StateFn(func(v string, _ *ctxdriver.TableCell[Candidate]) string {
-					return map[string]string{Ready: "Ready", Check: "Check", Skipped: "Skipped", Left: "Left out"}[v]
+				StateFn(func(v string, _ *ctxdriver.TableCell[Candidate]) (string, error) {
+					return map[string]string{Ready: "Ready", Check: "Check", Skipped: "Skipped", Left: "Left out"}[v], nil
 				}).
-				CustomColorFn(func(ctx *ctxdriver.TableCell[Candidate]) string {
-					return map[string]string{Ready: "#16a34a", Check: "#d97706", Skipped: "#dc2626", Left: "#64748b"}[ctx.Model.Status]
+				CustomColorFn(func(ctx *ctxdriver.TableCell[Candidate]) (string, error) {
+					return map[string]string{Ready: "#16a34a", Check: "#d97706", Skipped: "#dc2626", Left: "#64748b"}[ctx.Model.Status], nil
 				}),
 			TextColumn("Note").
 				Placeholder("—"),
@@ -189,17 +189,17 @@ func InventoryTable() *CandidateTable {
 		RowActions(
 			RowAction("include").
 				Label("").
-				IconFn(func(ctx *ctxtable.TableRowAction[Candidate]) *icon.Icon {
+				IconFn(func(ctx *ctxtable.TableRowAction[Candidate]) (*icon.Icon, error) {
 					if ctx.Model.Include {
-						return icons.CircleMinus
+						return icons.CircleMinus, nil
 					}
-					return icons.CirclePlus
+					return icons.CirclePlus, nil
 				}).
-				TooltipFn(func(ctx *ctxtable.TableRowAction[Candidate]) string {
+				TooltipFn(func(ctx *ctxtable.TableRowAction[Candidate]) (string, error) {
 					if ctx.Model.Include {
-						return "Leave out: this host is not added. Its checks stop."
+						return "Leave out: this host is not added. Its checks stop.", nil
 					}
-					return "Include: add this host with the others. Its checks run again."
+					return "Include: add this host with the others. Its checks run again.", nil
 				}).
 				Callback(func(ctx *ctxtable.TableRowAction[Candidate]) error {
 					d := For(userID(ctx))
@@ -291,7 +291,7 @@ func candidateForm() *CandidateForm {
 }
 
 // problemNote says why the host is skipped or needs a check, above the fields.
-func problemNote(field *ctxform.Field[Candidate]) templ.Component {
+func problemNote(field *ctxform.Field[Candidate]) (templ.Component, error) {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		c := field.Model
 		if c == nil || c.Note == "" {
@@ -301,5 +301,5 @@ func problemNote(field *ctxform.Field[Candidate]) templ.Component {
 		_, err := fmt.Fprintf(w, `<div class="demo-callout %s" role="status"><p class="demo-eyebrow">%s</p><p>%s</p></div>`,
 			tone, map[string]string{Ready: "READY", Check: "CHECK", Skipped: "SKIPPED", Left: "LEFT OUT"}[c.Status], templ.EscapeString(c.Note))
 		return err
-	})
+	}), nil
 }

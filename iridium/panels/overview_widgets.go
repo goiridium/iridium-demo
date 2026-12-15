@@ -230,7 +230,7 @@ func floorStatus() *gallery.StatusBoard {
 					return "Pause floor", nil
 				}).
 				Callback(func(ctx *gallery.ActionCtx) error {
-					floor.Default.SetPaused(!floor.Default.Paused())
+					floor.Default.SetPaused(ctx.Request.Context(), !floor.Default.Paused())
 					return nil
 				}),
 		).
@@ -495,7 +495,7 @@ func lowStockCallout(refresh ...interface{ GetSlug() string }) *gallery.Callout 
 						}
 					}
 					database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "stock", fmt.Sprintf("Restocked %d low products to %d units", len(low), restockTarget), "/admin/products")
-					notify.StockChanged()
+					notify.StockChanged(ctx.Request.Context())
 					ctx.Refresh(refresh...)
 					toast(ctx, fmt.Sprintf("Restocked %d products", len(low)), "Nothing is below its reorder point now.", gallery.ToneSuccess)
 					return nil // the callout's HiddenFn is now true, so it disappears

@@ -22,7 +22,7 @@ import (
 // the related record through dotted names, and the line items are a display
 // repeater, so the page reads as a document instead of a disabled form.
 func OrderDetails() *OrderForm {
-	return Form(gormdriver.New[database.Order]()).
+	return Form(gormdriver.New[database.Order](database.DB)).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 3}).
 		Schema(
 			FormCard("summary").
@@ -171,11 +171,11 @@ func OrderJourney() *gallery.Stepper {
 						Update("status", "processing").Error; err != nil {
 						return err
 					}
-					if iu, ok := ctx.User(); ok {
-						notify.Watch(order.ID, iu.GetID())
+					if id, ok := database.UserID(ctx); ok {
+						notify.Watch(order.ID, id)
 					}
 					database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", "Released "+order.OrderNumber+" to the floor", fmt.Sprintf("/admin/orders/%d/view", order.ID))
-					notify.OrdersChanged()
+					notify.OrdersChanged(ctx.Request.Context())
 					notification.New(order.OrderNumber + " is on the floor").
 						Description("A bench will pick it up shortly. You'll be told when it ships.").
 						Success().

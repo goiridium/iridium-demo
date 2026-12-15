@@ -1,6 +1,7 @@
 package telemetry
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"slices"
@@ -44,7 +45,7 @@ type fault struct {
 
 // InjectFault breaks a host on purpose. A cooling fault breaks the host's
 // whole rack. The user who injects it is told when it trips an alert.
-func (f *Fleet) InjectFault(hostID uint, kind string, minutes int, actor string, watcher uint) (Host, error) {
+func (f *Fleet) InjectFault(ctx context.Context, hostID uint, kind string, minutes int, actor string, watcher uint) (Host, error) {
 	if _, ok := faultLabels[kind]; !ok {
 		return Host{}, fmt.Errorf("unknown fault %q", kind)
 	}
@@ -52,7 +53,7 @@ func (f *Fleet) InjectFault(hostID uint, kind string, minutes int, actor string,
 	f.Mu.Lock()
 	defer func() {
 		f.Mu.Unlock()
-		Changed()
+		Changed(ctx)
 	}()
 	i := f.hostIndex(hostID)
 	if i < 0 {
@@ -76,7 +77,7 @@ func (f *Fleet) InjectFault(hostID uint, kind string, minutes int, actor string,
 }
 
 // ClearFaults ends every fault early.
-func (f *Fleet) ClearFaults(actor string) int {
+func (f *Fleet) ClearFaults(ctx context.Context, actor string) int {
 	f.Mu.Lock()
 	n := len(f.faults)
 	f.faults = nil
@@ -85,7 +86,7 @@ func (f *Fleet) ClearFaults(actor string) int {
 		f.log(Event{Title: fmt.Sprintf("Cleared %d fault(s)", n), Actor: actor, Tone: "success"})
 	}
 	f.Mu.Unlock()
-	Changed()
+	Changed(ctx)
 	return n
 }
 

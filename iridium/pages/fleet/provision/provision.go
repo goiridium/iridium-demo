@@ -83,16 +83,16 @@ func importForm() *ImportForm {
 		DisableSuccessNotification().
 		SchemaColumnsFixed(1).
 		// Confirm only when some hosts will be left behind.
-		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[Import]) bool {
+		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[Import]) (bool, error) {
 			_, lines := inventory.Lines(userID(ctx))
 			_, _, skipped, _ := inventory.Counts(lines)
-			return skipped > 0
+			return skipped > 0, nil
 		}).
 		ConfirmationTitle("Some hosts will be skipped").
-		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[Import]) string {
+		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[Import]) (string, error) {
 			_, lines := inventory.Lines(userID(ctx))
 			ready, check, skipped, _ := inventory.Counts(lines)
-			return fmt.Sprintf("%s fail their checks and won't be added. Fix them in the table first, or go ahead and add the other %s.", inventory.Hosts(skipped), inventory.Hosts(ready+check))
+			return fmt.Sprintf("%s fail their checks and won't be added. Fix them in the table first, or go ahead and add the other %s.", inventory.Hosts(skipped), inventory.Hosts(ready+check)), nil
 		}).
 		Schema(
 			FormFileUpload("Files", uploads.Driver()).
@@ -151,8 +151,8 @@ func importForm() *ImportForm {
 const uploadColumns = "Columns: name, role, rack, address, and optionally fan_profile and power_cap. Up to 64 hosts."
 
 func userID(ctx interface{ User() (user.IUser, bool) }) uint {
-	if iu, ok := ctx.User(); ok {
-		return iu.GetID()
+	if id, ok := database.UserID(ctx); ok {
+		return id
 	}
 	return 0
 }
@@ -170,7 +170,7 @@ func addHosts(ctx *ctxform.FormSubmit[Import]) error {
 	if len(specs) == 0 {
 		return ctx.Halt("No host is ready to add. Load an inventory, then fix the skipped hosts in the table.")
 	}
-	added, err := telemetry.Default.AddHosts(specs, database.ActorName(ctx))
+	added, err := telemetry.Default.AddHosts(ctx.Request.Context(), specs, database.ActorName(ctx))
 	if err != nil {
 		// The fleet changed since the table was checked: show why.
 		inventory.Recheck(id)
@@ -183,7 +183,7 @@ func addHosts(ctx *ctxform.FormSubmit[Import]) error {
 		Success()
 	n.Send(ctx)
 	if iu, ok := ctx.User(); ok {
-		_ = n.Persist(iu)
+		_ = n.Persist(ctx.Request.Context(), iu)
 	}
 	ctx.Redirect("/hosts")
 	return nil
@@ -242,14 +242,14 @@ func removeImported() *page.HeaderAction[Import] {
 		Icon(icons.Trash2).
 		Secondary().
 		Tooltip("Take every imported host out of the fleet and resolve its alerts.").
-		HiddenFn(func(*ctxpanel.PanelPage) bool {
-			return telemetry.Default.Room() == telemetry.MaxHosts-16
+		HiddenFn(func(*ctxpanel.PanelPage) (bool, error) {
+			return telemetry.Default.Room() == telemetry.MaxHosts-16, nil
 		}).
 		RequiresConfirmation().
 		ConfirmationTitle("Remove imported hosts?").
 		ConfirmationMessage("Every host added on this page leaves the fleet, and its alerts resolve.").
 		Callback(func(ctx *ctxpanel.PanelPage) error {
-			n := telemetry.Default.RemoveImported(database.ActorName(ctx))
+			n := telemetry.Default.RemoveImported(ctx.Request.Context(), database.ActorName(ctx))
 			notification.New("Removed " + inventory.Hosts(n)).
 				Send(ctx)
 			ctx.Reload()
@@ -259,12 +259,12 @@ func removeImported() *page.HeaderAction[Import] {
 
 func signedInUser(w http.ResponseWriter, r *http.Request) (uint, bool) {
 	ctx := ctxbase.NewContext(r, w)
-	iu, ok := ctx.User()
+	id, ok := database.UserID(ctx)
 	if !ok {
 		http.Error(w, "Sign in to import hosts", http.StatusUnauthorized)
 		return 0, false
 	}
-	return iu.GetID(), true
+	return id, true
 }
 
 func summaryRoute(w http.ResponseWriter, r *http.Request) {

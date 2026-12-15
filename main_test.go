@@ -20,9 +20,21 @@ import (
 
 	"github.com/goiridium/iridium-demo/database"
 	gallery "github.com/goiridium/iridium-widget-gallery"
-	"github.com/goiridium/iridium/network/sse"
+	"github.com/goiridium/iridium/core/iridium"
 	"golang.org/x/crypto/bcrypt"
 )
+
+// testHandler builds the demo on the open test database. Its broker closes
+// with the test.
+func testHandler(t *testing.T) (http.Handler, *iridium.IridiumApp) {
+	t.Helper()
+	h, app, err := buildHandler()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(app.Broker().Close)
+	return h, app
+}
 
 var inputTags = regexp.MustCompile(`<input\b[^>]*>`)
 var formTag = regexp.MustCompile(`<form\b[^>]*hx-post="[^"]+"[^>]*>`)
@@ -94,9 +106,9 @@ func TestLoginAndResourceWorkflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { pool.Close() })
-	server := httptest.NewServer(buildHandler())
+	h, _ := testHandler(t)
+	server := httptest.NewServer(h)
 	t.Cleanup(server.Close)
-	t.Cleanup(sse.GlobalBroker.Close)
 	jar, _ := cookiejar.New(nil)
 	client := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	csrf := ""
@@ -510,9 +522,9 @@ func TestStaffRoleAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { pool.Close() })
-	server := httptest.NewServer(buildHandler())
+	h, _ := testHandler(t)
+	server := httptest.NewServer(h)
 	t.Cleanup(server.Close)
-	t.Cleanup(sse.GlobalBroker.Close)
 	jar, _ := cookiejar.New(nil)
 	client := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	csrf := ""

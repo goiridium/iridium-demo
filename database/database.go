@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -86,32 +87,41 @@ func (u *User) BeforeSave(tx *gorm.DB) error {
 	return nil
 }
 
-func (u *User) GetByID(id uint) (user.IUser, error) {
-	var usr User
-	err := DB.Where("id = ?", id).
-		First(&usr).Error
-	if err != nil {
-		return nil, err
-	}
-	return &usr, nil
+// GetID is the account's key as Iridium names users: its digits.
+func (u *User) GetID() string {
+	return user.FormatID(u.ID)
 }
 
-func (u *User) GetID() uint {
-	return u.ID
-}
-
-func (u *User) GetIdentifier() string {
-	return u.Email
-}
-
+// GetPasswordHash lets the account sign in with its password.
 func (u *User) GetPasswordHash() string {
 	return u.PasswordHash
 }
 
-func (u *User) GetByIdentifier(identifier string) (user.IUser, error) {
+// Users finds staff accounts for Iridium's sign-in (sessionguard): by the ID
+// a session keeps and by the email address an account signs in with.
+type Users struct {
+	DB *gorm.DB
+}
+
+// FindByID returns the account with this ID, or nil for none.
+func (p Users) FindByID(ctx context.Context, id string) (user.IUser, error) {
+	return p.find(ctx, "id = ?", id)
+}
+
+// FindByIdentifier returns the account with this email address, or nil for
+// none.
+func (p Users) FindByIdentifier(ctx context.Context, identifier string) (user.IUser, error) {
+	return p.find(ctx, "email = ?", identifier)
+}
+
+func (p Users) find(ctx context.Context, query string, arg string) (user.IUser, error) {
 	var usr User
-	err := DB.Where("email = ?", identifier).
+	err := p.DB.WithContext(ctx).
+		Where(query, arg).
 		First(&usr).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -433,6 +443,21 @@ func IsAdmin(iu user.IUser) bool {
 		return u.IsAdmin()
 	}
 	return false
+}
+
+// UserID is the store's own key of the request's signed-in user, for the
+// state the demo keeps per user (drafts, watched orders). ok is false for a
+// guest. Iridium names users by GetID(), which is this key as text.
+func UserID(ctx interface{ User() (user.IUser, bool) }) (uint, bool) {
+	iu, ok := ctx.User()
+	if !ok {
+		return 0, false
+	}
+	u, ok := iu.(*User)
+	if !ok || u == nil {
+		return 0, false
+	}
+	return u.ID, true
 }
 
 // IsAdminContext reports whether the request's authenticated user is an admin.

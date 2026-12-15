@@ -58,11 +58,11 @@ func NewFloorPage() pages.IPanelPage {
 						Update("status", "processing").Error; err != nil {
 						return err
 					}
-					if iu, ok := ctx.User(); ok {
-						notify.Watch(order.ID, iu.GetID())
+					if id, ok := database.UserID(ctx); ok {
+						notify.Watch(order.ID, id)
 					}
 					database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", "Released "+order.OrderNumber+" to the floor", fmt.Sprintf("/admin/orders/%d/view", order.ID))
-					notify.OrdersChanged()
+					notify.OrdersChanged(ctx.Request.Context())
 					notification.New(order.OrderNumber + " released to the floor").
 						Description("You'll be notified when it ships.").
 						Info().
@@ -80,7 +80,7 @@ func NewFloorPage() pages.IPanelPage {
 				}).
 				Callback(func(ctx *ctxpanel.PanelPage) error {
 					paused := !floor.Default.Paused()
-					floor.Default.SetPaused(paused)
+					floor.Default.SetPaused(ctx.Request.Context(), paused)
 					state := "resumed"
 					if paused {
 						state = "paused"

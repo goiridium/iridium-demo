@@ -1,6 +1,7 @@
 package telemetry
 
 import (
+	"context"
 	"math"
 	"time"
 
@@ -18,8 +19,9 @@ const HostsTableID = FEID + "-hosts"
 
 // Flicker nudges each running host's load, fans, power and network a little,
 // the way real sensors wobble between samples, and refreshes the Hosts
-// table. The next sample carries on from the nudged readings.
-func (f *Fleet) Flicker() {
+// table through the broker ctx carries. The next sample carries on from the
+// nudged readings.
+func (f *Fleet) Flicker(ctx context.Context) {
 	f.Mu.Lock()
 	if f.paused {
 		f.Mu.Unlock()
@@ -38,7 +40,5 @@ func (f *Fleet) Flicker() {
 		h.Network = round1(math.Max(0, h.Network*(1+f.noise(0.06))))
 	}
 	f.Mu.Unlock()
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.UpdateByFEIDPrefix(HostsTableID)
-	}
+	sse.From(ctx).UpdateByFEIDPrefix(HostsTableID)
 }

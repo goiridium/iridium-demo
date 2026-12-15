@@ -14,28 +14,34 @@ import (
 	_ "github.com/goiridium/iridium-demo/iridium/policies"
 	"github.com/goiridium/iridium-demo/iridium/telemetry"
 	"github.com/goiridium/iridium-demo/uploads"
-	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/context/ctxbase"
-	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/network/middleware"
-	"github.com/goiridium/iridium/network/sse"
 )
 
-func newHandler() (http.Handler, error) {
+func newHandler() (http.Handler, *iridium.IridiumApp, error) {
 	if _, err := database.InitDB("./database.db"); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return buildHandler(), nil
+	return buildHandler()
 }
 
-func buildHandler() http.Handler {
+// buildHandler builds the app on the open database and returns its handler.
+// The app's Context carries its broker and notification centre to the
+// floor's and the fleet's samplers.
+func buildHandler() (http.Handler, *iridium.IridiumApp, error) {
 	mux := http.NewServeMux()
 	registerSourcePreview(mux)
-	user.RegisterType[*database.User]()
-	gormdriver.SetGlobalDB(database.DB)
+	cfg := newConfig()
+	cfg.Guard = sessionguard.New(database.Users{DB: database.DB})
+	uploads.Use(cfg)
 
-	iridium.NewApp(newConfig()).
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		return nil, nil, err
+	}
+	app.PersistedNotifications(panels.NotificationCentre(database.DB)).
 		RegisterPanels(
 			panels.NewAdminPanel(mux),
 			panels.NewOpsPanel(mux),
@@ -56,11 +62,14 @@ func buildHandler() http.Handler {
 			http.NotFound(w, r)
 		}
 	})
-	handler := middleware.Recovery(middleware.SecurityHeaders(middleware.CSRF(mux)))
+	// The app's middleware gives the routes outside it (the media route, the
+	// redirect) its config, so they find the user through its guard, and the
+	// middlewares here its cookie settings.
+	handler := app.Middleware(middleware.Recovery(middleware.SecurityHeaders(middleware.CSRF(mux))))
 	if applog.Dir() != "" {
 		handler = applog.Requests(handler)
 	}
-	return handler
+	return handler, app, nil
 }
 
 func main() {
@@ -76,15 +85,15 @@ func main() {
 			applog.Write(applog.StoreFile, "INFO", "Northwind Store starting")
 		}
 	}
-	h, err := newHandler()
+	h, app, err := newHandler()
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer sse.GlobalBroker.Close()
+	defer app.Broker().Close()
 	// The fulfilment floor runs for the life of the process. Tests build the
 	// handler without it and step the floor themselves; DEMO_FLOOR=off keeps
 	// it still for scripted checks of the built binary.
-	ctx, stop := context.WithCancel(context.Background())
+	ctx, stop := context.WithCancel(app.Context(context.Background()))
 	defer stop()
 	if os.Getenv("DEMO_FLOOR") != "off" {
 		floor.Start(ctx, 1500*time.Millisecond)

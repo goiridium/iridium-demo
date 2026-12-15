@@ -22,10 +22,10 @@ import (
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
+	"gorm.io/gorm"
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
-	registerNotificationCentre()
 	items := []pages.IPanelItem{
 		NewDashboard(),
 		customers.GetCustomerResource(),
@@ -48,7 +48,6 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		Path("admin").
 		PanelItems(items...).
 		StandalonePages(NewLoginPage()).
-		PersistedNotifications(notification.GetPersistedCentre()).
 		NavTopTitle("Northwind Store").
 		NavTopLink("/admin").
 		HeaderActions(switchDemo("admin")).
@@ -83,14 +82,13 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		)
 }
 
-// registerNotificationCentre wires the persisted inbox to the store's
-// notification model. Every panel renders the bell and slide-over from the
-// registered centre. The table itself is migrated with the other models in
-// database.InitDB.
-func registerNotificationCentre() {
-	store := gormstore.New[*database.DatabaseNotification](database.DB)
-	centre := notification.NewPersistedCentre(store, func() *database.DatabaseNotification {
+// NotificationCentre is the persisted inbox on the store's notification
+// model, which the app gives every panel (app.PersistedNotifications): each
+// renders the bell and slide-over from it. The table itself is migrated with
+// the other models in database.InitDB.
+func NotificationCentre(db *gorm.DB) notification.PersistedCentre {
+	store := gormstore.New[*database.DatabaseNotification](db)
+	return notification.NewPersistedCentre(store, func() *database.DatabaseNotification {
 		return &database.DatabaseNotification{}
 	})
-	notification.SetPersistedCentre(centre)
 }

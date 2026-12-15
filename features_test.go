@@ -25,13 +25,14 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/notify"
 	"github.com/goiridium/iridium-demo/iridium/pages/receiving/preview"
 	"github.com/goiridium/iridium-demo/iridium/warehouse"
+	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/notification"
-	"github.com/goiridium/iridium/network/sse"
 )
 
 // session is a signed-in browser against a fresh demo database.
 type session struct {
 	t      *testing.T
+	app    *iridium.IridiumApp
 	server *httptest.Server
 	client *http.Client
 	csrf   string
@@ -48,9 +49,9 @@ func signIn(t *testing.T, email string) *session {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { pool.Close() })
-	s := &session{t: t, server: httptest.NewServer(buildHandler())}
+	h, app := testHandler(t)
+	s := &session{t: t, app: app, server: httptest.NewServer(h)}
 	t.Cleanup(s.server.Close)
-	t.Cleanup(sse.GlobalBroker.Close)
 	jar, _ := cookiejar.New(nil)
 	s.client = &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	_, page := s.get("/admin/login")
@@ -249,7 +250,7 @@ func TestActivityLogLoadsOneDay(t *testing.T) {
 // Each step moves the benches on; finished orders ship with a shipment, the
 // log records them and whoever released an order hears that it shipped.
 func TestFloorShipsOrdersInProcessing(t *testing.T) {
-	signIn(t, database.DemoEmail)
+	s := signIn(t, database.DemoEmail)
 	var processing []database.Order
 	database.DB.Where("status = ?", "processing").Find(&processing)
 	if len(processing) == 0 {
@@ -258,8 +259,11 @@ func TestFloorShipsOrdersInProcessing(t *testing.T) {
 	notify.Watch(processing[0].ID, 1)
 
 	f := floor.New(rand.New(rand.NewPCG(1, 2)))
+	// The app's context carries the notification centre the floor
+	// announces shipments through, as the sampler's does.
+	ctx := s.app.Context(t.Context())
 	for range 30 {
-		f.Step(t.Context())
+		f.Step(ctx)
 	}
 	for _, o := range processing {
 		var order database.Order
@@ -350,7 +354,7 @@ func TestNotificationButtonsOpenTheirOrder(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
 	var admin database.User
 	database.DB.Where("email = ?", database.DemoEmail).First(&admin)
-	if err := notification.New("Check order").Actions(notification.Invoke(notify.ViewOrder, uint(3))).Persist(&admin); err != nil {
+	if err := notification.New("Check order").Actions(notification.Invoke(notify.ViewOrder, uint(3))).Persist(s.app.Context(t.Context()), &admin); err != nil {
 		t.Fatal(err)
 	}
 	_, inbox := s.get("/admin/ir/notifications")

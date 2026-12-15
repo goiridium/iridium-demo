@@ -2,9 +2,15 @@
 
 package uploads
 
-import "github.com/goiridium/iridium/core/files"
+import (
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/files"
+)
 
 var browserFiles = NewMemoryStore()
+
+// Use does nothing in the browser build, which keeps uploads in memory.
+func Use(*config.IridiumConfig) {}
 
 func Driver() files.FilePondDriver { return browserFiles }
 

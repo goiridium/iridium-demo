@@ -6,6 +6,7 @@ import (
 
 	"github.com/goiridium/iridium-demo/database"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -15,7 +16,7 @@ import (
 )
 
 func viewPage() pages.IPanelPage {
-	driver := gormdriver.New[database.User]()
+	driver := gormdriver.New[database.User](database.DB)
 	return PanelFormRecordPage("view", userDetails()).
 		HeaderComponents(preview.Button("users-view")).
 		Operation(enum.FormOperationView.String()).
@@ -27,7 +28,7 @@ func viewPage() pages.IPanelPage {
 		}).
 		HeaderActions(
 			RecordAction("edit", driver).
-				Can(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool { return database.IsAdminContext(ctx) })).
 				Label("Edit").
 				Icon(icons.Pencil).
 				HiddenFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) (bool, error) {
@@ -38,10 +39,10 @@ func viewPage() pages.IPanelPage {
 					return nil
 				}),
 			RecordAction("delete-account", driver).
-				Can(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
+				Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
 					iu, ok := ctx.User()
-					return ok && database.IsAdmin(iu) && iu.GetID() != ctx.Model.ID
-				}).
+					return ok && database.IsAdmin(iu) && iu.GetID() != ctx.Model.GetID()
+				})).
 				Icon(icons.Trash).
 				Style(config.ButtonStyleDestructive).
 				LabelFn(func(ctx *ctxpanel.PanelPageRecord[database.User]) (string, error) {
@@ -63,8 +64,8 @@ func viewPage() pages.IPanelPage {
 					return nil
 				}),
 		).
-		CanAccess(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[database.User]) bool {
 			return true
-		}).
+		})).
 		ContentSize(enum.PageSize7Xl)
 }

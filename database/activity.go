@@ -36,9 +36,9 @@ func LogActivity(ctx context.Context, actor, kind, message, url string) {
 	if OnActivity != nil {
 		OnActivity(entry)
 	}
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.UpdateByFEIDPrefix(ActivityFEID)
-	}
+	// ctx carries the app's broker: a request's, or app.Context's in the
+	// background.
+	sse.From(ctx).UpdateByFEIDPrefix(ActivityFEID)
 }
 
 // ActorName names the signed-in user for the activity log.

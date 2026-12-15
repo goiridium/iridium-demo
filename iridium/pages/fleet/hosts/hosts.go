@@ -56,9 +56,9 @@ func NewHostsPage() pages.IPanelPage {
 				Label("Clear faults").
 				Icon(icons.Eraser).
 				Outline().
-				HiddenFn(func(*ctxpanel.PanelPage) bool { return telemetry.Default.ActiveFaults() == 0 }).
+				HiddenFn(func(*ctxpanel.PanelPage) (bool, error) { return telemetry.Default.ActiveFaults() == 0, nil }).
 				Callback(func(ctx *ctxpanel.PanelPage) error {
-					n := telemetry.Default.ClearFaults(database.ActorName(ctx))
+					n := telemetry.Default.ClearFaults(ctx.Request.Context(), database.ActorName(ctx))
 					notification.New(fmt.Sprintf("Cleared %d fault(s)", n)).
 						Description("Readings return to normal over the next few samples.").
 						Success().
@@ -68,21 +68,21 @@ func NewHostsPage() pages.IPanelPage {
 				}),
 			Action("pause").
 				Outline().
-				IconFn(func(*ctxpanel.PanelPage) *icon.Icon {
+				IconFn(func(*ctxpanel.PanelPage) (*icon.Icon, error) {
 					if telemetry.Default.Paused() {
-						return icons.Play
+						return icons.Play, nil
 					}
-					return icons.Pause
+					return icons.Pause, nil
 				}).
-				LabelFn(func(*ctxpanel.PanelPage) string {
+				LabelFn(func(*ctxpanel.PanelPage) (string, error) {
 					if telemetry.Default.Paused() {
-						return "Resume sampling"
+						return "Resume sampling", nil
 					}
-					return "Pause sampling"
+					return "Pause sampling", nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPage) error {
 					paused := !telemetry.Default.Paused()
-					telemetry.Default.SetPaused(paused, database.ActorName(ctx))
+					telemetry.Default.SetPaused(ctx.Request.Context(), paused, database.ActorName(ctx))
 					state := "resumed"
 					if paused {
 						state = "paused"
@@ -151,14 +151,14 @@ func GetHostsTable() *HostTable {
 		Title("Live readings").
 		TitleDescription("Critical rows are red, warnings amber. Hosts in maintenance or rebooting are grey.").
 		EmptyMessage("No hosts match these filters.").
-		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) string {
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) (string, error) {
 			if !HostTableSettings.For(ctx).RowColours {
-				return ""
+				return "", nil
 			}
-			return fleetui.RowTint(ctx.Model.Status)
+			return fleetui.RowTint(ctx.Model.Status), nil
 		}).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Host]) string {
-			return fleetui.HostURL(ctx.Model.ID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Host]) (string, error) {
+			return fleetui.HostURL(ctx.Model.ID), nil
 		}).
 		Columns(
 			TextColumn("Name").
@@ -171,33 +171,35 @@ func GetHostsTable() *HostTable {
 			TextColumn("Role").
 				ExcludeFn(HostTableSettings.Hidden("Role")).
 				Sortable().
-				StateFn(func(v string, _ *ctxdriver.TableCell[telemetry.Host]) string { return telemetry.RoleLabel(v) }),
+				StateFn(func(v string, _ *ctxdriver.TableCell[telemetry.Host]) (string, error) {
+					return telemetry.RoleLabel(v), nil
+				}),
 			BadgeColumn("Status").
 				Sortable().
-				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) string {
-					return fleetui.StatusColors[ctx.Model.Status]
+				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) (string, error) {
+					return fleetui.StatusColors[ctx.Model.Status], nil
 				}),
 			CustomColumn("CPU").
 				Sortable().
-				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) templ.Component {
+				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) (templ.Component, error) {
 					h := ctx.Model
 					label := fmt.Sprintf("%.0f%%", h.CPU)
 					if h.Throttled {
 						label += " · capped"
 					}
-					return fleetui.Bar(h.CPU, 100, label, fleetui.Tone(h.CPU, 85, 95))
+					return fleetui.Bar(h.CPU, 100, label, fleetui.Tone(h.CPU, 85, 95)), nil
 				}),
 			CustomColumn("Memory").
 				ExcludeFn(HostTableSettings.Hidden("Memory")).
 				Sortable().
-				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) templ.Component {
-					return fleetui.Bar(ctx.Model.Memory, 100, fmt.Sprintf("%.0f%%", ctx.Model.Memory), fleetui.Tone(ctx.Model.Memory, 85, 93))
+				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) (templ.Component, error) {
+					return fleetui.Bar(ctx.Model.Memory, 100, fmt.Sprintf("%.0f%%", ctx.Model.Memory), fleetui.Tone(ctx.Model.Memory, 85, 93)), nil
 				}),
 			CustomColumn("Temp").
 				Label("Package").
 				Sortable().
-				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) templ.Component {
-					return fleetui.Chip(fmt.Sprintf("%.1f °C", ctx.Model.Temp), fleetui.Tone(ctx.Model.Temp, 76, 88))
+				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Host]) (templ.Component, error) {
+					return fleetui.Chip(fmt.Sprintf("%.1f °C", ctx.Model.Temp), fleetui.Tone(ctx.Model.Temp, 76, 88)), nil
 				}),
 			TextColumn("FanRPM").
 				ExcludeFn(HostTableSettings.Hidden("FanRPM")).
@@ -216,8 +218,8 @@ func GetHostsTable() *HostTable {
 			TextColumn("BootedAt").
 				Label("Uptime").
 				Toggleable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Host]) string {
-					return ctx.Model.Uptime(telemetry.Default.Now())
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Host]) (string, error) {
+					return ctx.Model.Uptime(telemetry.Default.Now()), nil
 				}),
 		).
 		Filters(
@@ -244,8 +246,8 @@ func GetHostsTable() *HostTable {
 				Ghost().
 				Icon(icons.Fan).
 				Attributes(templ.Attributes{"aria-label": "Power and cooling"}).
-				ModalTitleFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) string {
-					return ctx.Model.Name + " · power & cooling"
+				ModalTitleFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) (string, error) {
+					return ctx.Model.Name + " · power & cooling", nil
 				}).
 				ModalDescription("The prediction updates as you drag.").
 				ModalSubmitLabel("Apply").
@@ -254,16 +256,16 @@ func GetHostsTable() *HostTable {
 			RowAction("maintenance").
 				Label("").
 				Ghost().
-				TooltipFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) string {
+				TooltipFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) (string, error) {
 					if ctx.Model.Maintenance {
-						return "End maintenance: the alert rules watch this host again."
+						return "End maintenance: the alert rules watch this host again.", nil
 					}
-					return "Start maintenance: the alert rules skip this host until you end it."
+					return "Start maintenance: the alert rules skip this host until you end it.", nil
 				}).
 				Icon(icons.Wrench).
 				Attributes(templ.Attributes{"aria-label": "Toggle maintenance"}).
 				Callback(func(ctx *ctxtable.TableRowAction[telemetry.Host]) error {
-					h, ok := telemetry.Default.SetMaintenance(ctx.Model.ID, !ctx.Model.Maintenance, database.ActorName(ctx))
+					h, ok := telemetry.Default.SetMaintenance(ctx.Request.Context(), ctx.Model.ID, !ctx.Model.Maintenance, database.ActorName(ctx))
 					if !ok {
 						return nil
 					}
@@ -285,16 +287,16 @@ func GetHostsTable() *HostTable {
 				Ghost().
 				Icon(icons.RotateCw).
 				Attributes(templ.Attributes{"aria-label": "Reboot"}).
-				DisabledFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) bool {
-					return ctx.Model.Status == telemetry.Rebooting
+				DisabledFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) (bool, error) {
+					return ctx.Model.Status == telemetry.Rebooting, nil
 				}).
 				RequiresConfirmation().
-				ConfirmationTitleFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) string {
-					return "Reboot " + ctx.Model.Name + "?"
+				ConfirmationTitleFn(func(ctx *ctxtable.TableRowAction[telemetry.Host]) (string, error) {
+					return "Reboot " + ctx.Model.Name + "?", nil
 				}).
 				ConfirmationMessage("The host is down for about 12 seconds. A reboot clears its faults.").
 				Callback(func(ctx *ctxtable.TableRowAction[telemetry.Host]) error {
-					if h, ok := telemetry.Default.Reboot(ctx.Model.ID, database.ActorName(ctx)); ok {
+					if h, ok := telemetry.Default.Reboot(ctx.Request.Context(), ctx.Model.ID, database.ActorName(ctx)); ok {
 						notification.New(h.Name + " is rebooting").
 							Info().
 							Send(ctx)
@@ -309,7 +311,7 @@ func GetHostsTable() *HostTable {
 				Style(buttonConfig.ButtonStyleOutline).
 				Callback(func(ctx *ctxtable.TableBulkAction[telemetry.Host]) error {
 					for _, h := range ctx.Models {
-						telemetry.Default.SetMaintenance(h.ID, true, database.ActorName(ctx))
+						telemetry.Default.SetMaintenance(ctx.Request.Context(), h.ID, true, database.ActorName(ctx))
 					}
 					notification.New(fmt.Sprintf("%d hosts in maintenance", len(ctx.Models))).
 						Info().
@@ -322,7 +324,7 @@ func GetHostsTable() *HostTable {
 				Style(buttonConfig.ButtonStyleOutline).
 				Callback(func(ctx *ctxtable.TableBulkAction[telemetry.Host]) error {
 					for _, h := range ctx.Models {
-						telemetry.Default.SetMaintenance(h.ID, false, database.ActorName(ctx))
+						telemetry.Default.SetMaintenance(ctx.Request.Context(), h.ID, false, database.ActorName(ctx))
 					}
 					notification.New(fmt.Sprintf("%d hosts back in service", len(ctx.Models))).
 						Success().
@@ -339,7 +341,7 @@ func GetHostsTable() *HostTable {
 				Callback(func(ctx *ctxtable.TableBulkAction[telemetry.Host]) error {
 					n := 0
 					for _, h := range ctx.Models {
-						if _, ok := telemetry.Default.Reboot(h.ID, database.ActorName(ctx)); ok {
+						if _, ok := telemetry.Default.Reboot(ctx.Request.Context(), h.ID, database.ActorName(ctx)); ok {
 							n++
 						}
 					}

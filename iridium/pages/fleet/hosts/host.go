@@ -29,26 +29,26 @@ func NewHostPage() *pages.PanelFormRecordPage[telemetry.Host] {
 		NavHidden().
 		TabHidden().
 		HeaderComponents(preview.Button("fleet-host")).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[telemetry.Host]) string {
-			return ctx.Model.Name
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[telemetry.Host]) (string, error) {
+			return ctx.Model.Name, nil
 		}).
-		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[telemetry.Host]) string {
+		DescriptionFn(func(ctx *ctxpanel.PanelPageRecord[telemetry.Host]) (string, error) {
 			h := ctx.Model
-			return fmt.Sprintf("%s · %s · %s · %s", telemetry.RoleLabel(h.Role), h.Model, h.Rack, h.Address)
+			return fmt.Sprintf("%s · %s · %s · %s", telemetry.RoleLabel(h.Role), h.Model, h.Rack, h.Address), nil
 		}).
 		HeaderActions(
 			RecordAction("maintenance").
 				DriverFn(formDriver).
 				Outline().
 				Icon(icons.Wrench).
-				LabelFn(func(ctx *ctxpanel.PanelPageRecord[telemetry.Host]) string {
+				LabelFn(func(ctx *ctxpanel.PanelPageRecord[telemetry.Host]) (string, error) {
 					if ctx.Model != nil && ctx.Model.Maintenance {
-						return "End maintenance"
+						return "End maintenance", nil
 					}
-					return "Start maintenance"
+					return "Start maintenance", nil
 				}).
 				Callback(func(ctx *ctxpanel.PanelPageRecord[telemetry.Host]) error {
-					h, _ := telemetry.Default.SetMaintenance(ctx.Model.ID, !ctx.Model.Maintenance, database.ActorName(ctx))
+					h, _ := telemetry.Default.SetMaintenance(ctx.Request.Context(), ctx.Model.ID, !ctx.Model.Maintenance, database.ActorName(ctx))
 					notification.New(h.Name + " is " + map[bool]string{true: "in maintenance", false: "back in service"}[h.Maintenance]).
 						Info().
 						Send(ctx)
@@ -64,7 +64,7 @@ func NewHostPage() *pages.PanelFormRecordPage[telemetry.Host] {
 				ConfirmationTitle("Reboot this host?").
 				ConfirmationMessage("It is down for about 12 seconds. A reboot clears its faults.").
 				Callback(func(ctx *ctxpanel.PanelPageRecord[telemetry.Host]) error {
-					if h, ok := telemetry.Default.Reboot(ctx.Model.ID, database.ActorName(ctx)); ok {
+					if h, ok := telemetry.Default.Reboot(ctx.Request.Context(), ctx.Model.ID, database.ActorName(ctx)); ok {
 						notification.New(h.Name + " is rebooting").
 							Info().
 							Send(ctx)
@@ -198,7 +198,7 @@ func hostChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 	return chart.New[*ctxwidget.Widget]("history").
 		Label("Last three minutes").
 		ChartType("line").
-		ChartDataFn(func(ctx *ctxwidget.Widget) map[string]any {
+		ChartDataFn(func(ctx *ctxwidget.Widget) (map[string]any, error) {
 			id, _ := ctx.IntParam("host", 1, 999)
 			var at []string
 			var cpu, temp []float64
@@ -213,7 +213,7 @@ func hostChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 					{"name": "CPU %", "data": cpu},
 					{"name": "Package °C", "data": temp},
 				},
-			}
+			}, nil
 		})
 }
 

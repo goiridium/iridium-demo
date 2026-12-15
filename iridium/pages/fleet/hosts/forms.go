@@ -61,13 +61,13 @@ func CoolingForm() *HostForm {
 								Live(),
 							FormRange("PowerCap").
 								Label("Power cap (W)").
-								MinFn(func(ctx FieldContext) float64 { return capRange(ctx)[0] }).
-								MaxFn(func(ctx FieldContext) float64 { return capRange(ctx)[1] }).
+								MinFn(func(ctx FieldContext) (float64, error) { return capRange(ctx)[0], nil }).
+								MaxFn(func(ctx FieldContext) (float64, error) { return capRange(ctx)[1], nil }).
 								Step(10).
 								Live().
-								DescriptionFn(func(ctx FieldContext) string {
+								DescriptionFn(func(ctx FieldContext) (string, error) {
 									watts, _ := ctx.GetAs[float64]("PowerCap")
-									return fmt.Sprintf("%.0f W. Above the cap, the CPU is throttled.", watts)
+									return fmt.Sprintf("%.0f W. Above the cap, the CPU is throttled.", watts), nil
 								}),
 						),
 					FormTextArea("Notes").
@@ -80,7 +80,7 @@ func CoolingForm() *HostForm {
 			if err != nil {
 				return err
 			}
-			h, ok := telemetry.Default.Configure(m.ID, telemetry.Cooling{
+			h, ok := telemetry.Default.Configure(ctx.Request.Context(), m.ID, telemetry.Cooling{
 				FanProfile: m.FanProfile,
 				FanFloor:   m.FanFloor,
 				PowerCap:   m.PowerCap,
@@ -117,7 +117,7 @@ func capRange(ctx FieldContext) [2]float64 {
 }
 
 // prediction reads the form's draft and shows where the host would settle.
-func prediction(ctx FieldContext) templ.Component {
+func prediction(ctx FieldContext) (templ.Component, error) {
 	return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		h, ok := formHost(ctx)
 		if !ok {
@@ -146,7 +146,7 @@ func prediction(ctx FieldContext) templ.Component {
 		_, err := fmt.Fprintf(w, `<div class="demo-callout %s" role="status" aria-live="polite"><p class="demo-eyebrow">PREDICTION AT %.0f%% CPU</p><dl><div><dt>Package</dt><dd>%.1f °C</dd></div><div><dt>Fans</dt><dd>%.0f%%</dd></div><div><dt>Power</dt><dd>%d W</dd></div></dl><p>Now: %.1f °C, %d RPM, %d W.</p><p>%s</p></div>`,
 			tone, h.CPU, temp, duty, power, h.Temp, h.FanRPM, h.Power, templ.EscapeString(verdict))
 		return err
-	})
+	}), nil
 }
 
 // FaultForm injects a fault. Its model is telemetry.FaultOrder, a struct with
@@ -167,21 +167,21 @@ func FaultForm() *form.FormDefinitionResolvable[telemetry.FaultOrder] {
 				Label("Host").
 				Required().
 				Searchable().
-				OptionsFn(func(field) []collections.Pair[string, string] {
+				OptionsFn(func(field) ([]collections.Pair[string, string], error) {
 					var out []collections.Pair[string, string]
 					for _, h := range telemetry.Default.Snapshot() {
 						out = append(out, collections.Option(strconv.Itoa(int(h.ID)), fmt.Sprintf("%s · %s", h.Name, h.Rack)))
 					}
-					return out
+					return out, nil
 				}),
 			fields.NewSelect[telemetry.FaultOrder]("Kind").
 				Label("Fault").
 				Required().
 				Live().
 				Options(pairs(telemetry.FaultOptions())).
-				DescriptionFn(func(ctx field) string {
+				DescriptionFn(func(ctx field) (string, error) {
 					kind, _ := ctx.Get("Kind")
-					return telemetry.FaultDescription(kind)
+					return telemetry.FaultDescription(kind), nil
 				}),
 			fields.NewRange[telemetry.FaultOrder]("Minutes").
 				Label("Duration (minutes)").
@@ -198,11 +198,8 @@ func FaultForm() *form.FormDefinitionResolvable[telemetry.FaultOrder] {
 			if err != nil {
 				return ctx.Halt("Choose a host.")
 			}
-			var watcher uint
-			if iu, ok := ctx.User(); ok {
-				watcher = iu.GetID()
-			}
-			h, err := telemetry.Default.InjectFault(uint(id), order.Kind, int(order.Minutes), database.ActorName(ctx), watcher)
+			watcher, _ := database.UserID(ctx)
+			h, err := telemetry.Default.InjectFault(ctx.Request.Context(), uint(id), order.Kind, int(order.Minutes), database.ActorName(ctx), watcher)
 			if err != nil {
 				return ctx.Halt("The fault was not injected: " + err.Error() + ".")
 			}

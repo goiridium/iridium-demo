@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium-demo/iridium/tablesettings"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -60,7 +61,7 @@ func GetOrderResource() OrderResource {
 }
 
 func GetOrderTable() *OrderTable {
-	tableDriver := gormdriver.New[database.Order]().
+	tableDriver := gormdriver.New[database.Order](database.DB).
 		WithFilter("status", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			switch filter.Get() {
 			case "pending", "processing", "shipped", "completed", "cancelled":
@@ -174,7 +175,7 @@ func GetOrderTable() *OrderTable {
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					next := AdvanceOrderStatus(ctx.Model.Status)
 					ctx.Model.Status = next
-					if _, err := gormdriver.New[database.Order]().
+					if _, err := gormdriver.New[database.Order](database.DB).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
@@ -197,7 +198,7 @@ func GetOrderTable() *OrderTable {
 				}).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					ctx.Model.Status = "processing"
-					if _, err := gormdriver.New[database.Order]().
+					if _, err := gormdriver.New[database.Order](database.DB).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
@@ -231,7 +232,7 @@ func GetOrderTable() *OrderTable {
 						next := AdvanceOrderStatus(model.Status)
 						if next != model.Status {
 							model.Status = next
-							if _, err := gormdriver.New[database.Order]().
+							if _, err := gormdriver.New[database.Order](database.DB).
 								Update(ctx.Request.Context(), &model); err != nil {
 								return err
 							}
@@ -242,13 +243,13 @@ func GetOrderTable() *OrderTable {
 						Type(notification.Success).
 						Send(ctx)
 					ctx.Trigger("refresh-table", nil)
-					notify.OrdersChanged()
+					notify.OrdersChanged(ctx.Request.Context())
 					return nil
 				}),
 			BulkAction("cancel-selected").
 				Label("Cancel selected").
 				Icon(icons.X).
-				Can(func(ctx *ctxtable.TableBulkAction[database.Order]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxtable.TableBulkAction[database.Order]) bool { return database.IsAdminContext(ctx) })).
 				RequiresConfirmation().
 				ConfirmationTitle("Cancel selected orders?").
 				ConfirmationMessage("Completed orders are kept. Other selected orders will be cancelled.").
@@ -260,7 +261,7 @@ func GetOrderTable() *OrderTable {
 					for _, model := range ctx.Models {
 						if model.Status != "completed" && model.Status != "cancelled" {
 							model.Status = "cancelled"
-							if _, err := gormdriver.New[database.Order]().
+							if _, err := gormdriver.New[database.Order](database.DB).
 								Update(ctx.Request.Context(), &model); err != nil {
 								return err
 							}
@@ -271,7 +272,7 @@ func GetOrderTable() *OrderTable {
 						Type(notification.Warning).
 						Send(ctx)
 					ctx.Trigger("refresh-table", nil)
-					notify.OrdersChanged()
+					notify.OrdersChanged(ctx.Request.Context())
 					return nil
 				}),
 		).
@@ -359,7 +360,7 @@ func orderMenu() *TableGroupedActions {
 				}).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					ctx.Model.Status = "processing"
-					if _, err := gormdriver.New[database.Order]().
+					if _, err := gormdriver.New[database.Order](database.DB).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
@@ -382,12 +383,12 @@ func orderMenu() *TableGroupedActions {
 				}).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					ctx.Model.Priority = !ctx.Model.Priority
-					if _, err := gormdriver.New[database.Order]().
+					if _, err := gormdriver.New[database.Order](database.DB).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
 					ctx.RefreshTable()
-					notify.OrdersChanged()
+					notify.OrdersChanged(ctx.Request.Context())
 					return nil
 				}),
 			MenuAction("cancel").
@@ -395,7 +396,7 @@ func orderMenu() *TableGroupedActions {
 				Icon(icons.X).
 				GroupName("Fulfilment").
 				Destructive().
-				Can(func(ctx *ctxtable.TableRowAction[database.Order]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxtable.TableRowAction[database.Order]) bool { return database.IsAdminContext(ctx) })).
 				HiddenFn(func(ctx *ctxtable.TableRowAction[database.Order]) (bool, error) {
 					return !database.IsAdminContext(ctx) || ctx.Model.Status == "completed" || ctx.Model.Status == "cancelled", nil
 				}).
@@ -404,7 +405,7 @@ func orderMenu() *TableGroupedActions {
 				ConfirmationMessage("The order stays in the history with a cancelled status.").
 				Callback(func(ctx *ctxtable.TableRowAction[database.Order]) error {
 					ctx.Model.Status = "cancelled"
-					if _, err := gormdriver.New[database.Order]().
+					if _, err := gormdriver.New[database.Order](database.DB).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
@@ -424,7 +425,7 @@ func CustomerOrdersTable() *OrderTable {
 	return Table().
 		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[database.Order], error) {
 			customerID := ctx.Request.PathValue("customer")
-			return gormdriver.NewWithDB[database.Order](database.DB).
+			return gormdriver.New[database.Order](database.DB).
 				WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 					return q.Where("customer_id = ?", customerID)
 				}), nil
@@ -450,7 +451,7 @@ func CustomerOrdersTable() *OrderTable {
 
 // RecentOrdersTable is the compact table widget on the dashboard.
 func RecentOrdersTable() *OrderTable {
-	return Table(gormdriver.NewWithDB[database.Order](database.DB).
+	return Table(gormdriver.New[database.Order](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 			return q.Order("created_at DESC, id DESC")
 		})).
@@ -482,7 +483,7 @@ func RecentOrdersTable() *OrderTable {
 // fulfilment. The wizard package is used directly because the alias generator
 // does not expose a FormWizard helper yet.
 func GetOrderForm() *OrderForm {
-	driver := gormdriver.New[database.Order]()
+	driver := gormdriver.New[database.Order](database.DB)
 	return Form(driver).
 		// The floor ships orders on its own; an open edit form hears about it.
 		ID("order-form").
@@ -717,18 +718,18 @@ func parseID(value string) uint {
 // an order to processing asks the floor to report back when it ships.
 func orderChanged(ctx *ctxtable.TableRowAction[database.Order], status string) {
 	if status == "processing" {
-		if iu, ok := ctx.User(); ok {
-			notify.Watch(ctx.Model.ID, iu.GetID())
+		if id, ok := database.UserID(ctx); ok {
+			notify.Watch(ctx.Model.ID, id)
 		}
 	}
 	database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", fmt.Sprintf("Moved %s to %s", ctx.Model.OrderNumber, status), fmt.Sprintf("/admin/orders/%d/view", ctx.Model.ID))
-	notify.OrdersChanged()
+	notify.OrdersChanged(ctx.Request.Context())
 }
 
 // FloorQueueTable lists orders in processing, live, with the bench working on
 // each. benchFor names the bench holding an order, or "" while it waits.
 func FloorQueueTable(benchFor func(orderID uint) string) *OrderTable {
-	return Table(gormdriver.NewWithDB[database.Order](database.DB).
+	return Table(gormdriver.New[database.Order](database.DB).
 		WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 			return q.Where("status = ?", "processing").
 				Order("priority DESC, created_at ASC")

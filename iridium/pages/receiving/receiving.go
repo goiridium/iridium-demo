@@ -114,8 +114,8 @@ func receiveForm() *ReceiveStockForm {
 						Live().
 						// Changing supplier re-checks an uploaded file against its products.
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[ReceiveStock]) (string, error) {
-							if iu, ok := ctx.User(); ok {
-								preview.ChangeSupplier(ctx.Request.Context(), iu.GetID(), parseID(state))
+							if userID, ok := database.UserID(ctx); ok {
+								preview.ChangeSupplier(ctx.Request.Context(), userID, parseID(state))
 								ctx.Trigger("refresh-table", nil)
 							}
 							return state, nil
@@ -136,12 +136,12 @@ func receiveForm() *ReceiveStockForm {
 						Live().
 						// Parse as soon as the upload finishes, then refresh the preview table.
 						AfterStateUpdatedAs(func(state []string, ctx *ctxform.Field[ReceiveStock]) ([]string, error) {
-							iu, ok := ctx.User()
+							userID, ok := database.UserID(ctx)
 							if !ok {
 								return state, nil
 							}
 							if len(state) == 0 {
-								preview.Clear(iu.GetID())
+								preview.Clear(userID)
 								ctx.Trigger("refresh-table", nil)
 								return state, nil
 							}
@@ -151,8 +151,8 @@ func receiveForm() *ReceiveStockForm {
 								return state, nil
 							}
 							supplier, _ := ctx.Get("SupplierID")
-							if _, err := preview.Store(ctx.Request.Context(), iu.GetID(), state[0], name, data, parseID(supplier)); err != nil {
-								preview.Clear(iu.GetID())
+							if _, err := preview.Store(ctx.Request.Context(), userID, state[0], name, data, parseID(supplier)); err != nil {
+								preview.Clear(userID)
 								ctx.Fail(err.Error())
 							}
 							ctx.Trigger("refresh-table", nil)
@@ -179,11 +179,11 @@ func receiveForm() *ReceiveStockForm {
 }
 
 func draftFor(ctx interface{ User() (user.IUser, bool) }) *preview.Draft {
-	iu, ok := ctx.User()
+	userID, ok := database.UserID(ctx)
 	if !ok {
 		return nil
 	}
-	return preview.For(iu.GetID())
+	return preview.For(userID)
 }
 
 // receive adds every line that passed its checks to stock, links new products
@@ -194,6 +194,7 @@ func receive(ctx *ctxform.FormSubmit[ReceiveStock]) error {
 		return err
 	}
 	iu, _ := ctx.User()
+	userID, _ := database.UserID(ctx)
 	d := draftFor(ctx)
 	if d == nil || len(model.Files) == 0 || d.FileID != model.Files[0] {
 		return ctx.Halt("Upload the delivery note again; its preview has expired.")
@@ -248,9 +249,9 @@ func receive(ctx *ctxform.FormSubmit[ReceiveStock]) error {
 	}
 	// The note's contents now live on the delivery, so the upload isn't kept.
 	_ = uploads.Driver().
-		Delete(d.FileID, uploadPath)
-	preview.Clear(iu.GetID())
-	notify.StockChanged()
+		Delete(ctx.Request.Context(), d.FileID, uploadPath)
+	preview.Clear(userID)
+	notify.StockChanged(ctx.Request.Context())
 	if skipped > 0 {
 		applog.Write(applog.StoreFile, "WARN", fmt.Sprintf("Skipped %d lines of %s", skipped, d.FileName), "delivery", delivery.Reference, "supplier", supplier.Name)
 	}
@@ -259,7 +260,7 @@ func receive(ctx *ctxform.FormSubmit[ReceiveStock]) error {
 		Description(fmt.Sprintf("%s · %d lines added to stock, %d skipped.", delivery.Reference, ready+warnings, skipped)).
 		Success()
 	n.Send(ctx)
-	_ = n.Persist(iu)
+	_ = n.Persist(ctx.Request.Context(), iu)
 	database.LogActivity(ctx.Request.Context(), delivery.ReceivedBy, "stock", fmt.Sprintf("Received %s from %s: %d units", delivery.Reference, supplier.Name, units), fmt.Sprintf("/admin/deliveries/%d/view", delivery.ID))
 	return nil
 }

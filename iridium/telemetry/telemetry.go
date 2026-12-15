@@ -148,7 +148,7 @@ type Fleet struct {
 	nextAlert uint
 	steps     int
 	quiet     bool // warming up: no notifications or SSE
-	onAlert   func(Alert, uint)
+	onAlert   func(context.Context, Alert, uint)
 }
 
 // Default is the fleet the panel shows.
@@ -212,7 +212,9 @@ func New(rng *rand.Rand, now time.Time) *Fleet {
 
 const warmupSteps = 150
 
-// Start samples the fleet until ctx ends.
+// Start samples the fleet until ctx ends. ctx carries the app
+// (app.Context), whose broker refreshes the fleet's tables and through which
+// the alert hook sends its notifications.
 func Start(ctx context.Context, every time.Duration) {
 	go func() {
 		ticker := time.NewTicker(every)
@@ -225,24 +227,26 @@ func Start(ctx context.Context, every time.Duration) {
 			case <-ctx.Done():
 				return
 			case now := <-ticker.C:
-				Default.Step(now)
+				Default.Step(ctx, now)
 			case <-live.C:
-				Default.Flicker()
+				Default.Flicker(ctx)
 			}
 		}
 	}()
 }
 
 // OnAlert sets what happens when an alert fires on a host someone is watching
-// (because they injected its fault). The panel sends that person a toast.
-func (f *Fleet) OnAlert(fn func(a Alert, watcher uint)) {
+// (because they injected its fault). The panel sends that person a toast,
+// in the context Step was given.
+func (f *Fleet) OnAlert(fn func(ctx context.Context, a Alert, watcher uint)) {
 	f.Mu.Lock()
 	f.onAlert = fn
 	f.Mu.Unlock()
 }
 
-// Step reads every sensor once, then evaluates the rules.
-func (f *Fleet) Step(now time.Time) {
+// Step reads every sensor once, then evaluates the rules. ctx carries the
+// app whose pages show the fleet.
+func (f *Fleet) Step(ctx context.Context, now time.Time) {
 	f.Mu.Lock()
 	if f.paused {
 		f.Mu.Unlock()
@@ -253,17 +257,17 @@ func (f *Fleet) Step(now time.Time) {
 	f.Mu.Unlock()
 	if hook != nil {
 		for _, r := range raised {
-			hook(r.alert, r.watcher)
+			hook(ctx, r.alert, r.watcher)
 		}
 	}
-	Changed()
+	Changed(ctx)
 }
 
 // Changed refreshes the fleet's live tables in every open browser.
-func Changed() {
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.UpdateByFEIDPrefix(FEID)
-	}
+// ctx is a request's context, or the sampler's (Start), which carry the
+// app's broker.
+func Changed(ctx context.Context) {
+	sse.From(ctx).UpdateByFEIDPrefix(FEID)
 }
 
 // Paused reports whether the sampler is stopped.
@@ -274,7 +278,7 @@ func (f *Fleet) Paused() bool {
 }
 
 // SetPaused freezes or resumes the sensors.
-func (f *Fleet) SetPaused(paused bool, actor string) {
+func (f *Fleet) SetPaused(ctx context.Context, paused bool, actor string) {
 	f.Mu.Lock()
 	f.paused = paused
 	if paused {
@@ -283,7 +287,7 @@ func (f *Fleet) SetPaused(paused bool, actor string) {
 		f.log(Event{Title: "Sampling resumed", Actor: actor, Tone: "info"})
 	}
 	f.Mu.Unlock()
-	Changed()
+	Changed(ctx)
 }
 
 // Now is the time of the latest sample.
@@ -316,7 +320,7 @@ func (f *Fleet) hostIndex(id uint) int {
 
 // Reboot takes a host down for about twelve seconds. It comes back with its
 // faults cleared, except a rack's cooling.
-func (f *Fleet) Reboot(id uint, actor string) (Host, bool) {
+func (f *Fleet) Reboot(ctx context.Context, id uint, actor string) (Host, bool) {
 	f.Mu.Lock()
 	i := f.hostIndex(id)
 	if i < 0 || f.Hosts[i].Status == Rebooting {
@@ -330,19 +334,17 @@ func (f *Fleet) Reboot(id uint, actor string) (Host, bool) {
 	h := f.Hosts[i]
 	f.log(Event{Title: h.Name + " is rebooting", Detail: "Requested from the hosts table.", Actor: actor, Tone: "info", HostID: id})
 	f.Mu.Unlock()
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.RecordChanged(HostFormID, fmt.Sprint(id), sse.RecordAdvisory{
-			Title:   h.Name + " is rebooting",
-			Message: "Someone rebooted this host while you were editing it. Its readings will settle once it is back.",
-		})
-	}
-	Changed()
+	sse.From(ctx).RecordChanged(HostFormID, fmt.Sprint(id), sse.RecordAdvisory{
+		Title:   h.Name + " is rebooting",
+		Message: "Someone rebooted this host while you were editing it. Its readings will settle once it is back.",
+	})
+	Changed(ctx)
 	return h, true
 }
 
 // SetMaintenance puts a host into maintenance, where it idles and raises no
 // alerts, or takes it out.
-func (f *Fleet) SetMaintenance(id uint, on bool, actor string) (Host, bool) {
+func (f *Fleet) SetMaintenance(ctx context.Context, id uint, on bool, actor string) (Host, bool) {
 	f.Mu.Lock()
 	i := f.hostIndex(id)
 	if i < 0 {
@@ -360,7 +362,7 @@ func (f *Fleet) SetMaintenance(id uint, on bool, actor string) (Host, bool) {
 	}
 	h := f.Hosts[i]
 	f.Mu.Unlock()
-	Changed()
+	Changed(ctx)
 	return h, true
 }
 
@@ -374,7 +376,7 @@ type Cooling struct {
 
 // Configure applies a host's power and cooling settings. The sampler owns the
 // readings, so only these fields are written.
-func (f *Fleet) Configure(id uint, c Cooling, actor string) (Host, bool) {
+func (f *Fleet) Configure(ctx context.Context, id uint, c Cooling, actor string) (Host, bool) {
 	f.Mu.Lock()
 	i := f.hostIndex(id)
 	if i < 0 {
@@ -386,7 +388,7 @@ func (f *Fleet) Configure(id uint, c Cooling, actor string) (Host, bool) {
 	f.log(Event{Title: h.Name + " power and cooling updated", Detail: fmt.Sprintf("%s fans, %d%% floor, %d W cap.", ProfileLabel(c.FanProfile), c.FanFloor, c.PowerCap), Actor: actor, Tone: "info", HostID: id})
 	out := *h
 	f.Mu.Unlock()
-	Changed()
+	Changed(ctx)
 	return out, true
 }
 

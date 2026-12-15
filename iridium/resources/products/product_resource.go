@@ -16,6 +16,7 @@ import (
 	"github.com/goiridium/iridium-demo/uploads"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	buttonConfig "github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
@@ -44,7 +45,7 @@ func GetProductResource() ProductResource {
 }
 
 func GetProductTable() *ProductTable {
-	tableDriver := gormdriver.New[database.Product]().
+	tableDriver := gormdriver.New[database.Product](database.DB).
 		WithFilter("price_greater_than", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			return query.Where("price > ?", filter.Get())
 		}).
@@ -209,12 +210,12 @@ func GetProductTable() *ProductTable {
 				Icon(icons.Plus).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Product]) error {
 					ctx.Model.Stock += 10
-					if _, err := gormdriver.New[database.Product]().
+					if _, err := gormdriver.New[database.Product](database.DB).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
 					ctx.Trigger("refresh-table", nil)
-					notify.StockChanged()
+					notify.StockChanged(ctx.Request.Context())
 					notification.New("Restocked " + ctx.Model.Name).
 						Description(fmt.Sprintf("Added 10 units. Stock is now %d.", ctx.Model.Stock)).
 						Type(notification.Success).
@@ -229,7 +230,7 @@ func GetProductTable() *ProductTable {
 				Icon(icons.Star).
 				Callback(func(ctx *ctxtable.TableRowAction[database.Product]) error {
 					ctx.Model.Featured = !ctx.Model.Featured
-					if _, err := gormdriver.New[database.Product]().
+					if _, err := gormdriver.New[database.Product](database.DB).
 						Update(ctx.Request.Context(), ctx.Model); err != nil {
 						return err
 					}
@@ -273,7 +274,7 @@ func GetProductTable() *ProductTable {
 			BulkAction("archive").
 				Label("Archive selected").
 				Icon(icons.Archive).
-				Can(func(ctx *ctxtable.TableBulkAction[database.Product]) bool { return database.IsAdminContext(ctx) }).
+				Authorize(auth.AllowWhen(func(ctx *ctxtable.TableBulkAction[database.Product]) bool { return database.IsAdminContext(ctx) })).
 				RequiresConfirmation().
 				ConfirmationTitle("Archive selected products?").
 				ConfirmationMessage("These products can be restored using the status column.").
@@ -286,7 +287,7 @@ func GetProductTable() *ProductTable {
 					for _, model := range ctx.Models {
 						if model.Status == "active" {
 							model.Status = "archived"
-							if _, err := gormdriver.New[database.Product]().
+							if _, err := gormdriver.New[database.Product](database.DB).
 								Update(ctx.Request.Context(), &model); err != nil {
 								return err
 							}
@@ -307,7 +308,7 @@ func GetProductTable() *ProductTable {
 // stock hint follow the price, cost, discount and stock fields. Saving below
 // cost asks for confirmation.
 func GetProductForm() *ProductForm {
-	driver := gormdriver.New[database.Product]()
+	driver := gormdriver.New[database.Product](database.DB)
 	return Form(driver).
 		WarnOnUnsavedChanges().
 		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[database.Product]) (bool, error) {
@@ -560,7 +561,7 @@ func categoryChip(ctx context.Context, categoryID uint) templ.Component {
 
 // The modal shares the product driver and saves only its declared fields.
 func QuickProductForm() *ProductForm {
-	return Form(gormdriver.New[database.Product]()).
+	return Form(gormdriver.New[database.Product](database.DB)).
 		SchemaColumns(map[string]int{"xs": 1, "sm": 2}).
 		Schema(
 			FormInput("Name").

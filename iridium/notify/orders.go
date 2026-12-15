@@ -3,6 +3,7 @@
 package notify
 
 import (
+	"context"
 	"fmt"
 	"sync"
 
@@ -45,11 +46,11 @@ var MarkProcessing = notification.Register[uint](
 					Update("status", "processing").Error; err != nil {
 					return err
 				}
-				if iu, ok := ctx.User(); ok {
-					Watch(order.ID, iu.GetID())
+				if id, ok := database.UserID(ctx); ok {
+					Watch(order.ID, id)
 				}
 				database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", "Released "+order.OrderNumber+" to the floor", fmt.Sprintf("/admin/orders/%d/view", order.ID))
-				OrdersChanged()
+				OrdersChanged(ctx.Request.Context())
 			}
 			ctx.Trigger("refresh-table", nil)
 			notification.New(order.OrderNumber + " is on its way to the floor").
@@ -65,21 +66,20 @@ var MarkProcessing = notification.Register[uint](
 // OrdersFEID prefixes every live order table.
 const OrdersFEID = "orders"
 
-// OrdersChanged refreshes live order tables in every open browser.
-func OrdersChanged() {
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.UpdateByFEIDPrefix(OrdersFEID)
-	}
+// OrdersChanged refreshes live order tables in every open browser, through
+// the broker of the app ctx belongs to (a request's context, or the app's
+// Context in the background).
+func OrdersChanged(ctx context.Context) {
+	sse.From(ctx).UpdateByFEIDPrefix(OrdersFEID)
 }
 
 // StockFEID prefixes every live table of stock levels.
 const StockFEID = "stock"
 
-// StockChanged refreshes live stock tables in every open browser.
-func StockChanged() {
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.UpdateByFEIDPrefix(StockFEID)
-	}
+// StockChanged refreshes live stock tables in every open browser, as
+// OrdersChanged does.
+func StockChanged(ctx context.Context) {
+	sse.From(ctx).UpdateByFEIDPrefix(StockFEID)
 }
 
 // Watchers remember who released an order to the floor, so the floor can tell

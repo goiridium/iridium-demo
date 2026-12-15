@@ -233,8 +233,8 @@ func PreviewTable() *LineTable {
 		ID("receiving-preview").
 		DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[Line], error) {
 			var lines []Line
-			if iu, ok := ctx.User(); ok {
-				if d := For(iu.GetID()); d != nil {
+			if id, ok := database.UserID(ctx); ok {
+				if d := For(id); d != nil {
 					lines = d.Lines
 				}
 			}

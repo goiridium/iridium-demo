@@ -93,12 +93,13 @@ func (f *Floor) Paused() bool {
 	return f.paused
 }
 
-// SetPaused stops or restarts the floor.
-func (f *Floor) SetPaused(paused bool) {
+// SetPaused stops or restarts the floor. ctx is the request's, whose app's
+// broker refreshes the floor's tables.
+func (f *Floor) SetPaused(ctx context.Context, paused bool) {
 	f.mu.Lock()
 	f.paused = paused
 	f.mu.Unlock()
-	changed()
+	changed(ctx)
 }
 
 // Expedite rushes a bench's order on the next step.
@@ -120,7 +121,9 @@ func (f *Floor) BenchFor(orderID uint) string {
 	return ""
 }
 
-// Start runs the floor until ctx ends.
+// Start runs the floor until ctx ends. ctx carries the app (app.Context),
+// whose broker refreshes the floor's tables and whose notification centre
+// keeps what it sends.
 func Start(ctx context.Context, every time.Duration) {
 	go func() {
 		ticker := time.NewTicker(every)
@@ -209,9 +212,9 @@ func (f *Floor) Step(ctx context.Context) {
 	f.mu.Lock()
 	f.stations = stations
 	f.mu.Unlock()
-	changed()
+	changed(ctx)
 	if ordersChanged {
-		notify.OrdersChanged()
+		notify.OrdersChanged(ctx)
 	}
 }
 
@@ -226,10 +229,10 @@ func stageFor(progress int) string {
 	}
 }
 
-func changed() {
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.UpdateByFEIDPrefix(FEID)
-	}
+// changed refreshes the floor's tables through the broker of the app ctx
+// belongs to.
+func changed(ctx context.Context) {
+	sse.From(ctx).UpdateByFEIDPrefix(FEID)
 }
 
 // nextOrder is the oldest unclaimed order in processing, priority first.
@@ -273,13 +276,11 @@ func ship(ctx context.Context, s Station, rng *rand.Rand) bool {
 	}
 	url := fmt.Sprintf("/admin/orders/%d/view", order.ID)
 	database.LogActivity(ctx, s.Picker, "shipping", fmt.Sprintf("Packed %s at %s and shipped it with %s", order.OrderNumber, s.Bench, carrier), url)
-	if sse.GlobalBroker != nil {
-		// An open edit form for this order warns that the record moved on.
-		sse.GlobalBroker.RecordChanged("order-form", fmt.Sprint(order.ID), sse.RecordAdvisory{
-			Title:   order.OrderNumber + " has shipped",
-			Message: "The fulfilment floor shipped this order while you were editing it. Reload to see its new status.",
-		})
-	}
+	// An open edit form for this order warns that the record moved on.
+	sse.From(ctx).RecordChanged("order-form", fmt.Sprint(order.ID), sse.RecordAdvisory{
+		Title:   order.OrderNumber + " has shipped",
+		Message: "The fulfilment floor shipped this order while you were editing it. Reload to see its new status.",
+	})
 	if userID, ok := notify.TakeWatcher(order.ID); ok {
 		var watcher database.User
 		if database.DB.WithContext(ctx).
@@ -288,8 +289,8 @@ func ship(ctx context.Context, s Station, rng *rand.Rand) bool {
 				Description(fmt.Sprintf("%s packed it at %s. %s tracking %s.", s.Picker, s.Bench, carrier, shipment.TrackingNumber)).
 				Success().
 				Actions(notification.Invoke(notify.ViewOrder, order.ID))
-			n.SendTo(&watcher)
-			_ = n.Persist(&watcher)
+			n.SendTo(ctx, &watcher)
+			_ = n.Persist(ctx, &watcher)
 		}
 	}
 	return true
@@ -318,7 +319,7 @@ func release(ctx context.Context) bool {
 func PlaceWebOrder(ctx context.Context) bool {
 	placed := arrive(ctx, rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 3)), true)
 	if placed {
-		notify.OrdersChanged()
+		notify.OrdersChanged(ctx)
 	}
 	return placed
 }
@@ -376,7 +377,7 @@ func arrive(ctx context.Context, rng *rand.Rand, force bool) bool {
 				Description(fmt.Sprintf("%s · $%.2f CAD", customer.Name, order.Total)).
 				Info().
 				Actions(notification.Invoke(notify.ViewOrder, order.ID), notification.Invoke(notify.MarkProcessing, order.ID)).
-				Persist(&admins[i])
+				Persist(ctx, &admins[i])
 		}
 	}
 	return true

@@ -105,26 +105,26 @@ func GetAlertsTable() *AlertTable {
 		TitleIcon(icons.Siren).
 		Title("Alerts").
 		EmptyMessage("No alerts match these filters. Inject a fault on the hosts page to raise one.").
-		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) string {
+		RowBackgroundColorFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) (string, error) {
 			if !AlertTableSettings.For(ctx).RowColours {
-				return ""
+				return "", nil
 			}
 			if ctx.Model.Status != telemetry.Firing {
-				return ""
+				return "", nil
 			}
 			if ctx.Model.Severity == "critical" {
-				return fleetui.RowTint(telemetry.Critical)
+				return fleetui.RowTint(telemetry.Critical), nil
 			}
-			return fleetui.RowTint(telemetry.Warning)
+			return fleetui.RowTint(telemetry.Warning), nil
 		}).
-		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Alert]) string {
-			return fleetui.HostURL(ctx.Model.HostID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Alert]) (string, error) {
+			return fleetui.HostURL(ctx.Model.HostID), nil
 		}).
 		Columns(
 			BadgeColumn("Severity").
 				Sortable().
-				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) string {
-					return fleetui.SeverityColors[ctx.Model.Severity]
+				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) (string, error) {
+					return fleetui.SeverityColors[ctx.Model.Severity], nil
 				}),
 			TextColumn("Rule").
 				Sortable().
@@ -140,7 +140,7 @@ func GetAlertsTable() *AlertTable {
 				ExcludeFn(AlertTableSettings.Hidden("Condition")),
 			CustomColumn("Current").
 				Label("Reading").
-				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) templ.Component {
+				ComponentFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) (templ.Component, error) {
 					a := ctx.Model
 					tone := "ok"
 					if a.Open() {
@@ -150,35 +150,35 @@ func GetAlertsTable() *AlertTable {
 					if a.Current != a.Value {
 						label += " · fired at " + telemetry.FormatValue(a.Value, a.Unit)
 					}
-					return fleetui.Chip(label, tone)
+					return fleetui.Chip(label, tone), nil
 				}),
 			BadgeColumn("Status").
 				Sortable().
-				StateFn(func(v string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+				StateFn(func(v string, ctx *ctxdriver.TableCell[telemetry.Alert]) (string, error) {
 					if v == telemetry.Silenced {
-						return "silenced until " + ctx.Model.SilencedUntil.Local().Format("15:04")
+						return "silenced until " + ctx.Model.SilencedUntil.Local().Format("15:04"), nil
 					}
-					return v
+					return v, nil
 				}).
-				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) string {
-					return fleetui.AlertStatusColors[ctx.Model.Status]
+				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) (string, error) {
+					return fleetui.AlertStatusColors[ctx.Model.Status], nil
 				}),
 			TextColumn("RaisedAt").
 				ExcludeFn(AlertTableSettings.Hidden("RaisedAt")).
 				Label("Raised").
 				Sortable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
-					return ago(ctx.Model.RaisedAt)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) (string, error) {
+					return ago(ctx.Model.RaisedAt), nil
 				}),
 			TextColumn("ResolvedAt").
 				Label("Lasted").
 				Toggleable().
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) (string, error) {
 					end := ctx.Model.ResolvedAt
 					if end.IsZero() {
 						end = telemetry.Default.Now()
 					}
-					return end.Sub(ctx.Model.RaisedAt).Round(time.Second).String()
+					return end.Sub(ctx.Model.RaisedAt).Round(time.Second).String(), nil
 				}),
 			TextColumn("AckedBy").
 				Label("Owner").
@@ -213,12 +213,12 @@ func GetAlertsTable() *AlertTable {
 				Label("Host").
 				Multiple().
 				Searchable().
-				OptionsFn(func(*ctxdriver.Column) []collections.Pair[string, string] {
+				OptionsFn(func(*ctxdriver.Column) ([]collections.Pair[string, string], error) {
 					var out []collections.Pair[string, string]
 					for _, h := range telemetry.Default.Snapshot() {
 						out = append(out, collections.Option(strconv.Itoa(int(h.ID)), h.Name))
 					}
-					return out
+					return out, nil
 				}),
 		).
 		RowActions(
@@ -228,8 +228,8 @@ func GetAlertsTable() *AlertTable {
 				Ghost().
 				Icon(icons.Check).
 				Attributes(templ.Attributes{"aria-label": "Acknowledge"}).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) bool {
-					return ctx.Model.Status != telemetry.Firing && ctx.Model.Status != telemetry.Silenced
+				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) (bool, error) {
+					return ctx.Model.Status != telemetry.Firing && ctx.Model.Status != telemetry.Silenced, nil
 				}).
 				ModalTitle("Acknowledge alert").
 				ModalSubmitLabel("Acknowledge").
@@ -241,7 +241,7 @@ func GetAlertsTable() *AlertTable {
 				Ghost().
 				Icon(icons.BellOff).
 				Attributes(templ.Attributes{"aria-label": "Silence"}).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) bool { return !ctx.Model.Open() }).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) (bool, error) { return !ctx.Model.Open(), nil }).
 				ModalTitle("Silence alert").
 				ModalDescription("A silenced alert stays open. If its condition still holds when the silence ends, it fires again.").
 				ModalSubmitLabel("Silence").
@@ -253,12 +253,12 @@ func GetAlertsTable() *AlertTable {
 				Ghost().
 				Icon(icons.CircleCheck).
 				Attributes(templ.Attributes{"aria-label": "Resolve"}).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) bool { return !ctx.Model.Open() }).
+				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) (bool, error) { return !ctx.Model.Open(), nil }).
 				RequiresConfirmation().
 				ConfirmationTitle("Resolve this alert?").
 				ConfirmationMessage("If the condition still holds, the rule raises a new alert on its next check.").
 				Callback(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) error {
-					telemetry.Default.Resolve([]uint{ctx.Model.ID}, database.ActorName(ctx))
+					telemetry.Default.Resolve(ctx.Request.Context(), []uint{ctx.Model.ID}, database.ActorName(ctx))
 					notification.New("Alert resolved").
 						Success().
 						Send(ctx)
@@ -271,7 +271,7 @@ func GetAlertsTable() *AlertTable {
 				Icon(icons.CheckCheck).
 				Style(buttonConfig.ButtonStyleOutline).
 				Callback(func(ctx *ctxtable.TableBulkAction[telemetry.Alert]) error {
-					n := telemetry.Default.Acknowledge(ids(ctx.Models), "", database.ActorName(ctx))
+					n := telemetry.Default.Acknowledge(ctx.Request.Context(), ids(ctx.Models), "", database.ActorName(ctx))
 					notification.New(fmt.Sprintf("Acknowledged %d alerts", n)).
 						Success().
 						Send(ctx)
@@ -285,7 +285,7 @@ func GetAlertsTable() *AlertTable {
 				ConfirmationTitle("Resolve the selected alerts?").
 				ConfirmationMessage("Rules raise new alerts for conditions that still hold.").
 				Callback(func(ctx *ctxtable.TableBulkAction[telemetry.Alert]) error {
-					n := telemetry.Default.Resolve(ids(ctx.Models), database.ActorName(ctx))
+					n := telemetry.Default.Resolve(ctx.Request.Context(), ids(ctx.Models), database.ActorName(ctx))
 					notification.New(fmt.Sprintf("Resolved %d alerts", n)).
 						Success().
 						Send(ctx)
@@ -320,12 +320,12 @@ func acknowledgeForm() *AlertForm {
 					DisplayText("Condition"),
 					DisplayText("Current").
 						Label("Reading").
-						StateFn(func(ctx FieldContext) string {
+						StateFn(func(ctx FieldContext) (string, error) {
 							m := ctx.Model
 							if m == nil {
-								return ""
+								return "", nil
 							}
-							return telemetry.FormatValue(m.Current, m.Unit)
+							return telemetry.FormatValue(m.Current, m.Unit), nil
 						}),
 				),
 			FormTextArea("Note").
@@ -338,7 +338,7 @@ func acknowledgeForm() *AlertForm {
 			if err != nil {
 				return err
 			}
-			if telemetry.Default.Acknowledge([]uint{m.ID}, m.Note, database.ActorName(ctx)) == 0 {
+			if telemetry.Default.Acknowledge(ctx.Request.Context(), []uint{m.ID}, m.Note, database.ActorName(ctx)) == 0 {
 				return ctx.Halt("This alert was resolved or acknowledged in the meantime.")
 			}
 			notification.New("Alert acknowledged").
@@ -353,11 +353,11 @@ func silenceForm() *AlertForm {
 	return summary().
 		Schema(
 			DisplayText("Rule").
-				StateFn(func(ctx FieldContext) string {
+				StateFn(func(ctx FieldContext) (string, error) {
 					if m := ctx.Model; m != nil {
-						return m.Rule + " on " + m.Host
+						return m.Rule + " on " + m.Host, nil
 					}
-					return ""
+					return "", nil
 				}),
 			FormRadio("SilenceMinutes").
 				Label("Silence for").
@@ -377,7 +377,7 @@ func silenceForm() *AlertForm {
 			if err != nil {
 				return err
 			}
-			if telemetry.Default.Silence([]uint{m.ID}, m.SilenceMinutes, m.Note, database.ActorName(ctx)) == 0 {
+			if telemetry.Default.Silence(ctx.Request.Context(), []uint{m.ID}, m.SilenceMinutes, m.Note, database.ActorName(ctx)) == 0 {
 				return ctx.Halt("This alert was resolved in the meantime.")
 			}
 			notification.New(fmt.Sprintf("Silenced for %d min", m.SilenceMinutes)).
@@ -456,25 +456,25 @@ func OpenAlertsTable() *AlertTable {
 				}), nil
 		}).
 		EmptyMessage("No open alerts. Inject a fault on the hosts page to raise one.").
-		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Alert]) string {
-			return fleetui.HostURL(ctx.Model.HostID)
+		ClickURLFn(func(ctx *ctxdriver.TableRow[telemetry.Alert]) (string, error) {
+			return fleetui.HostURL(ctx.Model.HostID), nil
 		}).
 		Columns(
 			BadgeColumn("Severity").
-				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) string {
-					return fleetui.SeverityColors[ctx.Model.Severity]
+				CustomColorFn(func(ctx *ctxdriver.TableCell[telemetry.Alert]) (string, error) {
+					return fleetui.SeverityColors[ctx.Model.Severity], nil
 				}),
 			TextColumn("Rule"),
 			TextColumn("Host"),
 			TextColumn("Current").
 				Label("Reading").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
-					return telemetry.FormatValue(ctx.Model.Current, ctx.Model.Unit)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) (string, error) {
+					return telemetry.FormatValue(ctx.Model.Current, ctx.Model.Unit), nil
 				}),
 			TextColumn("RaisedAt").
 				Label("Raised").
-				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) string {
-					return ago(ctx.Model.RaisedAt)
+				StateFn(func(_ string, ctx *ctxdriver.TableCell[telemetry.Alert]) (string, error) {
+					return ago(ctx.Model.RaisedAt), nil
 				}),
 		).
 		RowActions(
@@ -484,8 +484,8 @@ func OpenAlertsTable() *AlertTable {
 				Ghost().
 				Icon(icons.Check).
 				Attributes(templ.Attributes{"aria-label": "Acknowledge"}).
-				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) bool {
-					return ctx.Model.Status != telemetry.Firing && ctx.Model.Status != telemetry.Silenced
+				HiddenFn(func(ctx *ctxtable.TableRowAction[telemetry.Alert]) (bool, error) {
+					return ctx.Model.Status != telemetry.Firing && ctx.Model.Status != telemetry.Silenced, nil
 				}).
 				ModalTitle("Acknowledge alert").
 				ModalSubmitLabel("Acknowledge").

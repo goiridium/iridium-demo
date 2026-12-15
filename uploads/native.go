@@ -14,8 +14,18 @@ import (
 	"github.com/goiridium/iridium/core/files"
 )
 
+// paths are where uploads are kept: the app's config's storage paths (Use),
+// or Iridium's defaults until then.
+var paths = config.New()
+
+// Use keeps uploads where cfg, the app's config, says. Call it before the
+// panels are built: their upload fields take Driver.
+func Use(cfg *config.IridiumConfig) {
+	paths = cfg
+}
+
 func Driver() files.FilePondDriver {
-	return files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
+	return files.NewLocalFileUploader(paths.RootFileTempStoragePath, paths.RootFileStoragePath, false)
 }
 
 // ReadDraft returns a temporary upload owned by one form draft, so a form can
@@ -24,7 +34,7 @@ func ReadDraft(id, directory, owner string) ([]byte, string, error) {
 	if !validDirectory(directory) || !validOwner(owner) {
 		return nil, "", fs.ErrNotExist
 	}
-	return readLocal(id, filepath.Join(config.Config.RootFileTempStoragePath, directory, ".drafts", owner))
+	return readLocal(id, filepath.Join(paths.RootFileTempStoragePath, directory, ".drafts", owner))
 }
 
 // ReadSaved returns a saved upload's bytes.
@@ -32,11 +42,11 @@ func ReadSaved(id, directory string) ([]byte, string, error) {
 	if !validDirectory(directory) {
 		return nil, "", fs.ErrNotExist
 	}
-	return readLocal(id, filepath.Join(config.Config.RootFileStoragePath, directory))
+	return readLocal(id, filepath.Join(paths.RootFileStoragePath, directory))
 }
 
 func readLocal(id, directory string) ([]byte, string, error) {
-	uploader := files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
+	uploader := files.NewLocalFileUploader(paths.RootFileTempStoragePath, paths.RootFileStoragePath, false)
 	path, name, err := uploader.FindFileByUUID(id, directory)
 	if err != nil {
 		return nil, "", fs.ErrNotExist

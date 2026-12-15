@@ -2,6 +2,7 @@ package uploads
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"io/fs"
@@ -47,11 +48,8 @@ func validOwner(s string) bool {
 	return s != "" && len(s) <= 128 && s != "." && s != ".." && !strings.ContainsAny(s, "/\\\x00")
 }
 
-func (m *MemoryStore) Process(meta []*files.FileMetadata, directory string) (string, error) {
-	return m.process(meta, directory, "")
-}
-
-func (m *MemoryStore) ProcessForOwner(meta []*files.FileMetadata, directory, owner string) (string, error) {
+// Process keeps one upload for the form draft owner.
+func (m *MemoryStore) Process(_ context.Context, meta []*files.FileMetadata, directory, owner string) (string, error) {
 	if !validOwner(owner) {
 		return "", errors.New("invalid upload draft")
 	}
@@ -98,11 +96,9 @@ func (m *MemoryStore) expireDrafts() {
 	}
 }
 
-func (m *MemoryStore) MoveProcessed(id, directory string) error {
-	return m.move(id, directory, "")
-}
-
-func (m *MemoryStore) MoveProcessedForOwner(id, directory, owner string) error {
+// MoveProcessed saves owner's upload once its form is saved. A file already
+// saved is files.ErrAlreadyStored.
+func (m *MemoryStore) MoveProcessed(_ context.Context, id, directory, owner string) error {
 	if !validOwner(owner) {
 		return fs.ErrPermission
 	}
@@ -117,7 +113,7 @@ func (m *MemoryStore) move(id, directory, owner string) error {
 		return fs.ErrNotExist
 	}
 	if f.saved {
-		return nil
+		return files.ErrAlreadyStored
 	}
 	if f.owner != owner {
 		return fs.ErrPermission
@@ -126,9 +122,8 @@ func (m *MemoryStore) move(id, directory, owner string) error {
 	return nil
 }
 
-func (m *MemoryStore) Revert(id, directory string) error { return m.revert(id, directory, "") }
-
-func (m *MemoryStore) RevertForOwner(id, directory, owner string) error {
+// Revert drops owner's upload the user removed before saving.
+func (m *MemoryStore) Revert(_ context.Context, id, directory, owner string) error {
 	if !validOwner(owner) {
 		return fs.ErrPermission
 	}
@@ -154,7 +149,7 @@ func (m *MemoryStore) remove(id string) {
 	delete(m.files, id)
 }
 
-func (m *MemoryStore) Delete(id, directory string) error {
+func (m *MemoryStore) Delete(_ context.Context, id, directory string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	f := m.files[id]
@@ -219,23 +214,27 @@ func (m *MemoryStore) list(directory, owner string, saved bool) map[string]*file
 	return result
 }
 
-func (m *MemoryStore) ListStorageFiles(directory string) (map[string]*files.FileReadData, error) {
+// StatStorageFile returns a saved file's details, or nil when there is none.
+func (m *MemoryStore) StatStorageFile(_ context.Context, id, directory string) (*files.FileReadData, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	f := m.files[id]
+	if f == nil || !f.saved || f.directory != directory {
+		return nil, nil
+	}
+	metadata := f.FileReadData
+	return &metadata, nil
+}
+
+func (m *MemoryStore) ListStorageFiles(_ context.Context, directory string) (map[string]*files.FileReadData, error) {
 	return m.list(directory, "", true), nil
 }
-func (m *MemoryStore) ListTempFiles(directory string) (map[string]*files.FileReadData, error) {
-	return m.list(directory, "", false), nil
-}
-func (m *MemoryStore) ListTempFilesForOwner(directory, owner string) (map[string]*files.FileReadData, error) {
+
+func (m *MemoryStore) ListTempFiles(_ context.Context, directory, owner string) (map[string]*files.FileReadData, error) {
 	if !validOwner(owner) {
 		return nil, fs.ErrPermission
 	}
 	return m.list(directory, owner, false), nil
-}
-func (m *MemoryStore) CountStorageFiles(directory string) (int, error) {
-	return len(m.list(directory, "", true)), nil
-}
-func (m *MemoryStore) CountTmpFiles(directory string) (int, error) {
-	return len(m.list(directory, "", false)), nil
 }
 
 // ReadDraft returns a temporary upload owned by one form draft, so a form can

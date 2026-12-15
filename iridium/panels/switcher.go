@@ -78,8 +78,8 @@ func switchForm(current string) *form.FormDefinitionResolvable[DemoChoice] {
 					// Each demo starts with an empty inbox: the other demo's
 					// notifications would make no sense in it.
 					if iu, ok := ctx.User(); ok {
-						if centre := notification.GetPersistedCentre(); centre != nil {
-							if err := centre.DeleteAll(iu.GetID()); err != nil {
+						if centre := notification.CentreFrom(ctx.Request.Context()); centre != nil {
+							if err := centre.DeleteAll(ctx.Request.Context(), iu.GetID()); err != nil {
 								return err
 							}
 						}

@@ -1,6 +1,7 @@
 package telemetry
 
 import (
+	"context"
 	"fmt"
 	"net/netip"
 	"regexp"
@@ -75,7 +76,7 @@ func (f *Fleet) Room() int {
 // AddHosts adds hosts to the fleet. They boot cold and warm up on the next
 // samples. Every spec is checked again here, so nothing is added unless all
 // of them fit.
-func (f *Fleet) AddHosts(specs []HostSpec, actor string) ([]Host, error) {
+func (f *Fleet) AddHosts(ctx context.Context, specs []HostSpec, actor string) ([]Host, error) {
 	taken := f.Taken()
 	for _, s := range specs {
 		if problem := f.CheckSpec(s, taken); problem != "" {
@@ -126,13 +127,13 @@ func (f *Fleet) AddHosts(specs []HostSpec, actor string) ([]Host, error) {
 		added = append(added, h)
 	}
 	f.Mu.Unlock()
-	Changed()
+	Changed(ctx)
 	return added, nil
 }
 
 // RemoveImported takes every imported host out of the fleet and resolves its
 // alerts, returning the room to the hosts it started with.
-func (f *Fleet) RemoveImported(actor string) int {
+func (f *Fleet) RemoveImported(ctx context.Context, actor string) int {
 	f.Mu.Lock()
 	var gone []uint
 	for _, h := range f.Hosts {
@@ -153,7 +154,7 @@ func (f *Fleet) RemoveImported(actor string) int {
 	}
 	f.log(Event{Title: fmt.Sprintf("Removed %d imported hosts", len(gone)), Actor: actor, Tone: "info"})
 	f.Mu.Unlock()
-	Changed()
+	Changed(ctx)
 	return len(gone)
 }
 

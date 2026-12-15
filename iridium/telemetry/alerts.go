@@ -1,6 +1,7 @@
 package telemetry
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -309,8 +310,8 @@ func (f *Fleet) OpenAlerts() (critical, warning, info int) {
 }
 
 // Acknowledge marks alerts as seen, with an optional note.
-func (f *Fleet) Acknowledge(ids []uint, note, actor string) int {
-	return f.updateAlerts(ids, func(a *Alert) bool {
+func (f *Fleet) Acknowledge(ctx context.Context, ids []uint, note, actor string) int {
+	return f.updateAlerts(ctx, ids, func(a *Alert) bool {
 		if a.Status != Firing && a.Status != Silenced {
 			return false
 		}
@@ -325,9 +326,9 @@ func (f *Fleet) Acknowledge(ids []uint, note, actor string) int {
 
 // Silence hides alerts for a while; they fire again if the condition holds
 // when it ends.
-func (f *Fleet) Silence(ids []uint, minutes int, note, actor string) int {
+func (f *Fleet) Silence(ctx context.Context, ids []uint, minutes int, note, actor string) int {
 	minutes = min(max(minutes, 1), 120)
-	return f.updateAlerts(ids, func(a *Alert) bool {
+	return f.updateAlerts(ctx, ids, func(a *Alert) bool {
 		if !a.Open() {
 			return false
 		}
@@ -341,8 +342,8 @@ func (f *Fleet) Silence(ids []uint, minutes int, note, actor string) int {
 }
 
 // Resolve closes alerts by hand. They fire again if the condition holds.
-func (f *Fleet) Resolve(ids []uint, actor string) int {
-	return f.updateAlerts(ids, func(a *Alert) bool {
+func (f *Fleet) Resolve(ctx context.Context, ids []uint, actor string) int {
+	return f.updateAlerts(ctx, ids, func(a *Alert) bool {
 		if !a.Open() {
 			return false
 		}
@@ -354,7 +355,7 @@ func (f *Fleet) Resolve(ids []uint, actor string) int {
 	})
 }
 
-func (f *Fleet) updateAlerts(ids []uint, apply func(*Alert) bool) int {
+func (f *Fleet) updateAlerts(ctx context.Context, ids []uint, apply func(*Alert) bool) int {
 	f.Mu.Lock()
 	n := 0
 	for i := range f.Alerts {
@@ -365,7 +366,7 @@ func (f *Fleet) updateAlerts(ids []uint, apply func(*Alert) bool) int {
 	f.updateStatuses()
 	f.Mu.Unlock()
 	if n > 0 {
-		Changed()
+		Changed(ctx)
 	}
 	return n
 }

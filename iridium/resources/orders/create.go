@@ -38,10 +38,10 @@ func NewCreatePage() pages.IPanelPage {
 				Description("Ready for the order queue.").
 				Type(notification.Info).
 				Actions(notification.Invoke(notify.ViewOrder, model.ID), notification.Invoke(notify.MarkProcessing, model.ID)).
-				Persist(iu)
+				Persist(ctx.Request.Context(), iu)
 		}
 		database.LogActivity(ctx.Request.Context(), database.ActorName(ctx), "order", fmt.Sprintf("Created order %s ($%.2f)", model.OrderNumber, model.Total), fmt.Sprintf("/admin/orders/%d/view", model.ID))
-		notify.OrdersChanged()
+		notify.OrdersChanged(ctx.Request.Context())
 		ctx.Redirect(fmt.Sprintf("/orders/%d/view", model.ID))
 		return nil
 	})

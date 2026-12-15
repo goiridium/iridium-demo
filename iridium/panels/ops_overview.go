@@ -181,11 +181,8 @@ func rackBoard(refresh ...interface{ GetSlug() string }) *gallery.StatusBoard {
 							break
 						}
 					}
-					var watcher uint
-					if iu, ok := ctx.User(); ok {
-						watcher = iu.GetID()
-					}
-					if _, err := telemetry.Default.InjectFault(first, "cooling", 2, database.ActorName(ctx), watcher); err != nil {
+					watcher, _ := database.UserID(ctx)
+					if _, err := telemetry.Default.InjectFault(ctx.Request.Context(), first, "cooling", 2, database.ActorName(ctx), watcher); err != nil {
 						toast(ctx, "The cooling kept running", err.Error()+".", gallery.ToneWarning)
 						return nil
 					}
@@ -265,7 +262,7 @@ func fleetEvents() *gallery.Timeline {
 func fleetChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 	return chart.New[*ctxwidget.Widget]("fleet-history").
 		ChartType("line").
-		ChartDataFn(func(*ctxwidget.Widget) map[string]any {
+		ChartDataFn(func(*ctxwidget.Widget) (map[string]any, error) {
 			var at []string
 			var cpu, temp []float64
 			for _, s := range telemetry.Default.FleetHistory() {
@@ -279,7 +276,7 @@ func fleetChart() *chart.ChartWidgetResolvable[*ctxwidget.Widget] {
 					{"name": "Mean CPU %", "data": cpu},
 					{"name": "Hottest package °C", "data": temp},
 				},
-			}
+			}, nil
 		})
 }
 
