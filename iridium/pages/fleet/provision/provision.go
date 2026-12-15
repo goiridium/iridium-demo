@@ -259,7 +259,7 @@ func removeImported() *page.HeaderAction[Import] {
 
 func signedInUser(w http.ResponseWriter, r *http.Request) (uint, bool) {
 	ctx := ctxbase.NewContext(r, w)
-	id, ok := database.UserID(ctx)
+	id, ok := database.UserID(&ctx)
 	if !ok {
 		http.Error(w, "Sign in to import hosts", http.StatusUnauthorized)
 		return 0, false

@@ -35,7 +35,7 @@ func NewUserResource() UserResource {
 }
 
 func UserResourceTable() *UserTable {
-	tableDriver := gormdriver.New[databaseModels.User](database.DB).
+	tableDriver := gormdriver.New[databaseModels.User](databaseModels.DB).
 		WithFilter("role", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			switch filter.Get() {
 			case "admin", "staff":
@@ -109,7 +109,7 @@ func UserResourceTable() *UserTable {
 }
 
 func userResourceForm() *UserForm {
-	driver := gormdriver.New[databaseModels.User](database.DB)
+	driver := gormdriver.New[databaseModels.User](databaseModels.DB)
 	return Form(driver).
 		SchemaColumnsFixed(1).
 		Schema(
