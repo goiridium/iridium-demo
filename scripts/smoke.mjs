@@ -97,7 +97,7 @@ try {
   assert(boot.total_ms < 2000, 'Local boot must stay below two seconds');
   const anonymous = await request('/admin/products');
   assert.equal(anonymous.status, 303);
-  assert.equal(anonymous.headers.get('Location'), '/admin/login');
+  assert.equal(anonymous.headers.get('Location'), '/admin/login?return=%2Fadmin%2Fproducts');
   const login = await request('/admin/login');
   assert.equal(login.status, 200);
   assert(login.html.includes('demo@goiridium.dev') && login.html.includes('service worker restarts'));
