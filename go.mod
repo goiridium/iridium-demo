@@ -4,7 +4,7 @@ go 1.27.2
 
 require (
 	github.com/a-h/templ v0.3.1118
-	github.com/goiridium/iridium v0.4.0-alpha.1
+	github.com/goiridium/iridium v0.4.0-alpha.2
 	github.com/goiridium/iridium-icons v1.2.0
 	github.com/goiridium/iridium-layout-manager v0.9.0
 	github.com/goiridium/iridium-logger v0.4.0
