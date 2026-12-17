@@ -283,11 +283,11 @@ try {
   await streamReader.cancel();
   await reading;
   streamReader = undefined;
-  // The Fleet monitor is the demo's first page. Its sampler runs in the
-  // service worker, so the live tables change between two requests.
+  // The demo opens on the Northwind Store. The Fleet monitor's sampler runs
+  // in the service worker, so its live tables change between two requests.
   const landing = await request('/');
   assert.equal(landing.status, 303);
-  assert.equal(landing.headers.get('Location'), '/ops', 'The demo must open on the Fleet monitor');
+  assert.equal(landing.headers.get('Location'), '/admin', 'The demo must open on the Northwind Store');
   for (const route of ['/ops/overview', '/ops/hosts', '/ops/hosts/1', '/ops/sensors', '/ops/alerts', '/ops/rules', '/ops/import']) {
     const page = await request(route);
     assert.equal(page.status, 200, route);
@@ -307,7 +307,7 @@ try {
   const added = await request(wizard.action, 'POST', wizard.fields);
   assert.equal(added.status, 200, added.html);
   assert((await request('/ops/hosts')).html.includes('web-05'), 'Imported hosts must join the fleet');
-  console.log('Fleet monitor: landing page, live sampler and host import passed');
+  console.log('Landing page, Fleet live sampler and host import passed');
   const signedOut = await request('/admin/menu/menu-actions/logout', 'POST', new URLSearchParams());
   assert.equal(signedOut.headers.get('HX-Redirect'), '/admin/login');
   assert.equal((await request('/admin/products')).status, 303, 'Signing out must clear the authenticated session');

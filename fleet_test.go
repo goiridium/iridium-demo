@@ -92,8 +92,8 @@ func TestDemoSwitcherMovesBetweenPanels(t *testing.T) {
 // and the panel's root opens it.
 func TestFleetOverviewIsALayout(t *testing.T) {
 	s := signIn(t, database.DemoEmail)
-	if res, _ := s.get("/"); res.StatusCode != 303 || res.Header.Get("Location") != "/ops" {
-		t.Fatalf("/ = %d %q; the demo should open on the Fleet monitor", res.StatusCode, res.Header.Get("Location"))
+	if res, _ := s.get("/"); res.StatusCode != 303 || res.Header.Get("Location") != "/admin" {
+		t.Fatalf("/ = %d %q; the demo should open on the Northwind Store", res.StatusCode, res.Header.Get("Location"))
 	}
 	for _, root := range []string{"/ops", "/ops/"} {
 		if res, _ := s.get(root); res.StatusCode != 303 || res.Header.Get("Location") != "/ops/overview" {
