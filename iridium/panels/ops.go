@@ -58,7 +58,7 @@ func NewOpsPanel(mux *http.ServeMux) *panel.Panel {
 		NavTopDescription("Server room").
 		NavTopIcon(icons.Server).
 		NavTopLink("/"+OpsPath+"/overview").
-		HeaderActions(switchDemo(OpsPath)).
+		HeaderActions(switchDemo(OpsPath), starRepo(), backToSite()).
 		NavStyle(panel.NavLeft).
 		UserMenu(
 			panel.NewUserMenu().

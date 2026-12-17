@@ -50,7 +50,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		StandalonePages(NewLoginPage()).
 		NavTopTitle("Northwind Store").
 		NavTopLink("/admin").
-		HeaderActions(switchDemo("admin")).
+		HeaderActions(switchDemo("admin"), starRepo(), backToSite()).
 		NavStyle(panel.NavLeft).
 		UserMenu(
 			panel.NewUserMenu().

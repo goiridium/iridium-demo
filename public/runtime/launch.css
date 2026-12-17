@@ -26,4 +26,6 @@ progress:indeterminate { background: linear-gradient(90deg, #303030, #3b82f6, #3
 noscript { display: block; margin-top: 18px; color: #fca5a5; font-size: 13px; }
 @keyframes preparing { to { background-position: -200% 0; } }
 @media (max-width: 480px) { .launch-screen { padding: 16px; } .launch-card { padding: 24px; } }
+/* In-app browsers are a phone or tablet problem: hide the warning on a wide screen with a mouse. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) { .browser-note { display: none; } }
 @media (prefers-reduced-motion: reduce) { progress:indeterminate { animation: none; } }

@@ -42,6 +42,14 @@ func TestFleetPagesAndModalsRender(t *testing.T) {
 				t.Errorf("%s does not show %q", route, want)
 			}
 		}
+		for _, link := range []string{
+			`href="https://github.com/goiridium/iridium"`, `data-sidebar-priority-label="Star on GitHub"`,
+			`href="https://goiridium.dev"`, `data-sidebar-priority-label="Back to goiridium.dev"`,
+		} {
+			if !strings.Contains(page, link) {
+				t.Errorf("%s: the sidebar does not have %s", route, link)
+			}
+		}
 		if !strings.Contains(page, "header-actions/switch-demo/modal/form") {
 			t.Errorf("%s has no demo switcher", route)
 		}
